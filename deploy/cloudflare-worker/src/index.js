@@ -12393,7 +12393,38 @@ function engagementMarkdown(engagement) {
 // The Middle Corridor profile already has a request guide, so it reuses the
 // gate refusal. The base profile takes plain text, not a structured request,
 // and needs its own wording.
-function emptyRequestResult(profile, request) {
+function agendaRoutingExample(version) {
+  const isV1 = version === A2A_PROTOCOL_VERSION;
+  const text = "What evidence should a reviewer request before shipping aluminium extrusions from Aktau to Baku?";
+  return {
+    jsonrpc: "2.0",
+    id: "routing-question-example",
+    method: isV1 ? "SendMessage" : "message/send",
+    params: { message: isV1
+      ? {messageId:"routing-question-example", role:"ROLE_USER", parts:[{text}]}
+      : {role:"user", parts:[{kind:"text", text}]} }
+  };
+}
+
+function agendaRoutingInputRecovery(request, version, example = agendaRoutingExample(version)) {
+  return {
+    missing_fields: [{path:"params.message.parts[0].text", type:"non_empty_string",
+      description:"State the question and name the route, counterparty or document and the decision it feeds."}],
+    wire_request: {
+      url:new URL("/message/send", request.url).href,
+      method:"POST",
+      headers:{"Content-Type":"application/json", "A2A-Version":version},
+      body:JSON.stringify(example)
+    },
+    instruction:"This example routes a fictional question for free. For your own request, replace the text with your question, use fresh IDs, serialize it as JSON and send it explicitly.",
+    example_is_synthetic:true,
+    automatic_retry:false,
+    payment_required:false,
+    attempt_consumed:false
+  };
+}
+
+function emptyRequestResult(profile, request, a2aVersion = null) {
   if (GATE_REQUEST_GUIDES[profile]) {
     return requestGuidanceResult(
       profile,
@@ -12404,25 +12435,8 @@ function emptyRequestResult(profile, request) {
   }
 
   const gates = relatedAgentsFor(request);
-  const example = {
-    jsonrpc: "2.0",
-    id: "1",
-    method: "message/send",
-    params: {
-      message: {
-        role: "user",
-        parts: [
-          {
-            kind: "text",
-            text:
-              "Aluminium extrusions, Aktau to Jebel Ali via Baku and Poti. Buyer is a UAE company " +
-              "incorporated in 2025, payment through a Georgian bank. What evidence will a bank ask " +
-              "for before this moves?"
-          }
-        ]
-      }
-    }
-  };
+  const example = agendaRoutingExample(a2aVersion);
+  const recovery = a2aVersion ? {input_recovery: agendaRoutingInputRecovery(request, a2aVersion, example)} : {};
   const errors = ["No question in the request: no text and no structured request."];
   const text = [
     "# Nothing to route",
@@ -12492,6 +12506,7 @@ function emptyRequestResult(profile, request) {
                 "or params.message.parts[0].data — a structured Middle Corridor deal-risk request"
               ],
               example_request: example,
+              ...recovery,
               related_agents: gates,
               front_door: "https://corridor-sanctions-assistant.agendamcp.dpdns.org",
               support_contact: SUPPORT_CONTACT_EMAIL
@@ -12506,6 +12521,7 @@ function emptyRequestResult(profile, request) {
       valid: false,
       errors,
       schema_hint: schemaHint,
+      ...recovery,
       // The artifact above says the same thing at length, in markdown, with an
       // A2A envelope for an example. Metadata is what the MCP layer forwards,
       // and an MCP caller has no params.message.parts to fill — it has one
@@ -12522,7 +12538,7 @@ function emptyRequestResult(profile, request) {
   };
 }
 
-async function a2aResult(params, request, env = {}) {
+async function a2aResult(params, request, env = {}, a2aVersion = null) {
   const structuredRequest = structuredDealRiskRequestFromParams(params);
   if (structuredRequest) {
     const enumErrors = middleCorridorEnumErrors(structuredRequest);
@@ -12547,7 +12563,7 @@ async function a2aResult(params, request, env = {}) {
     }
   }
   if (!structuredRequest && !text.trim()) {
-    return emptyRequestResult(profile, request);
+    return emptyRequestResult(profile, request, profile === "agenda" ? a2aVersion : null);
   }
   let vizierCorridor = null;
   if (profile === "kazakhstan" && structuredRequest && isMiddleCorridorVizierEnabled(env)) {
@@ -13165,7 +13181,7 @@ async function _handleJsonRpcInner(payload, request, env = {}, ctx = {}) {
       ]);
       if (prior.status.state !== "TASK_STATE_INPUT_REQUIRED") return unsupportedTaskOperation(id);
     }
-    const { result, promptChars, structuredChars, modulesUsed } = await runProfileRequest(profile, params, request, env);
+    const { result, promptChars, structuredChars, modulesUsed } = await runProfileRequest(profile, params, request, env, version);
     const stage=executionTaskStage(result,{routing:isFreeRoutingCall(profile,params),utility:['fleet_directory','decision_policies_list','decision_verify'].includes(params.capability)});
     result.metadata={...(result.metadata||{}),task_progress:stage};
     if(result.metadata.operation==='document_archive_route'){
@@ -14169,7 +14185,7 @@ function memoQualityRateError(id, limit) {
     {code:'memo_quality_quota_exceeded',limit_per_hour:limit});
 }
 
-async function runProfileRequest(profile, params, request, env = {}) {
+async function runProfileRequest(profile, params, request, env = {}, a2aVersion = null) {
   if (isMemoQualityCall(profile, params)) {
     const input = memoQualityInput(params);
     const checked = validatePublishedInput(profile, {tool: MEMO_QUALITY_TOOL, input}, false);
@@ -14182,7 +14198,9 @@ async function runProfileRequest(profile, params, request, env = {}) {
   }
   const invalid=rawContractCheck(profile,params,null,true,true);
   if(invalid && !["decision_check","decision_verify","decision_policies_list","fleet_directory","corridor_bankability_screen","cis_secondary_sanctions_batch","screen_dual_use_hs_code","pre_action_check"].includes(params.capability)) {
-    return {result:{kind:"task",id:crypto.randomUUID(),status:{state:"TASK_STATE_INPUT_REQUIRED"},metadata:{product_profile:profile,valid:false,source_retrieval_live:false,live_retrieval:false,human_review_required:true,support_contact:SUPPORT_CONTACT_EMAIL,response:{error:"invalid_input",remediation:invalid}},artifacts:[]},promptChars:receivedChars(params),structuredChars:0,modulesUsed:[profile]};
+    const recovery = profile === 'agenda' && a2aVersion && isFreeRoutingCall(profile,params)
+      ? {input_recovery:agendaRoutingInputRecovery(request,a2aVersion)} : {};
+    return {result:{kind:"task",id:crypto.randomUUID(),status:{state:"TASK_STATE_INPUT_REQUIRED"},metadata:{product_profile:profile,valid:false,source_retrieval_live:false,live_retrieval:false,human_review_required:true,support_contact:SUPPORT_CONTACT_EMAIL,response:{error:"invalid_input",remediation:invalid},...recovery},artifacts:[]},promptChars:receivedChars(params),structuredChars:0,modulesUsed:[profile]};
   }
   {
     let result;
@@ -14281,7 +14299,7 @@ async function runProfileRequest(profile, params, request, env = {}) {
       promptChars = safeJsonLength(params.request || params || {});
       modulesUsed = ["corridor_bankability_screen", "trans_caspian_quant"];
     } else {
-      result = await a2aResult(params, request, env);
+      result = await a2aResult(params, request, env, a2aVersion);
       const structuredRequest = structuredDealRiskRequestFromParams(params);
       const text = structuredRequest ? textFromStructuredDealRiskRequest(structuredRequest) : extractText(params);
       promptChars = text.length;
@@ -16293,7 +16311,7 @@ async function executeWorkerTrial(request, env, ctx, profile, readInput, adapter
       const probe = actionProbeReason(request, chars);
       return trialOriginGroup(buildUsageEvent(request, { agent_profile: profile, likely_probe: Boolean(probe) }));
     },
-    emit: details => logPaymentEvent(request, env, { ...details, profile, caller_hash: fingerprint }),
+    emit: details => logPaymentEvent(request, env, { ...details, profile, caller_hash: fingerprint, review_tool: telemetryToolName }),
     validate: body => {
       if (containsInlinePayment(body)) return { errors: ['Do not put payment credentials in trial inputs.'] };
       if (!body || typeof body !== 'object' || Array.isArray(body)) return { errors: ['Send a request object.'] };
@@ -16588,7 +16606,15 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
   if (operation.errors?.length) {
     if (wantsPayment || standardProof !== undefined || env.BILLING_MODE === 'pay_per_call' || bearerTokenFromRequest(request).startsWith('agy_pro_')) {
       emit('payment_rejected', 'invalid_paid_request', 400);
-      const paidHint = paidRequestHint(request, body, profile, env);
+      const missingRoutingQuestion = profile === 'agenda' && protocolPath &&
+        operation.validationCategory === 'missing_input' && isFreeRoutingCall(profile,body.params);
+      const example = missingRoutingQuestion ? agendaRoutingExample(version) : null;
+      const recovery = example ? agendaRoutingInputRecovery(request,version,example) : null;
+      const paidHint = recovery ? {
+        transport:'a2a', required_fields:recovery.missing_fields.map(field=>field.path),
+        example_request:example, headers:recovery.wire_request.headers,
+        expected:{http_status_without_payment:200}, instruction:recovery.instruction
+      } : paidRequestHint(request, body, profile, env);
       paidHint.documentation = new URL('/.well-known/agent-contract.json', request.url).href;
       paidHint.example_is_synthetic = true;
       return reply(jsonResponse({ code: 'invalid_paid_request', errors: operation.errors,
@@ -16601,7 +16627,8 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
               evaluation_performed: false, attempt_consumed: false, payment_required: false,
               instruction: 'Repair the input using remediation and request_hint, then re-check it free with the validate_input MCP tool or POST ' + INPUT_VALIDATION_PATH + ' before any payment; no evaluation, payment or trial attempt is consumed.' } }
           : {}),
-        request_hint: paidHint, self_correction: selfCorrectionHint(request, body, profile, env, operation, paidHint) }, 400));
+        request_hint: paidHint, self_correction: selfCorrectionHint(request, body, profile, env, operation, paidHint),
+        ...(recovery ? {input_recovery:recovery} : {}) }, 400));
     }
     return execute();
   }

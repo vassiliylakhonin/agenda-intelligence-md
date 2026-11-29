@@ -424,12 +424,20 @@ function ownerMarkerPresent(request) {
   return Boolean(clientId) && OWNER_SYNTHETIC_CLIENT_ID.test(clientId);
 }
 
-function logPaymentEvent(request, env, { stage, attempt_id, payment_trace_id, profile, minimum_usdc, reason = null, status = null, validation = null, caller_hash = null, execution_id = null, trial_limit_reason = null, input_diagnostics = null }) {
+function logPaymentEvent(request, env, { stage, attempt_id, payment_trace_id, profile, minimum_usdc, reason = null, status = null, validation = null, caller_hash = null, execution_id = null, trial_limit_reason = null, input_diagnostics = null, review_tool = null }) {
   try {
     const url = new URL(request.url);
     const safeValidation = validation && VALIDATION_CATEGORIES.has(validation.category) ?
       { category: validation.category, error_count: Math.min(100, Math.max(0, Number.isInteger(validation.error_count) ? validation.error_count : 0)) } : null;
     const safeInput = ['invalid_json', 'body_too_large'].includes(safeValidation?.category) ? safeJsonInputDiagnostics(input_diagnostics) : null;
+    const exampleTrace = exampleTraceId(request);
+    const claimedFlow = request.headers.get('x-agenda-review-flow');
+    let reviewFlow = 'unclaimed';
+    if (profile === 'agent_output_verification') {
+      if (claimedFlow === 'one-claim-v1') reviewFlow = 'one_claim_claim';
+      if (claimedFlow === 'numeric-example-review-v1' && exampleTrace && review_tool === 'review_answer'
+          && url.pathname === '/mcp/output-verification') reviewFlow = 'numeric_example_review_answer';
+    }
     console.log({ event: "agenda_intelligence_payment", event_version: 6,
       // 6: adds method, request_path and owner_marker_present. transport
       // collapses '/' and '/message/send' into 'a2a', so a bare rejection row
@@ -439,7 +447,7 @@ function logPaymentEvent(request, env, { stage, attempt_id, payment_trace_id, pr
       // the owner flag is a boolean, never the marker value.
       // A spoofable UI claim, never an identity or authorization signal.
       client_surface: request.headers.get('x-agenda-client-surface') === 'web-console-v1' ? 'web_console_claim' : 'unclaimed',
-      review_flow: profile === 'agent_output_verification' && request.headers.get('x-agenda-review-flow') === 'one-claim-v1' ? 'one_claim_claim' : 'unclaimed',
+      review_flow: reviewFlow,
       ...(safeInput ? { input_diagnostics: safeInput } : {}),
       caller_hash: /^[0-9a-f]{16}$/.test(caller_hash || "") ? caller_hash : null,
       execution_id: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(execution_id || "") ? execution_id : null,
@@ -450,7 +458,7 @@ function logPaymentEvent(request, env, { stage, attempt_id, payment_trace_id, pr
       trial_limit_reason: stage === 'preview_failed' && reason === 'trial_exhausted' &&
         ['network_allowance_exhausted', 'daily_capacity_exhausted'].includes(trial_limit_reason) ? trial_limit_reason : null,
       payment_trace_id: normalizePaymentTrace(payment_trace_id),
-      demo_trace_id: exampleTraceId(request),
+      demo_trace_id: exampleTrace,
       host: url.hostname, transport: url.pathname.startsWith('/mcp') ? 'mcp' :
         (url.pathname === '/message/send' || url.pathname === '/') ? 'a2a' : 'rest',
       method: request.method,
@@ -554,6 +562,12 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
   if (!step) return null;
   const url = new URL(request.url);
   const cf = request.cf || {};
+  const exampleTrace = step === 'worked_example' ? exampleTraceId(request) : null;
+  const numericExample = Boolean(exampleTrace) && url.pathname === '/telemetry/worked-example' &&
+    agentProfile(request, env) === 'agent_output_verification' &&
+    request.headers.get('x-agenda-example') === 'numeric-context-v1';
+  const exampleStep = numericExample ? request.headers.get('x-agenda-example-step') : null;
+  if (exampleStep === 'load') step = 'numeric_example_loaded';
   const event = {
     event: "agenda_intelligence_a2a_funnel",
     // 4: adds trace_id and caller_hash, aligning funnel rows with usage rows
@@ -562,11 +576,9 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     classification_version: 5,
     timestamp: new Date().toISOString(),
     step,
-    demo_trace_id: step === "worked_example" ? exampleTraceId(request) : null,
-    ...(step === 'worked_example' && url.pathname === '/telemetry/worked-example' &&
-      agentProfile(request, env) === 'agent_output_verification' &&
-      request.headers.get('x-agenda-example') === 'numeric-context-v1' && exampleTraceId(request)
-      ? {example_variant:'numeric_context_v1'} : {}),
+    demo_trace_id: exampleTrace,
+    ...(numericExample ? {example_variant:'numeric_context_v1'} : {}),
+    ...(['open','load'].includes(exampleStep) ? {example_journey_version:2} : {}),
     ...(step === 'worked_example' && url.pathname === '/telemetry/worked-example' &&
       agentProfile(request, env) === 'm2m_escrow_arbiter' &&
       request.headers.get('x-agenda-example-source') === 'agenstry' ? {example_source: 'agenstry_link'} : {}),
