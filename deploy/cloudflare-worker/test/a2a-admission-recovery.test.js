@@ -72,6 +72,35 @@ test('standard x402 A2A quotes preserve the JSON-RPC request ID and HTTP payment
   }
 });
 
+for (const [method,capability] of [
+  ['message/send',null],
+  ['tasks/send','agent_financial_guard'],
+]) {
+  test(`paid specialist repair keeps the supported A2A 0.3 method ${method}`,async()=>{
+    const settings={...env('agent_financial_guard'),X402_STANDARD:'1'};
+    const endpoint=origin+'/message/send';
+    const headers={'Content-Type':'application/json','A2A-Version':'0.3'};
+    const response=await handleRequest(new Request(endpoint,{method:'POST',headers,
+      body:JSON.stringify({jsonrpc:'2.0',id:'invalid-specialist-input',method,params:{
+        ...(capability ? {capability} : {}),
+        message:{role:'user',parts:[{kind:'data',data:{unknown_field:'private-value'}}]},
+      }})}),settings);
+    const error=(await response.json()).error.data;
+    assert.equal(response.status,400);
+    assert.equal(error.validation.category,'schema_validation_failed');
+    assert.ok(error.self_correction.failed.length);
+    const repair=error.self_correction.wire_request;
+    assert.equal(repair.headers['A2A-Version'],'0.3');
+    assert.equal(JSON.parse(repair.body).method,method);
+    assert.equal(JSON.parse(repair.body).params.message.role,'user');
+    assert.ok(!repair.body.includes('private-value'));
+    const admitted=await handleRequest(new Request(repair.url,{method:repair.method,
+      headers:repair.headers,body:repair.body}),settings);
+    assert.equal(admitted.status,402);
+    assert.equal(JSON.parse(atob(admitted.headers.get('payment-required'))).x402Version,2);
+  });
+}
+
 
 for (const [version,method,role] of [['1.0','SendMessage','ROLE_USER'],['0.3','message/send','user']]) {
   test(`Agenda A2A ${version} input_required gives an executable example in the same dialect`,async()=>{

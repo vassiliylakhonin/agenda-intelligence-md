@@ -16159,10 +16159,20 @@ function paidRequestHint(request, body, profile, env) {
     // When the caller names a published capability, the example must match that tool, not the profile default.
     const named = a2aNamedTool(body, profile, request, env);
     const namedExample = named?._meta?.['com.agenda/readiness']?.example_arguments;
+    const envelope = structuredClone(example.request);
+    let headers = example.headers;
     if (named && namedExample) {
-      const envelope = structuredClone(example.request);
       envelope.params = { capability: named.name, message: { ...envelope.params.message, parts: [{ data: namedExample, mediaType: 'application/json' }] } };
-      return { transport: 'a2a', capability: named.name, required_fields: toolInputRequiredFields(named), example_request: envelope, headers: example.headers, expected: {
+    }
+    if (LEGACY_MESSAGE_SEND_METHODS.has(body?.method) && requestedA2aVersion(request, body) === A2A_LEGACY_PROTOCOL_VERSION) {
+      headers = { ...headers, 'A2A-Version': A2A_LEGACY_PROTOCOL_VERSION };
+      envelope.method = body.method;
+      const message = envelope.params.message;
+      message.role = 'user';
+      message.parts = message.parts.map(part => ({ kind: 'data' in part ? 'data' : 'text', ...part }));
+    }
+    if (named && namedExample) {
+      return { transport: 'a2a', capability: named.name, required_fields: toolInputRequiredFields(named), example_request: envelope, headers, expected: {
           ...(env.BILLING_MODE === 'pay_per_call' ? {http_status_without_payment: evaluationAmount(profile,named.name) === 25 ? 200 : 402} : {}),
           note: 'Synthetic input shape only. Admission, authentication and payment are checked separately for this operation. No evaluation or authorization is promised.',
           evaluation_performed_by_example: false
@@ -16176,7 +16186,7 @@ function paidRequestHint(request, body, profile, env) {
     const a2aGuide = GATE_REQUEST_GUIDES[profile] || (profile === 'market_entry_readiness' ? GATE_REQUEST_GUIDES.kazakhstan_market_entry_readiness : null);
     const defaultTool = a2aGuide ? mcpToolsForProfile(profile)[0] : null;
     return { transport: 'a2a', ...(defaultTool ? { capability: defaultTool.name, required_fields: toolInputRequiredFields(defaultTool) } : {}),
-      example_request: example.request, headers: example.headers, expected: example.expected,
+      example_request: envelope, headers, expected: example.expected,
       instruction: 'Use the matching A2A version and structured example; replace illustrative values with supplied evidence. Paid evaluations require separate admission; a valid unpaid request normally returns HTTP 402. A bankability request may return its existing free preview instead.' };
   }
   return guide ? { transport: 'rest', schema: route?.schema || guide.schema, required_fields: guide.required,
@@ -16203,7 +16213,7 @@ function selfCorrectionHint(request, body, profile, env, operation, hint) {
   const tool = mcp ? body?.params?.name : a2a ? (hint?.capability || body?.params?.capability || null) : null;
   const required = Array.isArray(hint?.required_fields) ? hint.required_fields.filter(key => typeof key === 'string') : [];
   const location = mcp ? 'params.arguments of the tools/call request'
-    : a2a ? 'message.parts[0].data of the SendMessage request (a JSON object with mediaType application/json; prose in text is not evaluated)'
+    : a2a ? 'params.message.parts[0].data of the message request (a JSON object with mediaType application/json; prose in text is not evaluated)'
     : 'the JSON request body';
   let failed = [];
   const issues = operation.remediation?.issues;
