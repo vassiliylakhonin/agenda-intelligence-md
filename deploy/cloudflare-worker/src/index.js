@@ -16212,7 +16212,9 @@ function selfCorrectionHint(request, body, profile, env, operation, hint) {
   const transport = mcp ? 'mcp' : a2a ? 'a2a' : 'rest';
   const tool = mcp ? body?.params?.name : a2a ? (hint?.capability || body?.params?.capability || null) : null;
   const required = Array.isArray(hint?.required_fields) ? hint.required_fields.filter(key => typeof key === 'string') : [];
+  const textRouting = a2a && typeof hint?.example_request?.params?.message?.parts?.[0]?.text === 'string';
   const location = mcp ? 'params.arguments of the tools/call request'
+    : textRouting ? 'params.message.parts[0].text of the routing request'
     : a2a ? 'params.message.parts[0].data of the message request (a JSON object with mediaType application/json; prose in text is not evaluated)'
     : 'the JSON request body';
   let failed = [];
@@ -16233,7 +16235,9 @@ function selfCorrectionHint(request, body, profile, env, operation, hint) {
       failed.push({ field: match && !/^(Supply|Missing|Request|Invalid|Unsupported)$/u.test(match[1]) ? '/' + match[1].replaceAll('.', '/') : null, problem: text, code: operation.validationCategory || null });
     }
   }
-  if (['missing_structured_request', 'missing_input'].includes(operation.validationCategory) && required.length) {
+  if (textRouting && operation.validationCategory === 'missing_input') {
+    failed = [{ field: '/params/message/parts/0/text', problem: 'Send a non-empty routing question.', code: 'required' }];
+  } else if (['missing_structured_request', 'missing_input'].includes(operation.validationCategory) && required.length) {
     const supplied = new Set();
     const params = body?.params;
     const candidates = [mcp ? params?.arguments : null, a2a ? params?.request : null, ...(a2a && Array.isArray(params?.message?.parts) ? params.message.parts.map(part => part?.data) : []),

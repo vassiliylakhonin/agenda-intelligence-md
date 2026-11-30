@@ -120,7 +120,11 @@ for (const [version,method,role] of [['1.0','SendMessage','ROLE_USER'],['0.3','m
         const refusal=body.error?.data;
         assert.equal(received.status,billing==='pay_per_call'?400:200);
         if (task) assert.equal(task.status.state,'TASK_STATE_INPUT_REQUIRED');
-        else assert.equal(refusal.validation.category,'missing_input');
+        else {
+          assert.equal(refusal.validation.category,'missing_input');
+          assert.match(refusal.self_correction.expected_location,/params\.message\.parts\[0\]\.text/);
+          assert.equal(refusal.self_correction.failed[0].field,'/params/message/parts/0/text');
+        }
         const hint=task?.metadata.input_recovery || refusal?.input_recovery;
         assert.equal(hint.missing_fields[0].path,'params.message.parts[0].text');
         assert.equal(hint.wire_request.headers['A2A-Version'],version);
