@@ -71,3 +71,105 @@ test('standard x402 A2A quotes preserve the JSON-RPC request ID and HTTP payment
     assert.equal(body.error.data.first_call.payment_continuation.trace.value,response.headers.get('x-payment-trace-id'));
   }
 });
+
+for (const [method,capability] of [
+  ['message/send',null],
+  ['tasks/send','agent_financial_guard'],
+]) {
+  test(`paid specialist repair keeps the supported A2A 0.3 method ${method}`,async()=>{
+    const settings={...env('agent_financial_guard'),X402_STANDARD:'1'};
+    const endpoint=origin+'/message/send';
+    const headers={'Content-Type':'application/json','A2A-Version':'0.3'};
+    const response=await handleRequest(new Request(endpoint,{method:'POST',headers,
+      body:JSON.stringify({jsonrpc:'2.0',id:'invalid-specialist-input',method,params:{
+        ...(capability ? {capability} : {}),
+        message:{role:'user',parts:[{kind:'data',data:{unknown_field:'private-value'}}]},
+      }})}),settings);
+    const error=(await response.json()).error.data;
+    assert.equal(response.status,400);
+    assert.equal(error.validation.category,'schema_validation_failed');
+    assert.ok(error.self_correction.failed.length);
+    const repair=error.self_correction.wire_request;
+    assert.equal(repair.headers['A2A-Version'],'0.3');
+    assert.equal(JSON.parse(repair.body).method,method);
+    assert.equal(JSON.parse(repair.body).params.message.role,'user');
+    assert.ok(!repair.body.includes('private-value'));
+    const admitted=await handleRequest(new Request(repair.url,{method:repair.method,
+      headers:repair.headers,body:repair.body}),settings);
+    assert.equal(admitted.status,402);
+    assert.equal(JSON.parse(atob(admitted.headers.get('payment-required'))).x402Version,2);
+  });
+}
+
+
+for (const [version,method,role] of [['1.0','SendMessage','ROLE_USER'],['0.3','message/send','user']]) {
+  test(`Agenda A2A ${version} input_required gives an executable example in the same dialect`,async()=>{
+    const events=[],old=console.log;
+    console.log=value=>events.push(value);
+    const endpoint=origin+'/message/send';
+    try{
+      for (const billing of ['freemium','pay_per_call']) {
+        const settings={...env('agenda'),BILLING_MODE:billing,X402_STANDARD:billing==='pay_per_call'?'1':'0'};
+        const received=await handleRequest(new Request(endpoint,{method:'POST',
+          headers:{'Content-Type':'application/json','A2A-Version':version},
+          body:JSON.stringify({jsonrpc:'2.0',id:'missing-question',method,params:{
+            message:{messageId:'missing-question',role,parts:[{text:'  '}]},
+          }})}),settings);
+        const body=await received.json();
+        const task=body.result?.task || body.result;
+        const refusal=body.error?.data;
+        assert.equal(received.status,billing==='pay_per_call'?400:200);
+        if (task) assert.equal(task.status.state,'TASK_STATE_INPUT_REQUIRED');
+        else {
+          assert.equal(refusal.validation.category,'missing_input');
+          assert.match(refusal.self_correction.expected_location,/params\.message\.parts\[0\]\.text/);
+          assert.equal(refusal.self_correction.failed[0].field,'/params/message/parts/0/text');
+        }
+        const hint=task?.metadata.input_recovery || refusal?.input_recovery;
+        assert.equal(hint.missing_fields[0].path,'params.message.parts[0].text');
+        assert.equal(hint.wire_request.headers['A2A-Version'],version);
+        assert.equal(hint.wire_request.url,endpoint);
+        const repaired=JSON.parse(hint.wire_request.body);
+        assert.equal(repaired.method,method);
+        assert.deepEqual(task?.metadata.schema_hint.example_request || refusal.request_hint.example_request,repaired);
+        assert.equal(hint.automatic_retry,false);
+        assert.equal(hint.payment_required,false);
+        assert.equal(hint.attempt_consumed,false);
+        if (task) {
+          const artifact=task.artifacts[0].parts.find(p=>p.data).data;
+          assert.deepEqual(artifact.input_recovery,hint);
+        }
+        const retried=await handleRequest(new Request(endpoint,{method:hint.wire_request.method,
+          headers:hint.wire_request.headers,body:hint.wire_request.body}),settings);
+        assert.equal(retried.status,200);
+        const resumed=(await retried.json()).result;
+        assert.equal((resumed.task || resumed).status.state,'TASK_STATE_COMPLETED');
+      }
+      assert.equal(events.some(e=>e?.stage==='payment_required'||e?.stage==='preview_completed'),false);
+    } finally {console.log=old;}
+  });
+}
+
+test('Agenda keeps structured field errors and offers free routing to a legacy data-part caller',async()=>{
+  const settings={...env('agenda'),X402_STANDARD:'1'};
+  const endpoint=origin+'/message/send';
+  const old=console.log;
+  console.log=()=>{};
+  try{
+    const response=await handleRequest(new Request(endpoint,{method:'POST',
+      headers:{'Content-Type':'application/json','A2A-Version':'0.3'},
+      body:JSON.stringify({jsonrpc:'2.0',id:'bad-structured',method:'message/send',params:{
+        message:{role:'user',parts:[{data:{unrecognized:'private example value'}},
+          {text:'What evidence is needed before shipping machinery via the Middle Corridor?'}]},
+      }})}),settings);
+    const task=(await response.json()).result;
+    assert.equal(task.status.state,'TASK_STATE_INPUT_REQUIRED');
+    assert.equal(task.metadata.response.remediation.issues[0].code,'unknown_field');
+    assert.equal(task.metadata.response.remediation.issues[0].field,'/unrecognized');
+    assert.equal(task.metadata.input_recovery.wire_request.headers['A2A-Version'],'0.3');
+    assert.ok(!JSON.stringify(task.metadata.input_recovery).includes('private example value'));
+    const hint=task.metadata.input_recovery.wire_request;
+    const retried=await handleRequest(new Request(hint.url,{method:hint.method,headers:hint.headers,body:hint.body}),settings);
+    assert.equal((await retried.json()).result.status.state,'TASK_STATE_COMPLETED');
+  } finally {console.log=old;}
+});

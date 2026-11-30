@@ -313,20 +313,46 @@ test('one-claim retries retain quota admission, last result and owner-bound opti
 }));
 
 
-test('numeric example opens the editable answer form without submitting or replacing an existing draft',async()=>quiet(async()=>{
+test('numeric example links open, load and actual answer review without spending an attempt on the beacons',async()=>{
+  const events=[],old=console.log;
+  console.log=value=>events.push(value);
+  try {
+    const ui=await browser();
+    assert.match(ui.html,/onclick="loadNumericExample\(\)"/);
+    ui.elements['raw-answer'].focus=()=>{};
+    await ui.context.loadNumericExample();
+    assert.equal(ui.elements['raw-answer-details'].open,true);
+    assert.equal(ui.elements['raw-numeric'].checked,true);
+    assert.match(ui.elements['raw-answer'].value,/2 meters.*\[s1\]/);
+    assert.match(ui.elements['raw-source'].value,/2 kilometers/);
+    assert.deepEqual(ui.requests.map(r=>r.url),['/telemetry/worked-example','/telemetry/worked-example']);
+    const steps=events.filter(e=>['worked_example','numeric_example_loaded'].includes(e?.step));
+    assert.deepEqual(steps.map(e=>e.step),['worked_example','numeric_example_loaded']);
+    const trace=steps[0].demo_trace_id;
+    assert.ok(trace);
+    assert.ok(steps.every(e=>e.demo_trace_id===trace && e.example_journey_version===2));
+    assert.equal((await ui.env.PAYMENT_LEDGER.prepare('SELECT COUNT(*) AS count FROM output_verification_trials').first()).count,0);
+    await ui.context.runRawReview({preventDefault(){}});
+    assert.match(ui.elements['raw-result'].textContent,/number_absent_from_cited_sources/);
+    const stages=events.filter(e=>e?.review_flow==='numeric_example_review_answer');
+    assert.deepEqual(stages.map(e=>e.stage),['request_received','request_validated','preview_completed']);
+    assert.ok(stages.every(e=>e.demo_trace_id===trace));
+    assert.equal(new Set(stages.map(e=>e.attempt_id)).size,1);
+    assert.ok(!JSON.stringify([...steps,...stages]).includes('The Orchid'));
+    ui.elements['raw-answer'].value='Keep my own draft [s1]';
+    await ui.context.loadNumericExample();
+    assert.equal(ui.elements['raw-answer'].value,'Keep my own draft [s1]');
+    assert.equal(ui.requests.length,3);
+  } finally {console.log=old;}
+});
+
+test('opening a numeric example does not label a separate raw review as an example submission',async()=>quiet(async()=>{
   const ui=await browser();
-  assert.match(ui.html,/onclick="loadNumericExample\(\)"/);
-  ui.elements['raw-answer'].focus=()=>{};
-  ui.context.loadNumericExample();
-  assert.equal(ui.elements['raw-answer-details'].open,true);
-  assert.equal(ui.elements['raw-numeric'].checked,true);
-  assert.match(ui.elements['raw-answer'].value,/2 meters.*\[s1\]/);
-  assert.match(ui.elements['raw-source'].value,/2 kilometers/);
-  assert.equal(ui.requests.length,0);
+  await ui.context.recordNumericExample(true);
+  ui.elements['raw-answer'].value='A separate public claim [s1]';
+  ui.elements['raw-source'].value='A separate public claim';
   await ui.context.runRawReview({preventDefault(){}});
-  assert.match(ui.elements['raw-result'].textContent,/number_absent_from_cited_sources/);
-  ui.elements['raw-answer'].value='Keep my own draft [s1]';
-  ui.context.loadNumericExample();
-  assert.equal(ui.elements['raw-answer'].value,'Keep my own draft [s1]');
-  assert.equal(ui.requests.length,1);
+  const request=ui.requests.find(r=>r.url==='/mcp/output-verification');
+  assert.ok(!request.init.headers['x-agenda-review-flow']);
+  assert.ok(!request.init.headers['x-example-trace-id']);
 }));

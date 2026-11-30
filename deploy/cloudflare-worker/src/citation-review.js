@@ -10,28 +10,43 @@ var outputReviewRecords = {};
 var outputRecoveryKind = 'structured_claims';
 var rawRecoveryController = null;
 var agendaNumericExampleTraceId = null;
-function recordNumericExample(open) {
-  if (!open || agendaNumericExampleTraceId || !window.crypto?.randomUUID) return;
-  agendaNumericExampleTraceId = window.crypto.randomUUID();
+var numericExampleOpening = null;
+var numericExampleLoaded = false;
+function sendNumericExampleStep(step) {
   return fetch('/telemetry/worked-example', {method:'POST', keepalive:true,
     headers:agendaTelemetryHeaders('/telemetry/worked-example', {
-      'x-example-trace-id':agendaNumericExampleTraceId, 'x-agenda-example':'numeric-context-v1'
+      'x-example-trace-id':agendaNumericExampleTraceId, 'x-agenda-example':'numeric-context-v1',
+      'x-agenda-example-step':step
     })}).catch(function() {});
+}
+function recordNumericExample(open) {
+  if (!open || !window.crypto?.randomUUID) return;
+  if (!numericExampleOpening) {
+    agendaNumericExampleTraceId = window.crypto.randomUUID();
+    numericExampleOpening = sendNumericExampleStep('open');
+  }
+  return numericExampleOpening;
 }
 function loadNumericExample() {
   var answer = document.getElementById('raw-answer');
   var source = document.getElementById('raw-source');
   document.getElementById('raw-answer-details').open = true;
-  var status = document.getElementById('raw-status');
+  outputRecoveryKind = 'answer_citations';
+  var status = document.getElementById('raw-status'), loading;
   if (!answer.value.trim() && !source.value.trim()) {
     answer.value = 'The Orchid cable spans 2 meters. [s1]';
     source.value = 'The Orchid cable spans 2 kilometers.';
     document.getElementById('raw-numeric').checked = true;
     status.textContent = 'Example loaded. Edit it or run a review using one shared trial attempt.';
+    if (!numericExampleLoaded) {
+      numericExampleLoaded = true;
+      loading = recordNumericExample(true)?.then(function() { return sendNumericExampleStep('load'); });
+    }
   } else {
     status.textContent = 'Your draft is still in the form.';
   }
   answer.focus();
+  return loading;
 }
 function rawReviewInput() {
   var answer=document.getElementById('raw-answer').value, source=document.getElementById('raw-source').value;
@@ -88,8 +103,12 @@ async function runRawReview(event) {
   rawBusy=true;agendaOutputReviewPending=true;button.disabled=true;status.textContent='Reviewing citation structure…';
   try {
     var id=(window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'raw-'+Date.now();
-    var response=await fetch('/mcp/output-verification',{method:'POST',
-      headers:agendaTelemetryHeaders('/mcp/output-verification',{'content-type':'application/json','MCP-Protocol-Version':'2025-11-25'}),
+    var headers=agendaTelemetryHeaders('/mcp/output-verification',{'content-type':'application/json','MCP-Protocol-Version':'2025-11-25'});
+    if (numericExampleLoaded && agendaNumericExampleTraceId) {
+      headers['x-example-trace-id'] = agendaNumericExampleTraceId;
+      headers['x-agenda-review-flow'] = 'numeric-example-review-v1';
+    }
+    var response=await fetch('/mcp/output-verification',{method:'POST',headers:headers,
       body:JSON.stringify({jsonrpc:'2.0',id:id,method:'tools/call',params:{name:'review_answer',arguments:input}})});
     var body=await response.json();
     var result=body.result, payload=result && (result.structuredContent || JSON.parse(result.content?.find(function(x){return x.type==='text';})?.text || '{}'));
