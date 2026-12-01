@@ -26,7 +26,7 @@ Python 3.9 or later:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install "agenda-intelligence-md==1.26.0"
+.venv/bin/python -m pip install "agenda-intelligence-md==1.27.0"
 ```
 
 Create `answer.json` with your answer and original retrieved chunk texts. This
@@ -83,7 +83,7 @@ The [GitHub workflow example](../../examples/output-verification/ci-workflow.yml
 demonstrates the handoff with synthetic input.
 
 ```sh
-python -m pip install "agenda-intelligence-md==1.26.0"
+python -m pip install "agenda-intelligence-md==1.27.0"
 python examples/output-verification/ci-review.py answer.json \
   --sources sources.json --sources-sha256 "$SOURCES_SHA256" > citation-findings.json
 ```
