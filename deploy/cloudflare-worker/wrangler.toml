@@ -65,7 +65,7 @@ id = "d2228183999246ccbec8aa2d5f130bfc"
 # agent/card discovery stays public regardless.
 [env.middle-corridor-deal-risk-gate]
 name = "middle-corridor-deal-risk-gate-a2a"
-main = "src/index.js"
+main = "src/middle-corridor-entry.js"
 workers_dev = true
 
 [env.middle-corridor-deal-risk-gate.vars]
