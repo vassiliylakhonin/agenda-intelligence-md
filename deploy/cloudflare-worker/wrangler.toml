@@ -65,7 +65,7 @@ id = "d2228183999246ccbec8aa2d5f130bfc"
 # agent/card discovery stays public regardless.
 [env.middle-corridor-deal-risk-gate]
 name = "middle-corridor-deal-risk-gate-a2a"
-main = "src/index.js"
+main = "src/middle-corridor-entry.js"
 workers_dev = true
 
 [env.middle-corridor-deal-risk-gate.vars]
@@ -81,6 +81,11 @@ AGENSTRY_VERIFY_TOKEN = "af-verify-agenda-intelligence-vassiliy-lakhonin-2026"
 [[env.middle-corridor-deal-risk-gate.services]]
 binding = "VIZIER"
 service = "vizier"
+
+[[env.middle-corridor-deal-risk-gate.services]]
+binding = "CORRIDOR_SANCTIONS_LOOKUP"
+service = "cis-secondary-sanctions-a2a"
+entrypoint = "CisSnapshotLookup"
 
 [[env.middle-corridor-deal-risk-gate.kv_namespaces]]
 binding = "AGENDA_USAGE"
@@ -107,7 +112,7 @@ migrations_dir = "migrations"
 
 [env.cis-secondary-sanctions]
 name = "cis-secondary-sanctions-a2a"
-main = "src/index.js"
+main = "src/cis-entry.js"
 workers_dev = true
 
 [env.cis-secondary-sanctions.vars]

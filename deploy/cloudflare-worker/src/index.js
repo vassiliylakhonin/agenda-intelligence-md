@@ -39,6 +39,8 @@ import { reviewMineralDossier, mineralReadiness, mineralBaselineErrors } from ".
 import { executePaidRequest, paidContext } from "./paid-execution.js";
 import { normalizePaymentTrace, paymentTraceId, paymentTraceResponse } from "./payment-trace.js";
 import { snapshotHealth } from "./upstream_snapshot.js";
+import { COUNTERPARTY_LOOKUP, counterpartyName, counterpartyLookupEnabled, counterpartyLookupTool,
+  counterpartyLookupDiscovery, counterpartyLookupResult } from "./counterparty-lookup.js";
 import { snapshotAssetResponse } from "./snapshot-assets.js";
 import { consumeProQuota } from "./payment-ledger.js";
 import { OUTPUT_TRIAL_PATH, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability } from './output-trial.js';
@@ -1377,6 +1379,16 @@ function agentCard(request, env = {}) {
     trace: "Optional: send an X-Trace-Id header (8-80 chars of A-Za-z0-9._:-) or a top-level params.trace_id. " +
       "It is echoed in task metadata.trace_id and recorded in telemetry, so your call can be correlated end to end."
   };
+  if (counterpartyLookupEnabled(profile, env)) {
+    shaped.x_agenda_intelligence.counterparty_lookup = counterpartyLookupDiscovery(origin);
+    shaped.skills.push({
+      id: "middle-corridor-counterparty-lookup",
+      name: "Counterparty name lookup",
+      description: "Find candidate name matches in the dated OFAC, EU and UK public-list snapshot. Identity resolution requires a human reviewer.",
+      tags: ["sanctions-screening", "counterparty-risk", "middle-corridor", "official-sources"],
+      inputModes: ["application/json"], outputModes: ["application/json"]
+    });
+  }
   const access = hostedAccess(profile, env, origin);
   const trial = access.free_trial;
   shaped.x_agenda_intelligence.service_limits = REMEDIATION_PROFILES[profile]?.service_limits||[];
@@ -13576,6 +13588,10 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
       return jsonRpcError(id, -32602, "tools/call requires a string tool name");
     }
     if (openAiOutput) return respond(id, await runOpenAiOutputTool(request, env, params, id));
+    if (name === COUNTERPARTY_LOOKUP) {
+      const result = await runCounterpartyLookup(request, env, profile, params.arguments, params);
+      return respond(id, mcpToolResult(result.body, result.status !== 200));
+    }
     if (name === INPUT_VALIDATION_TOOL) {
       if (['x-payment-tx','x-payment-signature','payment-signature','x-payment'].some(key=>request.headers.has(key)) || params._meta?.['x402/payment'] !== undefined) return respond(id,mcpToolResult({code:'payment_not_applicable',evaluation_performed:false},true));
       if (!isProductionAuthorized(request,env,profile)) return respond(id,mcpToolResult({code:'unauthorized',evaluation_performed:false},true));
@@ -13923,6 +13939,7 @@ function hostedMcpTools(profile, request, env) {
     canonical._meta['com.agenda/readiness'].free_first = {admission:'free_trial',attempts_per_network:5,
       daily_service_limit:1000,automatic_payment:false,shared_allowance:true};
   }
+  if (counterpartyLookupEnabled(profile, env)) tools.push(counterpartyLookupTool(origin));
   tools.push(validationTool(profile,outputTrialEnabled(profile,env),hostedAccess(profile,env,origin)));
   if (profile==='agent_output_verification' && outputTrialEnabled(profile,env)) tools.push(...answerReviewTools(PUBLIC_SCHEMAS));
   return outputTrialEnabled(profile,env)
@@ -14001,7 +14018,7 @@ async function handleMcpPost(request, env, ctx) {
         { "www-authenticate": "Bearer", "cache-control": "no-store" }
       );
     }
-    if (new URL(request.url).pathname === OPENAI_OUTPUT_MCP_PATH) {
+    if (new URL(request.url).pathname === OPENAI_OUTPUT_MCP_PATH || payload.params?.name === COUNTERPARTY_LOOKUP) {
       const result = await handleMcpJsonRpc(payload, request, env, ctx);
       return jsonResponse(result, mcpHttpStatus(request, payload, result), {"cache-control":"no-store"});
     }
@@ -14401,6 +14418,58 @@ function a2aJsonResponse(body, status = 200, headers = {}) {
   return jsonResponse(body, status, { "A2A-Version": A2A_PROTOCOL_VERSION, ...headers });
 }
 
+async function runCounterpartyLookup(request, env, profile, input, params) {
+  const error = (status, code) => ({ status, body: { code, attempt_consumed: false } });
+  if (!counterpartyLookupEnabled(profile, env)) return error(404, "lookup_not_available");
+  if (!isProductionAuthorized(request, env, profile)) return error(401, "unauthorized");
+  if (["x-payment-tx", "x-payment-signature", "payment-signature", "x-payment"].some(key => request.headers.has(key)) ||
+    params?._meta?.["x402/payment"] !== undefined) return error(400, "payment_not_applicable");
+  const name = counterpartyName(input);
+  if (!name) return error(400, "one_counterparty_name_required");
+
+  const rate = await checkRateLimit(request, env, "corridor-counterparty-lookup", profile, true);
+  if (rate.limited) return error(429, "lookup_rate_limited");
+
+  let raw;
+  try { raw = await env.CORRIDOR_SANCTIONS_LOOKUP.lookup(name); }
+  catch { /* An unavailable RPC or snapshot must not look like a negative match. */ }
+  const body = counterpartyLookupResult(raw);
+  const completed = body.status !== "source_unavailable";
+  try {
+    await logFunnelEvent(request, completed ? "corridor_lookup_completed" : "corridor_lookup_unavailable", env);
+  } catch { /* The caller's result is independent of telemetry. */ }
+  return { status: completed ? 200 : 503, body };
+}
+
+async function handleA2ACounterpartyLookup(payload, request, env, profile) {
+  const headers = { "cache-control": "no-store" };
+  const id = typeof payload.id === "string" || (typeof payload.id === "number" && Number.isFinite(payload.id))
+    ? payload.id : null;
+  if (payload.jsonrpc !== "2.0" || id === null) {
+    return a2aJsonResponse(jsonRpcError(null, -32600, "Use JSON-RPC 2.0 with a request id"), 400, headers);
+  }
+  if (requestedA2aVersion(request, payload) !== A2A_PROTOCOL_VERSION || payload.method !== "SendMessage") {
+    return a2aJsonResponse(jsonRpcError(id, -32009, "Use A2A 1.0 SendMessage"), 400, headers);
+  }
+  const issues = v1MessageViolations(payload.params);
+  if (issues.length) return a2aJsonResponse(invalidParamsError(id, issues), 400, headers);
+  const parts = payload.params.message.parts;
+  const result = await runCounterpartyLookup(request, env, profile, parts.length === 1 ? parts[0].data : null, payload.params);
+  if (result.status !== 200) {
+    if (result.status === 429) headers["retry-after"] = "3600";
+    if (result.status === 401) headers["www-authenticate"] = "Bearer";
+    const code = ({400: -32602, 401: -32001, 404: -32601, 429: -32002, 503: -32010})[result.status];
+    return a2aJsonResponse(jsonRpcError(id, code, result.body.code || result.body.status, result.body), result.status, headers);
+  }
+  const task = {
+    id: crypto.randomUUID(), contextId: crypto.randomUUID(), status: { state: "TASK_STATE_COMPLETED" },
+    artifacts: [{ artifactId: crypto.randomUUID(), name: "Counterparty name lookup",
+      parts: [{ data: result.body, mediaType: "application/json" }] }],
+    metadata: { operation: COUNTERPARTY_LOOKUP, product_profile: profile, task_persisted: false, attempt_consumed: false }
+  };
+  return a2aJsonResponse({ jsonrpc: "2.0", id, result: { task } }, 200, headers);
+}
+
 async function handleCatalogReadCommand(payload, request, env) {
   const profile = agentProfile(request, env), version = requestedA2aVersion(request, payload);
   const operation = catalogOperation(payload, profile);
@@ -14534,6 +14603,7 @@ async function handlePost(request, env, ctx) {
   }
   const method = payload && typeof payload === "object" ? payload.method : null;
   const profile = agentProfile(request, env);
+  if (payload?.params?.capability === COUNTERPARTY_LOOKUP) return handleA2ACounterpartyLookup(payload, request, env, profile);
   if (catalogOperation(payload, profile)) return handleCatalogReadCommand(payload, request, env);
   if (isA2ATrial(payload)) return handleA2ATrial(payload,request,env,ctx);
   if (MESSAGE_SEND_METHODS.has(method) || method === "GetTask" || method === "CancelTask") {
@@ -16550,6 +16620,11 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
     }
     return execute();
   }
+  // The explicit lookup owns its authentication, hourly allowance, and payment refusal.
+  // Never give this request to ordinary paid admission or the evaluation trial.
+  if (((path === "/message/send" || path === "/") && body?.params?.capability === COUNTERPARTY_LOOKUP) ||
+      ([MCP_ENDPOINT_PATH, MCP_AGENT_ENDPOINT_PATH].includes(path) && body?.method === "tools/call" &&
+        body.params?.name === COUNTERPARTY_LOOKUP)) return execute();
   if ((path === '/message/send' || path === '/') && catalogOperation(body, profile)) return handleCatalogReadCommand(body, request, env);
   if ((path === '/message/send' || path === '/') && isA2ATrial(body)) return handleA2ATrial(body,request,env,ctx);
   let exhaustedTrial = null;
