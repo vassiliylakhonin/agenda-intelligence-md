@@ -1,0 +1,69 @@
+name: Publish Vizier Guard 0.3.5 once
+
+on:
+  push:
+    branches:
+      - release/vizier-guard-035-once
+    paths:
+      - .github/workflows/publish-vizier-guard-035-once.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-vizier-guard-035
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'vassiliylakhonin/agenda-intelligence-md' && github.actor == 'vassiliylakhonin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact Vizier release source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: vassiliylakhonin/vizier
+          ref: 7c169763ee933de2e37de1888448bf21ec69857c # Verified main commit
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+
+      - name: Verify source, package identity and version availability
+        run: |
+          test "$(git rev-parse HEAD)" = 7c169763ee933de2e37de1888448bf21ec69857c
+          python - <<'PY'
+          import tomllib
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+
+          project = tomllib.loads(Path("packages/python-sdk/pyproject.toml").read_text())["project"]
+          assert (project["name"], project["version"]) == ("vizier-guard", "0.3.5")
+          try:
+              with urllib.request.urlopen("https://pypi.org/pypi/vizier-guard/0.3.5/json", timeout=15):
+                  raise SystemExit("PyPI already has vizier-guard 0.3.5")
+          except urllib.error.HTTPError as exc:
+              if exc.code != 404:
+                  raise
+          PY
+
+      - name: Test, build and verify distributions
+        run: |
+          python -m pip install build twine pytest cryptography
+          python -m pytest packages/python-sdk -q
+          python -m build packages/python-sdk
+          python -m twine check packages/python-sdk/dist/*
+          python -m venv "$RUNNER_TEMP/wheel-check"
+          "$RUNNER_TEMP/wheel-check/bin/pip" install packages/python-sdk/dist/*.whl
+          "$RUNNER_TEMP/wheel-check/bin/python" -c 'from importlib.metadata import version; from vizier import VizierClient; assert version("vizier-guard") == "0.3.5"'
+
+      - name: Publish to PyPI with the existing account credential
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        with:
+          packages-dir: packages/python-sdk/dist/
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          attestations: false
+          print-hash: true
