@@ -776,8 +776,6 @@ test("/.well-known/agent.json serves an identical alias to /.well-known/agent-ca
   assert.equal(aliasRes.headers.get("content-type"), "application/json; charset=utf-8");
   const cardData = await cardRes.json();
   const aliasData = await aliasRes.json();
-  aliasData.capabilities.extensions[0].params.x_agenda_intelligence.operational_health.checked_at =
-    cardData.capabilities.extensions[0].params.x_agenda_intelligence.operational_health.checked_at;
   assert.deepEqual(aliasData, cardData);
 });
 
@@ -6956,7 +6954,7 @@ test("card data outside the schema survives inside capabilities.extensions", asy
   );
   const card = await response.json();
   const extension = card.capabilities.extensions.find(
-    (entry) => entry.uri === "https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev/a2a/extensions/agenda-intelligence/v1"
+    (entry) => entry.uri === "https://agendamcp.dpdns.org/a2a/extensions/agenda-intelligence/v1"
   );
 
   assert.ok(extension, "the vendor extension must be present");
@@ -10365,7 +10363,7 @@ test("all fleet profiles expose health and card operational status", async () =>
     assert.ok(Date.parse(health.checked_at), profile);
     const card = agentCard(request, env);
     assert.equal(card.x_agenda_intelligence.operational_health.version, VERSION, profile);
-    assert.equal(card.x_agenda_intelligence.operational_health.status, "ok", profile);
+    assert.deepEqual(card.x_agenda_intelligence.operational_health, { version: VERSION, url: "https://example.test/health" }, profile);
   }
 });
 

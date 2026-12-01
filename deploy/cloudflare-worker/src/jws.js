@@ -129,8 +129,7 @@ export function jwksUrlFromCard(card) {
  *   4. Reconstruct signing input = protected + "." + base64url(payload)
  *   5. Verify ECDSA over signingInput against public JWKS key matching `kid`
  */
-export async function signCard(card, privateJwkInput, kid = null) {
-  const privateJwk = readPrivateJwk(privateJwkInput);
+function prepareCardSignature(card, privateJwk, kid) {
   if (privateJwk.kty !== "EC" || privateJwk.crv !== "P-256") {
     throw new Error("signCard: private JWK must be EC P-256");
   }
@@ -149,8 +148,10 @@ export async function signCard(card, privateJwkInput, kid = null) {
   if (effectiveKid) header.kid = effectiveKid;
   const headerB64 = base64urlEncode(TEXT_ENCODER.encode(JSON.stringify(header)));
 
-  const signingInput = TEXT_ENCODER.encode(`${headerB64}.${payloadB64}`);
+  return { headerB64, signingInput: `${headerB64}.${payloadB64}` };
+}
 
+async function signPreparedCard({ headerB64, signingInput }, privateJwk) {
   const cryptoKey = await crypto.subtle.importKey(
     "jwk",
     privateJwk,
@@ -161,13 +162,47 @@ export async function signCard(card, privateJwkInput, kid = null) {
   const signatureBuffer = await crypto.subtle.sign(
     { name: "ECDSA", hash: "SHA-256" },
     cryptoKey,
-    signingInput
+    TEXT_ENCODER.encode(signingInput)
   );
 
   return {
     protected: headerB64,
     signature: base64urlEncode(new Uint8Array(signatureBuffer))
   };
+}
+
+export async function signCard(card, privateJwkInput, kid = null) {
+  const privateJwk = readPrivateJwk(privateJwkInput);
+  return signPreparedCard(prepareCardSignature(card, privateJwk, kid), privateJwk);
+}
+
+async function publishedCardSignature(prepared, privateJwk, ledger) {
+  if (!ledger) return signPreparedCard(prepared, privateJwk);
+
+  // P-256 signatures use randomness. Publish the winning signature for this
+  // exact protected header, payload and public key across isolates and aliases.
+  // Public key coordinates are included so rotation with a reused kid is safe.
+  const key = await crypto.subtle.digest("SHA-256", TEXT_ENCODER.encode(JSON.stringify([
+    privateJwk.x, privateJwk.y, prepared.signingInput,
+  ])));
+  const digest = base64urlEncode(new Uint8Array(key));
+  const lookup = () => ledger.prepare("SELECT signature FROM published_agent_card_signatures WHERE digest = ?").bind(digest);
+  let generated;
+  try {
+    const existing = await lookup().first();
+    if (existing) return { protected: prepared.headerB64, signature: existing.signature };
+
+    generated = await signPreparedCard(prepared, privateJwk);
+    const [, result] = await ledger.batch([
+      ledger.prepare("INSERT INTO published_agent_card_signatures (digest, signature) VALUES (?, ?) ON CONFLICT(digest) DO NOTHING")
+        .bind(digest, generated.signature),
+      lookup(),
+    ]);
+    if (result.results[0]) return { protected: prepared.headerB64, signature: result.results[0].signature };
+  } catch (_error) {
+    // Discovery remains signed during a store outage or before migration.
+  }
+  return generated || signPreparedCard(prepared, privateJwk);
 }
 
 /**
@@ -211,7 +246,9 @@ export async function maybeSignCard(card, env = {}) {
   if (!privateJwkString) return card;
   const kid = env.AGENT_CARD_SIGNING_KID || null;
   try {
-    const signature = await signCard(card, privateJwkString, kid);
+    const privateJwk = readPrivateJwk(privateJwkString);
+    const prepared = prepareCardSignature(card, privateJwk, kid);
+    const signature = await publishedCardSignature(prepared, privateJwk, env.PAYMENT_LEDGER);
     return { ...card, signatures: [signature] };
   } catch (_error) {
     // Signing failure must not break the card response. Return unsigned card.

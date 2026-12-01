@@ -10,7 +10,7 @@ const req=path=>new Request(origin+path,{headers:{accept:'text/html','x-client-i
 for(const profile of Object.keys(WORKED_EXAMPLES)) {
   test('compact public landing and read-only resources: '+profile,async()=>{
     const env={AGENT_PROFILE:profile,WORKER_FREE_TRIAL:'1',BILLING_MODE:'pay_per_call'};
-    const stableCard=()=>{const card=agentCard(req('/'),env);delete card.x_agenda_intelligence.operational_health.checked_at;return JSON.stringify(card);};
+    const stableCard=()=>JSON.stringify(agentCard(req('/'),env));
     const before=stableCard();
     const html=await(await handleRequest(req('/'),env)).text();
     assert.ok(Buffer.byteLength(html)<60000,profile+' initial HTML should stay below 60 KB');

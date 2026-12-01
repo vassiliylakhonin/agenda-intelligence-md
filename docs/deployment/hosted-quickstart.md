@@ -89,7 +89,7 @@ rather than converting a prose prompt yourself:
 
 ```bash
 curl -fsS "$BASE/.well-known/agent-card.json" \
-  | jq -e 'first(.capabilities.extensions[] | select(.uri == "https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev/a2a/extensions/agenda-intelligence/v1") | .params.x_agenda_intelligence.a2a_send_message_example.request) | select(type == "object")' > a2a-request.json &&
+  | jq -e 'first(.capabilities.extensions[] | select(.uri == "https://agendamcp.dpdns.org/a2a/extensions/agenda-intelligence/v1" or .uri == "https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev/a2a/extensions/agenda-intelligence/v1") | .params.x_agenda_intelligence.a2a_send_message_example.request) | select(type == "object")' > a2a-request.json &&
 curl -sS "$BASE/message/send" \
   -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
   --data-binary @a2a-request.json

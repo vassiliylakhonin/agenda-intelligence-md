@@ -140,7 +140,7 @@ import {
   validateM2MEscrowRequest
 } from "./m2m_escrow_arbiter.js";
 
-import { CARD_EXTENSION_URI } from "./card-extension.js";
+import { CARD_EXTENSION_PATH, CARD_EXTENSION_URI } from "./card-extension.js";
 import { buildJwks, maybeSignCard } from "./jws.js";
 import { signOutputReceipt } from "./output-receipt.js";
 import {
@@ -1253,7 +1253,7 @@ function agentCard(request, env = {}) {
     },
     x_agenda_intelligence: {
       hosted_wrapper: true,
-      operational_health: { status: "ok", version: VERSION, checked_at: new Date().toISOString(), url: `${origin}/health` },
+      operational_health: { version: VERSION, url: `${origin}/health` },
       task_continuity: { store: "KV (24-hour TTL, status-only without input or artifacts)", supported_methods: ["SendMessage", "GetTask"], cancellation: "unsupported for synchronous tasks", tenant_binding: "when TASK_SCOPE_AUTH_REQUIRED=1, task creation issues a private continuation.token; GetTask and continuation require it in X-Task-Token and otherwise answer TASK_NOT_FOUND. X-Client-Id is a telemetry label. Legacy local mode uses label scoping only" },
       wrapper_scope: "A2A/JSON-RPC discovery, lightweight triage, and routing response only",
       jsonrpc_endpoint: `${origin}/message/send`,
@@ -1305,13 +1305,13 @@ function agentCard(request, env = {}) {
         pricing_tiers: {
           tier_micro_check_usdc: TIER_MICRO_CHECK_USDC_AMOUNT,
           tier_micro_dispute_usdc: TIER_MICRO_DISPUTE_USDC_AMOUNT,
-          tier_bankability_dossier_usdc: 25.0,
+          ...(profile === "agenda" ? { tier_bankability_dossier_usdc: 25.0 } : {}),
           tier_pro_monthly_usdc: TIER_PRO_USDC_AMOUNT
         },
         pricing_tiers_scope: "Shared legacy optional catalog; offers describes this host's operations. No automatic subscription or purchase.",
         settle_endpoint: `${origin}/v1/settle`,
         settle_endpoint_scope: "Legacy activation only; standard x402 v2 settles through the evaluation request.",
-        interactive_web3_ui: `${origin}/corridor-bankability`
+        ...(profile === "agenda" ? { interactive_web3_ui: `${origin}/corridor-bankability` } : {})
       }
     },
     // An empty securityRequirements is the honest declaration for an open
@@ -3095,11 +3095,11 @@ function applyAgentOutputVerificationProfile(card, request) {
         "Review AI-generated report and memo claims against supplied source text. Check evidence-reference consistency, missing source IDs and quoted excerpts; return structural evidence gaps, repair steps and a relay-readiness verdict. Human review is required; this does not establish factual truth, semantic entailment, source authenticity or permission to publish.",
       tags: [
         "citation-check",
+        "citation-verification",
+        "evidence-audit",
         "ai-report",
-        "claims",
         "evidence-reference",
         "supplied-source-text",
-        "report-review",
         "quote-checking",
         "human-review"
       ],
@@ -3118,7 +3118,7 @@ function applyAgentOutputVerificationProfile(card, request) {
         "Routes a caller-controlled action to continue, request_evidence, require_approval, or stop using " +
         "supplied claim evidence, risk tier, policy checks, and external approval status. It reports readiness " +
         "only and does not authenticate, authorize, enforce, or perform the action.",
-      tags: ["agentic-ai", "a2a", "guardrails", "evidence-readiness", "human-approval"],
+      tags: ["agentic-ai", "a2a", "guardrails", "evidence-readiness", "human-approval", "human-approval-gates"],
       examples: [
         "Check whether this low-risk agent action has enough claim evidence to continue.",
         "Pause this high-risk tool action until a human approval reference is supplied.",
@@ -3134,7 +3134,7 @@ function applyAgentOutputVerificationProfile(card, request) {
         "Finds missing evidence ids, quote-to-reference mismatches, unsupported statements, and weak claims in " +
         "a caller-supplied claim set. Returns the evidence gaps and owner actions already produced by the relay-readiness " +
         "contract. Structural only: it does not retrieve sources or verify factual truth.",
-      tags: ["agentic-ai", "a2a", "evidence-gaps", "orphan-references", "claim-support", "human-review",
+      tags: ["agentic-ai", "a2a", "evidence-gaps", "evidence-audit", "orphan-references", "claim-support", "human-review",
         "citation-checking", "reference-validation", "quote-checking", "data-quality"],
       examples: [
         "Which claims cite evidence ids that were not supplied?",
@@ -8440,7 +8440,7 @@ function applyMarketEntryReadinessProfile(card, request) {
         "Turns a company, project, Kazakhstan objective, counterparties, and supplied sources into a structured " +
         "market-entry readiness triage with a gate decision, readiness label, evidence gaps, claim audit, owner " +
         "actions, watch-next indicators, and mandatory human-review routing.",
-      tags: ["kazakhstan", "market-entry", "go-to-market", "due-diligence", "evidence-readiness", "human-review", "free"],
+      tags: ["kazakhstan", "market-entry", "go-to-market", "due-diligence", "commercial-due-diligence", "evidence-readiness", "human-review", "free"],
       examples: [
         "Can this Kazakhstan distribution file move from concept to controlled validation?",
         "What must be closed before we sign the dealer contract in Kazakhstan?"
@@ -16698,6 +16698,16 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       }
     });
   }
+  if (request.method === "GET" && url.pathname === CARD_EXTENSION_PATH) {
+    return jsonResponse({
+      uri: CARD_EXTENSION_URI,
+      description: CARD_EXTENSION_DESCRIPTION,
+      required: false,
+      discovery: "/.well-known/agent-card.json",
+      live_health: "/health"
+    }, 200, { "cache-control": "public, max-age=300" });
+  }
+
   if (request.method === "GET" && url.pathname === "/extensions/free-trial/v1") {
     return jsonResponse({uri:A2A_TRIAL_URI,metadata_key:'com.agenda/free-trial',operations:['status','evaluate','feedback'],
       description:'Optional SendMessage metadata extension for the fixed profile free trial; HTTP/MCP/A2A share one campaign allowance.',

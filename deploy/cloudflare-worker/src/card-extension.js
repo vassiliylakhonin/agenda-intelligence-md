@@ -10,8 +10,9 @@
 // off the wire — verifiers, live smoke, external clients — reads them through
 // `cardExtensionParams`.
 
-export const CARD_EXTENSION_URI =
-  "https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev/a2a/extensions/agenda-intelligence/v1";
+export const CARD_EXTENSION_PATH = "/a2a/extensions/agenda-intelligence/v1";
+export const CARD_EXTENSION_URI = "https://agendamcp.dpdns.org" + CARD_EXTENSION_PATH;
+const LEGACY_CARD_EXTENSION_URI = "https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev" + CARD_EXTENSION_PATH;
 
 /**
  * Vendor metadata from a served card.
@@ -23,7 +24,8 @@ export const CARD_EXTENSION_URI =
 export function cardExtensionParams(card) {
   const extensions = card?.capabilities?.extensions;
   if (Array.isArray(extensions)) {
-    const found = extensions.find((entry) => entry?.uri === CARD_EXTENSION_URI);
+    const found = extensions.find((entry) => entry?.uri === CARD_EXTENSION_URI)
+      || extensions.find((entry) => entry?.uri === LEGACY_CARD_EXTENSION_URI);
     if (found?.params && typeof found.params === "object") return found.params;
   }
   return card && typeof card === "object" ? card : {};
