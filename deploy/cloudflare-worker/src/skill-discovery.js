@@ -35,11 +35,11 @@ const FACETS = {
   market_entry_readiness: [
     ['market-entry-claim-audit', 'Market-entry commitment claim audit',
       'Distinguishes supported, assumption-only and unsupported commitment statements using the supplied file and open blockers. It does not verify source truth or authorize a launch.',
-      ['kazakhstan', 'claim-audit', 'commitment-review'], ['/claim_audit', '/assumptions', '/strongest_reason_to_pause'],
+      ['kazakhstan', 'market-entry', 'claim-audit', 'evidence-audit', 'commitment-review'], ['/claim_audit', '/assumptions', '/strongest_reason_to_pause'],
       'Which validation and launch-commitment claims are unsupported by this market-entry file?'],
     ['market-entry-owner-action-plan', 'Market-entry evidence owner action plan',
       'Returns missing documents, responsible owners and next actions for the current decision stage. Local legal, tax and customs conclusions require qualified human review.',
-      ['market-entry', 'owner-actions', 'evidence-gaps'], ['/evidence_gaps', '/owner_actions', '/readiness_label'],
+      ['market-entry', 'due-diligence', 'owner-actions', 'evidence-gaps'], ['/evidence_gaps', '/owner_actions', '/readiness_label'],
       'Prepare the missing-document and owner-action plan before the next market-entry commitment.']
   ],
   critical_minerals_due_diligence: [
