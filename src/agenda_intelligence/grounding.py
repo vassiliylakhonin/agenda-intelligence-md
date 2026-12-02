@@ -15,7 +15,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal, InvalidOperation, localcontext
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 from typing import Iterable, Mapping, Optional
 
 _GROUNDED_CHECK_STOPWORDS = frozenset(
@@ -600,6 +600,26 @@ def _numeric_clauses(text: str) -> list[str]:
     return [text]
 
 
+_REPORTED_QUANTITY = re.compile(
+    r"\b(?:(?:rose|grew|fell|increased|declined|decreased) (?:by )?\d{1,3}(?:\.\d{1,8})?% to"
+    r"|reached|totalled|totaled|stood at|was|were) "
+    r"(?P<value>\d{1,8}\.\d{1,8}) (?:thousand|million|billion) (?:teu|(?:metric )?tonnes?)\b"
+)
+
+
+def _reported_quantity(clause: str) -> tuple[tuple[str, str], int, Decimal] | None:
+    normalized = _grounded_normalize(clause)
+    matches = list(_REPORTED_QUANTITY.finditer(normalized))
+    if len(matches) != 1 or not re.search(r"\b(?:19|20)\d{2}\b", normalized):
+        return None
+    match = matches[0]
+    start, end = match.span("value")
+    # Preserve the entire reporting context, including the period, unit,
+    # scale, direction and any percentage. Only the mantissa may differ.
+    context = (normalized[:start], normalized[end:].rstrip(".!?"))
+    return context, start, Decimal(match["value"])
+
+
 @dataclass(frozen=True)
 class _IndexedDocument:
     text: str
@@ -610,6 +630,7 @@ class _IndexedDocument:
     sentence_anchors: tuple[frozenset[str], ...]
     table_anchors: frozenset[str]
     sentence_polarity_terms: tuple[frozenset[str], ...]
+    reported_quantities: dict[tuple[str, str], set[Decimal]]
 
 
 class GroundingIndex:
@@ -621,13 +642,22 @@ class GroundingIndex:
     the complete lexical diagnostic needed by the public service contracts.
     """
 
-    def __init__(self, documents: Mapping[str, str]) -> None:
+    def __init__(self, documents: Mapping[str, str], *, allow_report_rounding: bool = False) -> None:
+        self._allow_report_rounding = allow_report_rounding
         indexed: dict[str, _IndexedDocument] = {}
         frequencies: dict[str, int] = {}
         for document_id, text in documents.items():
             terms, _ = _matching_terms(text)
             term_set = frozenset(terms)
             contexts = _grounded_contexts(text)
+            numeric_contexts = [(clause, anchor) for sentence, anchor in contexts for clause in _numeric_clauses(sentence)]
+            reported_quantities: dict[tuple[str, str], set[Decimal]] = {}
+            if allow_report_rounding:
+                for clause, anchor in numeric_contexts:
+                    quantity = None if anchor else _reported_quantity(clause)
+                    if quantity is not None:
+                        context, _, value = quantity
+                        reported_quantities.setdefault(context, set()).add(value)
             sentences = tuple(sentence for sentence, _ in contexts)
             sentence_terms = tuple(frozenset(_matching_terms(sentence)[0]) for sentence in sentences)
             indexed[document_id] = _IndexedDocument(
@@ -635,14 +665,14 @@ class GroundingIndex:
                 terms=term_set,
                 numeric_contexts=tuple(
                     (frozenset(_matching_terms(clause)[0]), frozenset(_numeric_fact_keys(clause)), frozenset(anchor))
-                    for sentence, anchor in contexts
-                    for clause in _numeric_clauses(sentence)
+                    for clause, anchor in numeric_contexts
                 ),
                 sentences=sentences,
                 sentence_terms=sentence_terms,
                 sentence_anchors=tuple(frozenset(anchor) for _, anchor in contexts),
                 table_anchors=frozenset(term for _, anchor in contexts for term in anchor),
                 sentence_polarity_terms=tuple(frozenset(_polarity_terms(sentence)) for sentence in sentences),
+                reported_quantities=reported_quantities,
             )
             for term in term_set:
                 frequencies[term] = frequencies.get(term, 0) + 1
@@ -659,6 +689,22 @@ class GroundingIndex:
         if len(self._documents) <= 1:
             return 1.0
         return self._weights.get(term, 1.0 + math.log(len(self._documents) + 1))
+
+    def _rounded_quantity_start(self, clause: str, candidate_ids: list[str]) -> int | None:
+        quantity = _reported_quantity(clause)
+        if quantity is None:
+            return None
+        context, start, claim_value = quantity
+        values = {
+            value
+            for source in candidate_ids
+            for value in self._documents[source].reported_quantities.get(context, ())
+        }
+        with localcontext() as decimal_context:
+            decimal_context.prec = 20
+            if values and all(value.quantize(claim_value, rounding=ROUND_HALF_UP) == claim_value for value in values):
+                return start
+        return None
 
     def _weighted_overlap(self, claim_terms: set[str], document_terms: frozenset[str]) -> float:
         denominator = sum(self._weight(term) for term in claim_terms)
@@ -777,7 +823,13 @@ class GroundingIndex:
             pool = bearing or scored
             best_score = max((score for score, _ in pool), default=0.0)
             facts = set().union(*(facts for score, facts in pool if score == best_score and score >= 0.4))
-            unmatched.update(mention["display"] for mention in mentions if mention["key"] not in facts)
+            rounded_start = self._rounded_quantity_start(clause, candidate_ids) if self._allow_report_rounding else None
+            unmatched.update(
+                mention["display"]
+                for mention in mentions
+                if mention["key"] not in facts
+                and (rounded_start is None or not mention["start"] <= rounded_start < mention["end"])
+            )
         table_checks: list[dict] = []
         for document_id in candidate_ids:
             for check in _table_cell_checks(claim_text, self._documents[document_id].text):

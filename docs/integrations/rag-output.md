@@ -22,6 +22,12 @@ text, hashes and quote matching remain unchanged. This is a bounded structural
 parser; arbitrary Markdown/RST, semantic paraphrases and mixed prose still need
 inspection. These improvements are included in version 1.16.0.
 
+For a dated prose statement with the same reporting wording, scale and unit,
+local review compares decimal TEU and tonne totals at the precision shown in
+the answer. For example, 14.245 million TEU supports a reported 14.2 million
+TEU. It uses the exact comparison for percentages and leaves table cells to
+the existing row and column checks.
+
 Python 3.9 or later:
 
 ```sh

@@ -144,7 +144,7 @@ def review_rag_answer(answer: str, sources: list[dict]) -> dict:
         )
 
     packet = {"claims": claims, "sources": copy.deepcopy(sources)}
-    checked = check_evidence_packet(packet)
+    checked = check_evidence_packet(packet, _allow_report_rounding=True)
     if not checked.get("valid"):
         raise RagReviewError("Invalid evidence packet: " + "; ".join(checked.get("errors", [])))
     verification = checked["response"]
