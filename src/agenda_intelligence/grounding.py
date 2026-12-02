@@ -650,7 +650,11 @@ class GroundingIndex:
             terms, _ = _matching_terms(text)
             term_set = frozenset(terms)
             contexts = _grounded_contexts(text)
-            numeric_contexts = [(clause, anchor) for sentence, anchor in contexts for clause in _numeric_clauses(sentence)]
+            numeric_contexts = [
+                (clause, anchor)
+                for sentence, anchor in contexts
+                for clause in _numeric_clauses(sentence)
+            ]
             reported_quantities: dict[tuple[str, str], set[Decimal]] = {}
             if allow_report_rounding:
                 for clause, anchor in numeric_contexts:
