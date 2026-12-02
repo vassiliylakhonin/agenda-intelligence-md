@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"${VIZIER_CHECK_DIFF_BIN:-}\" ]; then exec \"$VIZIER_CHECK_DIFF_BIN\" check-diff --codex-hook; fi",
+            "timeout": 10,
+            "statusMessage": "Checking the proposed schema edit against ADR 0003"
+          }
+        ]
+      }
+    ]
+  }
+}

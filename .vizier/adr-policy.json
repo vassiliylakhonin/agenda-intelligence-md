@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "schemaDirectory": "schemas/v1",
+  "mirrorDirectory": "src/agenda_intelligence/data/schemas/v1",
+  "compatibilityAdr": "docs/adr/0003-v1-compatibility-policy.md",
+  "mirrorAdr": "docs/adr/0001-top-level-assets-are-authoring-sources.md"
+}

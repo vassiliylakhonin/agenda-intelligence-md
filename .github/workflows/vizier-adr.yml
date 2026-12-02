@@ -1,0 +1,58 @@
+name: Vizier ADR check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Schema compatibility and package mirrors
+    if: ${{ vars.VIZIER_CHECK_DIFF_REF != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate the Vizier revision
+        env:
+          VIZIER_REF: ${{ vars.VIZIER_CHECK_DIFF_REF }}
+        shell: bash
+        run: |
+          if [[ ! "$VIZIER_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "VIZIER_CHECK_DIFF_REF must be a full Vizier commit SHA."
+            exit 1
+          fi
+
+      - name: Check out the Agenda pull request merge
+        uses: actions/checkout@v7
+        with:
+          path: agenda
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the pinned Vizier CLI
+        uses: actions/checkout@v7
+        with:
+          repository: vassiliylakhonin/vizier
+          ref: ${{ vars.VIZIER_CHECK_DIFF_REF }}
+          path: vizier
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Build the Vizier CLI
+        working-directory: vizier
+        run: |
+          npm ci --ignore-scripts
+          npm run build --workspace @agenda-intelligence/vizier-sdk
+          npm run build --workspace @agenda-intelligence/vizier-mcp-proxy
+
+      - name: Compare schema changes with the base commit
+        working-directory: agenda
+        env:
+          AGENDA_BASE: ${{ github.event.pull_request.base.sha }}
+        run: node ../vizier/packages/mcp-proxy/dist/policy-cli.js check-diff --base "$AGENDA_BASE"
