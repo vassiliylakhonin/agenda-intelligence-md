@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install checker
-        run: python -m pip install "agenda-intelligence-md==1.27.0"
+        run: python -m pip install "agenda-intelligence-md==1.27.1"
       - name: Prepare synthetic retrieval and answer artifacts
         id: capture
         run: |
