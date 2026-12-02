@@ -1,7 +1,6 @@
 import { MCP_TRIAL_TOOL, MCP_TRIAL_STATUS_TOOL, MCP_TRIAL_FEEDBACK_TOOL } from './trial-profiles.js';
 import { TRIAL_FEEDBACK_SCHEMA } from './trial-feedback.js';
 import { PROFILE_TASKS } from './agent-onboarding.js';
-import { withOutputTrialLocalAlternative } from './output-trial.js';
 
 const LOCAL_ALTERNATIVE_SCHEMA = {
   type:'object',
@@ -75,13 +74,22 @@ export function mcpTrialTools(adapter, terms) {
   }];
 }
 
-export async function mcpTrialResult(response) {
-  const body = await response.json();
+export function mcpTrialEvaluationOutcome(response, body) {
+  if (response.ok && body.trial?.completion_recorded === true) {
+    return response.headers.get('x-trial-replayed') === '1' ? 'evaluate_replayed' : 'evaluate_completed';
+  }
+  const reason = body.trial?.limit_reason;
+  if (response.status === 429 && ['network_allowance_exhausted', 'daily_capacity_exhausted'].includes(reason)) {
+    return `evaluate_${reason}`;
+  }
+  return response.ok || response.status >= 500 ? 'evaluate_unavailable' : 'evaluate_refused';
+}
+
+export function mcpTrialResult(response, body) {
   const trace = { trace_id:response.headers.get('x-payment-trace-id'),
     attempt_id:response.headers.get('x-payment-attempt-id') };
   if (!response.ok) return { isError:true, content:[{type:'text',text:JSON.stringify({
-    ...withOutputTrialLocalAlternative(body, body.trial?.agent_profile, body.trial?.limit_reason),
-    result_available:false, http_status:response.status, ...trace,
+    ...body, result_available:false, http_status:response.status, ...trace,
     ...(response.headers.has('retry-after') ? {retry_after_seconds:Number(response.headers.get('retry-after'))} : {})
   })}] };
   const {trial, ...evaluation} = body;

@@ -162,6 +162,45 @@ test('Output Verification plugin endpoint exposes native trials without broadeni
   assert.ok(refused.error || refused.result?.isError);
 }));
 
+test('Output Verification MCP emits separate quota, guidance and completion observations',async()=>{
+  const env=environment('agent_output_verification');
+  const terms=await (await handleRequest(new Request(origin+'/v1/trial'),env)).json();
+  const answer={
+    answer:'The pilot processed 120 invoices. [pilot-1]',
+    sources:[{source_id:'pilot-1',text:'The pilot processed 120 invoices.'}],
+  };
+  const events=[];
+  const recoveryHeaders={'idempotency-key':'synthetic-mcp-trial-replay-key-2026'};
+  const log=console.log;
+  console.log=event=>{ if (event?.step==='output_mcp_trial') events.push(event); };
+  try {
+    await rpcData(env,'free_trial_status');
+    await rpcData(env,'free_trial',{});
+    const first=await rpcData(env,'agent_output_verification',terms.example_request,'/mcp/agent',recoveryHeaders);
+    const replay=await rpcData(env,'agent_output_verification',terms.example_request,'/mcp/agent',recoveryHeaders);
+    assert.equal(first.result.isError,false);
+    assert.deepEqual(replay.result.structuredContent,first.result.structuredContent);
+    assert.equal(await count(env),1);
+    for (let i=1; i<terms.attempts_per_network; i++) {
+      assert.equal((await rpcData(env,'review_answer',answer,'/mcp/output-verification')).result.isError,false);
+    }
+    await rpcData(env,'free_trial_status');
+    await rpcData(env,'free_trial',terms.example_request,'/mcp');
+    await rpcData(environment('agenda'),'free_trial_status');
+  } finally {
+    console.log=log;
+  }
+  assert.deepEqual(events.map(event=>[event.mcp_trial_outcome,event.mcp_trial_local_alternative]),[
+    ['status_available',false],['evaluate_refused',false],
+    ['evaluate_completed',false],['evaluate_replayed',false],
+    ...Array.from({length:terms.attempts_per_network-1},()=>['evaluate_completed',false]),
+    ['status_network_allowance_exhausted',true],['evaluate_network_allowance_exhausted',true],
+  ]);
+  assert.ok(events.every(event=>event.event_version===9 && event.mcp_trial_version===1 &&
+    event.caller_kind==='owner_synthetic' && event.agent_profile==='agent_output_verification'));
+  assert.doesNotMatch(JSON.stringify(events),/pilot-1|120 invoices|example_input|documentation|synthetic-mcp-trial-replay-key/);
+});
+
 test('concurrent REST and MCP trials share the last daily slot and expose retry guidance',()=>quiet(async()=>{
   const db=memoryD1();
   await db.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<999)

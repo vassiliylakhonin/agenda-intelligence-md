@@ -553,6 +553,20 @@ async function logA2aTaskStage(request,env,stamp,status=200,trial){
     return await logFunnelEvent(request,'a2a_task_stage',env,null,null,null,observation);
   }catch{console.warn('A2A stage telemetry unavailable');return null;}
 }
+async function logOutputMcpTrial(request, env, outcome, localAlternative = false) {
+  try {
+    if (agentProfile(request, env) !== 'agent_output_verification') return null;
+    return await logFunnelEvent(request, 'output_mcp_trial', env, null, {
+      agent_profile: 'agent_output_verification',
+      mcp_trial_version: 1,
+      mcp_trial_outcome: outcome,
+      mcp_trial_local_alternative: localAlternative,
+    });
+  } catch {
+    console.warn('MCP trial telemetry unavailable');
+    return null;
+  }
+}
 async function logArchiveFeedback(request,env,observation){
   const detail=archiveFeedbackObservation({outcome:observation?.feedback_outcome,context:observation?.feedback_context,blocker:observation?.feedback_blocker,consent:observation?.feedback_consent===true?'yes':null});
   if(!detail)throw Error('Invalid archive feedback observation');
@@ -572,7 +586,7 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     event: "agenda_intelligence_a2a_funnel",
     // 4: adds trace_id and caller_hash, aligning funnel rows with usage rows
     // so a card-to-invoke journey can be followed per caller.
-    event_version: archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
+    event_version: step === 'output_mcp_trial' ? 9 : archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
     classification_version: 5,
     timestamp: new Date().toISOString(),
     step,
@@ -1197,6 +1211,7 @@ return {
   funnelStepForPath,
   logFunnelEvent,
   logA2aTaskStage,
+  logOutputMcpTrial,
   logArchiveFeedback,
   logMcpDiscoveryEvent,
   logInputValidationEvent,
