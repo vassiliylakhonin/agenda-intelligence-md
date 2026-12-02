@@ -1017,7 +1017,7 @@ def discover_evidence_sources(request_json: dict, *, limit: int = 5) -> dict:
     return {"implemented": True, "valid": True, "errors": [], "response": response}
 
 
-def check_evidence_packet(request_json: dict) -> dict:
+def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = False) -> dict:
     """Check an AI-output evidence packet before human review.
 
     The check is deterministic and deliberately narrow: it validates claim to
@@ -1048,7 +1048,10 @@ def check_evidence_packet(request_json: dict) -> dict:
         return {"implemented": True, "valid": False, "errors": errors, "response": None}
 
     sources = {source["source_id"]: source for source in source_items}
-    source_index = GroundingIndex({source_id: source["text"] for source_id, source in sources.items()})
+    source_index = GroundingIndex(
+        {source_id: source["text"] for source_id, source in sources.items()},
+        allow_report_rounding=_allow_report_rounding,
+    )
 
     results: list[dict] = []
     owner_actions: list[str] = []
