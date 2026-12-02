@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 1.27.1 — 2026-12-02
+
+### Local Output Verification
+
+- Recognize consistently rounded, dated TEU and tonne totals in matching source prose when numeric precision differs. Local review still flags mismatched percentages or reporting contexts.
+
+### Hosted Output Verification
+
+- Offer the local review guide and example to standard MCP clients after network trial exhaustion.
+- Record bounded A2A and MCP trial response outcomes for quota, local guidance, completed evaluations and replays.
+
 ## 1.27.0 — 2026-12-01
 
 ### Python package and contracts
