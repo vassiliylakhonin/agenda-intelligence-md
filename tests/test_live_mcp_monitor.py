@@ -128,7 +128,14 @@ def test_baseline_covers_fleet():
 def test_monitor_origins_and_catalog_match_the_actual_hosted_runtime():
     config = tomllib.loads((monitor.ROOT / "deploy/cloudflare-worker/wrangler.toml").read_text())
     targets = [config, *config["env"].values()]
-    inputs = [{"name": target["name"], "profile": target["vars"]["AGENT_PROFILE"]} for target in targets]
+    inputs = [
+        {
+            "name": target["name"],
+            "profile": target["vars"]["AGENT_PROFILE"],
+            "service_bindings": [service["binding"] for service in target.get("services", [])],
+        }
+        for target in targets
+    ]
     script = """
     import {handleRequest} from './deploy/cloudflare-worker/src/index.js';
     let text='';for await (const chunk of process.stdin) text+=chunk;
@@ -136,10 +143,11 @@ def test_monitor_origins_and_catalog_match_the_actual_hosted_runtime():
     const fleet=await (await handleRequest(new Request('https://example.test/.well-known/fleet.json'))).json();
     const result={};
     for(const item of JSON.parse(text)) {
+      const bindings=Object.fromEntries(item.service_bindings.map(name=>[name,{}]));
       const response=await handleRequest(new Request('https://example.test/mcp',{
         method:'POST',headers:{'content-type':'application/json','x-client-id':'agenda-owner-monitor-contract'},
         body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})
-      }),{AGENT_PROFILE:item.profile,WORKER_FREE_TRIAL:'1'});
+      }),{AGENT_PROFILE:item.profile,WORKER_FREE_TRIAL:'1',...bindings});
       result[item.name]={origin:fleet.gates.find(g=>g.profile===item.profile).canonical_endpoint,
         tools:(await response.json()).result.tools.map(t=>t.name)};
     }
