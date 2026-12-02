@@ -44,6 +44,12 @@ session, another endpoint path or another client label does not reset them.
 Both native tools disappear from discovery when the trial is disabled. If a
 client cached an older tool catalog, reconnect or refresh `tools/list`.
 
+For Output Verification after network quota exhaustion, read
+`structuredContent.local_alternative` from `free_trial_status`. If an explicit
+`free_trial` or `review_answer` loses the remaining allowance, read
+`local_alternative` from the JSON in its error text content. Both provide the
+local `review-answer` guide and a synthetic answer/source example.
+
 ### HTTP alternative
 
 `GET /v1/trial` returns terms, `agent_profile`, the fixed `tool`,

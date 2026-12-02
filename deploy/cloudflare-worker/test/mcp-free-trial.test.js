@@ -1,6 +1,8 @@
 import {routingToolForProfile} from '../src/pricing-policy.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
 import {handleRequest} from '../src/index.js';
 import {TRIAL_PROFILES, trialPath} from '../src/trial-profiles.js';
 import {memoryD1} from './helpers/d1.js';
@@ -24,14 +26,18 @@ for(const [profile,config] of Object.entries(TRIAL_PROFILES)) {
       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}),env);
     const tools=(await listed.json()).result.tools;
     const trial=tools.find(t=>t.name==='free_trial');
-    assert.ok(trial && tools.some(t=>t.name==='free_trial_status'));
+    const statusTool=tools.find(t=>t.name==='free_trial_status');
+    assert.ok(trial && statusTool);
+    const validateStatus=addFormats(new Ajv2020({strict:false})).compile(statusTool.outputSchema);
     assert.equal(trial.annotations.idempotentHint,false);
     assert.equal(trial.annotations.readOnlyHint,false);
     const statusResponse=await rpc(env,'free_trial_status');
     assert.equal(statusResponse.headers.get('cache-control'),'no-store');
     const status=await statusResponse.json();
     assert.equal(status.result.isError,false);
+    assert.ok(validateStatus(status.result.structuredContent),JSON.stringify(validateStatus.errors));
     assert.equal(status.result.structuredContent.terms.tool,config.tool);
+    assert.equal(status.result.structuredContent.local_alternative,undefined);
     const limit=profile==='agent_output_verification'?5:2;
     assert.equal(status.result.structuredContent.availability.remaining_attempts,limit);
     assert.equal(await count(env),0);
@@ -64,7 +70,28 @@ for(const [profile,config] of Object.entries(TRIAL_PROFILES)) {
     assert.equal(details(exhausted).trial.limit_reason,'network_allowance_exhausted');
     assert.equal(details(exhausted).trial.attempt_consumed,false);
     assert.equal(await count(env),limit);
-    assert.equal((await rpcData(env,'free_trial_status')).result.structuredContent.availability.remaining_attempts,0);
+    const exhaustedStatus=(await rpcData(env,'free_trial_status')).result.structuredContent;
+    assert.ok(validateStatus(exhaustedStatus),JSON.stringify(validateStatus.errors));
+    assert.equal(exhaustedStatus.availability.remaining_attempts,0);
+    if (profile === 'agent_output_verification') {
+      const recovery = exhaustedStatus.local_alternative;
+      assert.equal(recovery?.package,'agenda-intelligence-md');
+      assert.equal(recovery.tool,'review-answer');
+      assert.match(recovery.documentation,/rag-output\.md#install-without-a-checkout$/);
+      assert.equal(recovery.example_is_synthetic,true);
+      assert.deepEqual(recovery.example_input,{
+        answer:'The pilot processed 120 invoices. [pilot-1]',
+        sources:[{source_id:'pilot-1',text:'The pilot processed 120 invoices.'}],
+      });
+      assert.deepEqual(details(exhausted).local_alternative,recovery);
+      const rawAnswer=await rpcData(env,'review_answer',recovery.example_input,'/mcp/output-verification');
+      assert.equal(rawAnswer.result.isError,true);
+      assert.equal(details(rawAnswer).trial.attempt_consumed,false);
+      assert.deepEqual(details(rawAnswer).local_alternative,recovery);
+    } else {
+      assert.equal(exhaustedStatus.local_alternative,undefined);
+      assert.equal(details(exhausted).local_alternative,undefined);
+    }
     assert.equal((await rpc(env,config.tool,example)).status,200); // /mcp/agent maps paid admission to an error.
     assert.equal((await rpcData(env,config.tool,example)).result.isError,!routingToolForProfile(profile));
     assert.equal(await count(env),limit); // Normal routing neither resets nor consumes the legacy trial allowance.

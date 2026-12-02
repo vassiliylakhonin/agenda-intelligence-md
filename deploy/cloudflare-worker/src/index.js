@@ -3,7 +3,7 @@ import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFI
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
 import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse} from "./x402-v2.js";
-import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI, withA2ATrialLocalAlternative} from "./a2a-trial.js";
+import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI} from "./a2a-trial.js";
 import { withEvaluationContract } from "./evaluation-contract.js";
 import { addSkillDiscovery } from './skill-discovery.js';
 import { addCatalogOnboarding, catalogOperation, catalogDemoContent } from './catalog-demo.js';
@@ -43,7 +43,7 @@ import { COUNTERPARTY_LOOKUP, counterpartyName, counterpartyLookupEnabled, count
   counterpartyLookupDiscovery, counterpartyLookupResult } from "./counterparty-lookup.js";
 import { snapshotAssetResponse } from "./snapshot-assets.js";
 import { consumeProQuota } from "./payment-ledger.js";
-import { OUTPUT_TRIAL_PATH, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability } from './output-trial.js';
+import { OUTPUT_TRIAL_PATH, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability, withOutputTrialLocalAlternative } from './output-trial.js';
 import { trialCompletionStats, trialOriginGroup } from './trial-receipts.js';
 import { WORKER_TRIAL_PATH, trialProfile, trialPath, isMcpTrialTool, MCP_TRIAL_TOOL, MCP_TRIAL_STATUS_TOOL, MCP_TRIAL_FEEDBACK_TOOL } from './trial-profiles.js';
 import { WORKED_EXAMPLES, FOCUSED_WORKED_EXAMPLES } from './worked-examples.js';
@@ -13647,8 +13647,10 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
           return jsonRpcError(id, -32602, 'free_trial_status accepts an empty arguments object');
         }
         try {
-          return respond(id, mcpToolResult({terms:outputTrialTerms(profile),
-            availability:await outputTrialAvailability(request,env,profile)}));
+          const availability = await outputTrialAvailability(request, env, profile);
+          return respond(id, mcpToolResult(withOutputTrialLocalAlternative(
+            {terms:outputTrialTerms(profile), availability}, profile, availability.status,
+          )));
         } catch {
           return respond(id, {isError:true,content:[{type:'text',text:JSON.stringify({
             code:'trial_unavailable',evaluated:false,attempt_consumed:false,admission_status:503})}]});
@@ -14543,7 +14545,7 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
   if (selected.operation === 'status') {
     try {
       const availability = await outputTrialAvailability(request, env, profile);
-      trialStatus = withA2ATrialLocalAlternative(
+      trialStatus = withOutputTrialLocalAlternative(
         { terms: outputTrialTerms(profile), availability }, profile, availability.status,
       );
       trialObservation = {outcome:`status_${availability.status}`, localAlternative:Boolean(trialStatus.local_alternative)};
@@ -14560,7 +14562,7 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
     for (const name of ['x-payment-trace-id','x-payment-attempt-id','retry-after']) if(response.headers.has(name)) trialHeaders[name]=response.headers.get(name);
     const body=await response.json();
     if (!response.ok) {
-      const details = withA2ATrialLocalAlternative(body, profile, body.trial?.limit_reason);
+      const details = withOutputTrialLocalAlternative(body, profile, body.trial?.limit_reason);
       const outcome = response.status === 429 ? `evaluate_${body.trial?.limit_reason}`
         : response.status >= 500 ? 'evaluate_unavailable' : 'evaluate_refused';
       return fail(response.status===429?-32002:-32010,body.error || body.code || 'Trial refused',response.status,details,
