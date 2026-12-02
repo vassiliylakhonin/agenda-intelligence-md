@@ -651,9 +651,7 @@ class GroundingIndex:
             term_set = frozenset(terms)
             contexts = _grounded_contexts(text)
             numeric_contexts = [
-                (clause, anchor)
-                for sentence, anchor in contexts
-                for clause in _numeric_clauses(sentence)
+                (clause, anchor) for sentence, anchor in contexts for clause in _numeric_clauses(sentence)
             ]
             reported_quantities: dict[tuple[str, str], set[Decimal]] = {}
             if allow_report_rounding:
@@ -700,9 +698,7 @@ class GroundingIndex:
             return None
         context, start, claim_value = quantity
         values = {
-            value
-            for source in candidate_ids
-            for value in self._documents[source].reported_quantities.get(context, ())
+            value for source in candidate_ids for value in self._documents[source].reported_quantities.get(context, ())
         }
         with localcontext() as decimal_context:
             decimal_context.prec = 20

@@ -103,8 +103,10 @@ def test_near_values_with_conflicting_quantities_or_context_require_revision(sou
 def test_conflicting_source_quantities_cannot_be_resolved_by_rounding_one_source():
     result = review_rag_answer(
         _TEU_REPORT.format("14.2") + " [a] [b]",
-        [{"source_id": "a", "text": _TEU_REPORT.format("14.245")},
-         {"source_id": "b", "text": _TEU_REPORT.format("14.345")}],
+        [
+            {"source_id": "a", "text": _TEU_REPORT.format("14.245")},
+            {"source_id": "b", "text": _TEU_REPORT.format("14.345")},
+        ],
     )
     assert result["route"] == "revise"
     assert "14.2" in result["verification"]["claims"][0]["lexical_support"]["unmatched_numbers"]
