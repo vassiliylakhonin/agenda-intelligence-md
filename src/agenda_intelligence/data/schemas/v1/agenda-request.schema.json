@@ -10,6 +10,7 @@
     "question"
   ],
   "properties": {
+    "trial_note": { "type": "string" },
     "question": {
       "type": "string",
       "minLength": 1,
