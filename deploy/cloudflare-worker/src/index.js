@@ -14,7 +14,7 @@ import {routingToolForProfile,isFreeRoutingTool} from './pricing-policy.js';
 import {x402DiscoveryExtension,settlementDiscovery} from './payment-discovery.js';
 import { agentOnboarding, PROFILE_TASKS, profileWorkflow } from './agent-onboarding.js';
 import { FIRST_CHECK_CLIENT_SOURCE } from './first-check-client.js';
-import { mcpTrialTools, mcpTrialResult } from './mcp-trial.js';
+import { mcpTrialTools, mcpTrialResult, mcpTrialEvaluationOutcome } from './mcp-trial.js';
 import {mcpHttpRejection,mcpHttpStatus,isModernMcpHttp} from './mcp-http.js';
 import {ANSWER_REVIEW_TOOL,ANSWER_REVIEW_OPEN_TOOL,ANSWER_REVIEW_URI,ANSWER_REVIEW_MIME,
   answerReviewTools,isAnswerReviewTool,answerReviewErrors,reviewAnswer,answerReviewTerms} from './answer-review.js';
@@ -12101,6 +12101,7 @@ const {
   logMcpDiscoveryEvent,
   logInputValidationEvent,
   logA2aTaskStage,
+  logOutputMcpTrial,
   logArchiveFeedback,
   logPaymentEvent,
   callerHash,
@@ -13408,6 +13409,15 @@ function mcpToolResult(payload, isError = false) {
   };
 }
 
+async function mcpTrialEvaluation(request, env, response, unwrapped = false) {
+  const body = await response.json();
+  const published = response.ok ? body : withOutputTrialLocalAlternative(
+    body, body.trial?.agent_profile, body.trial?.limit_reason,
+  );
+  await logOutputMcpTrial(request, env, mcpTrialEvaluationOutcome(response, body), Boolean(published.local_alternative));
+  return unwrapped && response.ok ? mcpToolResult(body) : mcpTrialResult(response, published);
+}
+
 function mcpLegacyToolResult(payload, isError = false) {
   return {
     content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
@@ -13612,7 +13622,7 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
           instructions:'Enter an answer and actual source excerpts in the form. Without UI support, call review_answer with {answer,sources:[{source_id,text}]}; cite [source-id] on each nonempty line. Check free_trial_status first. Each explicit review uses another shared campaign attempt. Citation structure only; human review is required.'}));
       }
       const adapter={module:ANSWER_REVIEW_TOOL,validate:value=>({value,errors:answerReviewErrors(value)}),evaluate:async value=>reviewAnswer(value)};
-      return respond(id,await mcpTrialResult(await executeWorkerTrial(request,env,ctx,profile,()=>args,adapter,
+      return respond(id,await mcpTrialEvaluation(request,env,await executeWorkerTrial(request,env,ctx,profile,()=>args,adapter,
         answerReviewTerms(outputTrialTerms(profile)),ANSWER_REVIEW_TOOL)));
     }
     if (isOvFreeFirst(profile,env,request,payload)) {
@@ -13623,8 +13633,7 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
       if (unknown.length) return respond(id,mcpToolResult({code:'invalid_input',evaluation_performed:false,attempt_consumed:false},true));
       const raw = mcpUsesLegacyRequestWrapper(profile,args,name) ? args.request : args;
       const response = await executeWorkerTrial(request,env,ctx,profile,()=>raw,undefined,undefined,name);
-      if (!response.ok) return respond(id,await mcpTrialResult(response));
-      return respond(id,mcpToolResult(await response.json()));
+      return respond(id,await mcpTrialEvaluation(request,env,response,true));
     }
     if (isMcpTrialTool(name) && outputTrialEnabled(profile, env)) {
       // Stateful calls require a correlatable request id; notifications and
@@ -13648,15 +13657,18 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
         }
         try {
           const availability = await outputTrialAvailability(request, env, profile);
-          return respond(id, mcpToolResult(withOutputTrialLocalAlternative(
+          const status = withOutputTrialLocalAlternative(
             {terms:outputTrialTerms(profile), availability}, profile, availability.status,
-          )));
+          );
+          await logOutputMcpTrial(request, env, `status_${availability.status}`, Boolean(status.local_alternative));
+          return respond(id, mcpToolResult(status));
         } catch {
+          await logOutputMcpTrial(request, env, 'status_unavailable');
           return respond(id, {isError:true,content:[{type:'text',text:JSON.stringify({
             code:'trial_unavailable',evaluated:false,attempt_consumed:false,admission_status:503})}]});
         }
       }
-      return respond(id, await mcpTrialResult(await executeWorkerTrial(request,env,ctx,profile,()=>args,undefined,undefined,name)));
+      return respond(id, await mcpTrialEvaluation(request,env,await executeWorkerTrial(request,env,ctx,profile,()=>args,undefined,undefined,name)));
     }
     const spec = mcpToolSpecForProfile(profile, name);
     if (!spec || (outputVerificationPlugin && name !== "agent_output_verification")) {

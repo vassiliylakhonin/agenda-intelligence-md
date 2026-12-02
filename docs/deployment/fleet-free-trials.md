@@ -50,6 +50,11 @@ For Output Verification after network quota exhaustion, read
 `local_alternative` from the JSON in its error text content. Both provide the
 local `review-answer` guide and a synthetic answer/source example.
 
+The MCP trial reports bounded server-side outcomes for status checks and online
+evaluations, including quota exhaustion, local guidance offered and replay.
+These events contain no answer or source text and track offers of local guidance.
+The local CLI sends no completion event.
+
 ### HTTP alternative
 
 `GET /v1/trial` returns terms, `agent_profile`, the fixed `tool`,
