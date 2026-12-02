@@ -7,10 +7,10 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "question"
+    "prompt"
   ],
   "properties": {
-    "question": {
+    "prompt": {
       "type": "string",
       "minLength": 1,
       "description": "The analytical question to answer."
