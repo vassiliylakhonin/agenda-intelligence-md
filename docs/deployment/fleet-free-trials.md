@@ -116,6 +116,15 @@ can reserve an attempt afterward, so POST always checks and reserves atomically.
 Missing address/storage returns HTTP 503 with `code: trial_unavailable`; missing
 deployment authorization returns 401. Neither means zero allowance.
 
+For Output Verification, A2A reports a `local_alternative` when the network's
+campaign allowance is exhausted. Read it from `task.metadata.trial_status` or
+the availability artifact after `status`, and from JSON-RPC `error.data` after
+a refused `evaluate`. The field names the `agenda-intelligence-md` package and
+`review-answer` command and includes a documentation link and a synthetic
+`example_input` with `answer` and `sources`. The local check uses its own
+input format and runs without a wallet. The hosted quota still applies to
+hosted evaluation.
+
 After a trial 429, the editor preserves the input and offers **View saved example
 — no trial attempt**, alongside the separate explicit paid option. The saved
 example is a precomputed synthetic fixture; it is not an evaluation of edited

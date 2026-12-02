@@ -3,7 +3,7 @@ import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFI
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
 import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse} from "./x402-v2.js";
-import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI} from "./a2a-trial.js";
+import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI, withA2ATrialLocalAlternative} from "./a2a-trial.js";
 import { withEvaluationContract } from "./evaluation-contract.js";
 import { addSkillDiscovery } from './skill-discovery.js';
 import { addCatalogOnboarding, catalogOperation, catalogDemoContent } from './catalog-demo.js';
@@ -14538,8 +14538,14 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
   }
   let data, trial, trialStatus, feedback;
   if (selected.operation === 'status') {
-    try {trialStatus={terms:outputTrialTerms(profile),availability:await outputTrialAvailability(request,env,profile)};}
-    catch {return fail(-32010,'Free trial availability is unavailable',503,{code:'trial_unavailable',attempt_consumed:false});}
+    try {
+      const availability = await outputTrialAvailability(request, env, profile);
+      trialStatus = withA2ATrialLocalAlternative(
+        { terms: outputTrialTerms(profile), availability }, profile, availability.status,
+      );
+    } catch {
+      return fail(-32010,'Free trial availability is unavailable',503,{code:'trial_unavailable',attempt_consumed:false});
+    }
   } else if (selected.operation === 'feedback') {
     const response=await executeTrialFeedback(request,env,profile,selected.input);
     if (!response.ok) return fail(response.status===503?-32010:-32602,'Feedback could not be recorded',response.status,await response.json());
@@ -14548,7 +14554,10 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
     const response=await executeWorkerTrial(request,env,ctx,profile,()=>selected.input,undefined,undefined,MCP_TRIAL_TOOL);
     for (const name of ['x-payment-trace-id','x-payment-attempt-id','retry-after']) if(response.headers.has(name)) trialHeaders[name]=response.headers.get(name);
     const body=await response.json();
-    if (!response.ok) return fail(response.status===429?-32002:-32010,body.error || body.code || 'Trial refused',response.status,body);
+    if (!response.ok) {
+      const details = withA2ATrialLocalAlternative(body, profile, body.trial?.limit_reason);
+      return fail(response.status===429?-32002:-32010,body.error || body.code || 'Trial refused',response.status,details);
+    }
     ({trial,...data}=body);
   }
   const task={id:crypto.randomUUID(),contextId:payload.params.message.contextId || crypto.randomUUID(),
