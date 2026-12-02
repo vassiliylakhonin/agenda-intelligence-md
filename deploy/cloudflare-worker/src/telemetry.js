@@ -546,9 +546,9 @@ async function logInputValidationEvent(request, env, transport, target, status, 
   }
 }
 
-async function logA2aTaskStage(request,env,stamp,status=200){
+async function logA2aTaskStage(request,env,stamp,status=200,trial){
   try{
-    const observation=taskStageObservation(agentProfile(request,env),stamp,status);
+    const observation=taskStageObservation(agentProfile(request,env),stamp,status,trial);
     if(!observation)return null;
     return await logFunnelEvent(request,'a2a_task_stage',env,null,null,null,observation);
   }catch{console.warn('A2A stage telemetry unavailable');return null;}

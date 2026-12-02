@@ -14519,7 +14519,10 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
   const profile = agentProfile(request, env), version = requestedA2aVersion(request, payload);
   const trialHeaders = {};
   const reply = (value, status = 200, headers = {}) => a2aJsonResponse(value, status, {'cache-control':'no-store','A2A-Version':version || A2A_PROTOCOL_VERSION,...trialHeaders,...headers});
-  const fail = async(code, message, status = 400, data = {}) => {await logA2aTaskStage(request,env,taskStage('failed'),status);return reply(jsonRpcError(payload?.id ?? null, code, message, data),status);};
+  const fail = async (code, message, status = 400, data = {}, trialObservation) => {
+    await logA2aTaskStage(request, env, taskStage('failed'), status, trialObservation);
+    return reply(jsonRpcError(payload?.id ?? null, code, message, data), status);
+  };
   if (!(request.headers.get('content-type') || '').toLowerCase().includes('application/json')) return fail(-32005,'Use application/json',415);
   if (!isProductionAuthorized(request,env,profile)) return fail(-32001,'Unauthorized',401);
   if (!outputTrialEnabled(profile,env)) return fail(-32601,'Free trial is not enabled for this product',404);
@@ -14536,15 +14539,17 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
   if (['x-payment-tx','x-payment-signature','payment-signature','x-payment'].some(key=>request.headers.has(key))) {
     return fail(-32602,'Do not send payment credentials to a free trial');
   }
-  let data, trial, trialStatus, feedback;
+  let data, trial, trialStatus, feedback, trialObservation;
   if (selected.operation === 'status') {
     try {
       const availability = await outputTrialAvailability(request, env, profile);
       trialStatus = withA2ATrialLocalAlternative(
         { terms: outputTrialTerms(profile), availability }, profile, availability.status,
       );
+      trialObservation = {outcome:`status_${availability.status}`, localAlternative:Boolean(trialStatus.local_alternative)};
     } catch {
-      return fail(-32010,'Free trial availability is unavailable',503,{code:'trial_unavailable',attempt_consumed:false});
+      return fail(-32010,'Free trial availability is unavailable',503,{code:'trial_unavailable',attempt_consumed:false},
+        {outcome:'status_unavailable'});
     }
   } else if (selected.operation === 'feedback') {
     const response=await executeTrialFeedback(request,env,profile,selected.input);
@@ -14556,9 +14561,15 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
     const body=await response.json();
     if (!response.ok) {
       const details = withA2ATrialLocalAlternative(body, profile, body.trial?.limit_reason);
-      return fail(response.status===429?-32002:-32010,body.error || body.code || 'Trial refused',response.status,details);
+      const outcome = response.status === 429 ? `evaluate_${body.trial?.limit_reason}`
+        : response.status >= 500 ? 'evaluate_unavailable' : 'evaluate_refused';
+      return fail(response.status===429?-32002:-32010,body.error || body.code || 'Trial refused',response.status,details,
+        {outcome, localAlternative:Boolean(details.local_alternative)});
     }
     ({trial,...data}=body);
+    if (trial?.completion_recorded === true) {
+      trialObservation = {outcome:response.headers.get('x-trial-replayed') === '1' ? 'evaluate_replayed' : 'evaluate_completed'};
+    }
   }
   const task={id:crypto.randomUUID(),contextId:payload.params.message.contextId || crypto.randomUUID(),
     status:{state:'TASK_STATE_COMPLETED',timestamp:new Date().toISOString()},
@@ -14570,7 +14581,7 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
       trace_id:traceIdFromRequest(request,{})}};
   if (version === A2A_LEGACY_PROTOCOL_VERSION) {
     task.kind='task';task.status.state='completed';
-    await logA2aTaskStage(request,env,task.metadata.task_progress);
+    await logA2aTaskStage(request,env,task.metadata.task_progress,200,trialObservation);
     return reply({jsonrpc:'2.0',id:payload.id,result:task});
   }
   const shaped=v1SendMessageResponse(task,request,env).task;
@@ -14579,8 +14590,11 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
     token=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
     shaped.metadata={...shaped.metadata,continuation:{token,header:'X-Task-Token',instruction:'Keep this capability private; use it only to retrieve this completed task.'}};
   }
-  if (!await saveTask(env,profile,shaped,await taskOwnerKey(request,env,token))) return fail(-32603,'Task storage unavailable',503,{attempt_consumed:Boolean(trial),code:'trial_task_storage_unavailable'});
-  await logA2aTaskStage(request,env,task.metadata.task_progress);
+  if (!await saveTask(env,profile,shaped,await taskOwnerKey(request,env,token))) {
+    const failure = trialObservation ? {outcome:`${selected.operation}_unavailable`} : undefined;
+    return fail(-32603,'Task storage unavailable',503,{attempt_consumed:Boolean(trial),code:'trial_task_storage_unavailable'},failure);
+  }
+  await logA2aTaskStage(request,env,task.metadata.task_progress,200,trialObservation);
   return reply({jsonrpc:'2.0',id:payload.id,result:{task:shaped}});
 }
 

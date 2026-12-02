@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {handleRequest} from '../src/index.js';
 import {taskStage,executionTaskStage,taskStageObservation,documentArchiveIntent} from '../src/a2a-task-stage.js';
 import {memoryD1} from './helpers/d1.js';
+import {OUTPUT_TRIAL_LIMIT, reserveOutputTrial} from '../src/output-trial.js';
 
 const origin='https://example.test';
 const headers={'content-type':'application/json','a2a-version':'1.0','cf-connecting-ip':'192.0.2.25','x-client-id':'agenda-owner-task-stage-test'};
@@ -33,15 +34,37 @@ test('catalogue setup and trial evaluation have distinct stages; malformed input
   assert.equal(catalog.events.length,1);assert.equal(catalog.events[0].a2a_stage,'setup');
   const example=await(await handleRequest(new Request(origin+'/v1/trial'),env)).json();
   const trial=(operation,input)=>{const body=envelope('');body.params.message.metadata={'com.agenda/free-trial':{operation}};body.params.message.parts=operation==='status'?[{text:'Check free trial availability'}]:[{data:input,mediaType:'application/json'}];return body;};
+  assert.equal(catalog.events[0].a2a_trial_outcome,undefined);
   const status=await observed(()=>send(env,trial('status')));
   assert.equal(status.events.length,1);assert.equal(status.events[0].a2a_stage,'setup');
-  const failed=await observed(()=>send(env,trial('evaluate',{})));
+  assert.equal(status.events[0].a2a_trial_version,1);
+  assert.equal(status.events[0].a2a_trial_outcome,'status_available');
+  assert.equal(status.events[0].a2a_trial_local_alternative,false);
+  const failed=await observed(()=>send(env,trial('evaluate',{private_input:'fixture-private-text'})));
   assert.equal(failed.events.length,1);assert.equal(failed.events[0].a2a_stage,'failed');assert.equal(failed.events[0].evaluation_performed,null);
+  assert.equal(failed.events[0].a2a_trial_outcome,'evaluate_refused');
+  assert.ok(!JSON.stringify(failed.events[0]).includes('fixture-private-text'));
   const completed=await observed(()=>send(env,trial('evaluate',example.example_request)));
   assert.equal(completed.value.status,200);assert.equal(completed.events.length,1);
   const task=(await completed.value.json()).result.task;
   assert.equal(task.metadata.task_progress.stage,'evaluation_completed');assert.equal(task.metadata.trial.completion_recorded,true);
   assert.equal(completed.events[0].evaluation_performed,true);
+  assert.equal(completed.events[0].a2a_trial_outcome,'evaluate_completed');
+
+  const request=new Request(origin+'/message/send',{headers});
+  for(let i=1;i<OUTPUT_TRIAL_LIMIT;i++){
+    assert.equal((await reserveOutputTrial(request,env,crypto.randomUUID(),env.AGENT_PROFILE)).reserved,true);
+  }
+  const exhausted=await observed(()=>send(env,trial('status')));
+  assert.equal(exhausted.value.status,200);
+  assert.equal(exhausted.events[0].a2a_trial_outcome,'status_network_allowance_exhausted');
+  assert.equal(exhausted.events[0].a2a_trial_local_alternative,true);
+  const refused=await observed(()=>send(env,trial('evaluate',example.example_request)));
+  assert.equal(refused.value.status,429);
+  assert.equal(refused.events.length,1);
+  assert.equal(refused.events[0].evaluation_performed,null);
+  assert.equal(refused.events[0].a2a_trial_outcome,'evaluate_network_allowance_exhausted');
+  assert.equal(refused.events[0].a2a_trial_local_alternative,true);
 });
 test('input-required remains separate from success and caller metadata cannot forge stages',async()=>{
   const body=envelope('Please review');body.params.message.metadata={task_progress:taskStage('evaluation_completed')};
