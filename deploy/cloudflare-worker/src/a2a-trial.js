@@ -3,26 +3,6 @@ export const A2A_TRIAL_KEY = "com.agenda/free-trial";
 export const A2A_TRIAL_URI =
   "https://agendamcp.dpdns.org/extensions/free-trial/v1";
 
-export function withA2ATrialLocalAlternative(response, profile, limitReason) {
-  if (profile !== "agent_output_verification" || limitReason !== "network_allowance_exhausted") {
-    return response;
-  }
-  return {
-    ...response,
-    local_alternative: {
-      package: "agenda-intelligence-md",
-      tool: "review-answer",
-      documentation: "https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/integrations/rag-output.md#install-without-a-checkout",
-      scope: "Review an answer against supplied source text locally using the separate answer/sources input format. This does not use or reset the hosted trial allowance.",
-      example_is_synthetic: true,
-      example_input: {
-        answer: "The pilot processed 120 invoices. [pilot-1]",
-        sources: [{ source_id: "pilot-1", text: "The pilot processed 120 invoices." }],
-      },
-    },
-  };
-}
-
 export function isA2ATrial(payload) {
   const metadata = payload?.params?.message?.metadata;
   return (

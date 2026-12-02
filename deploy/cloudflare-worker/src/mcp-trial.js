@@ -1,21 +1,55 @@
 import { MCP_TRIAL_TOOL, MCP_TRIAL_STATUS_TOOL, MCP_TRIAL_FEEDBACK_TOOL } from './trial-profiles.js';
 import { TRIAL_FEEDBACK_SCHEMA } from './trial-feedback.js';
 import { PROFILE_TASKS } from './agent-onboarding.js';
+import { withOutputTrialLocalAlternative } from './output-trial.js';
+
+const LOCAL_ALTERNATIVE_SCHEMA = {
+  type:'object',
+  additionalProperties:false,
+  required:['package','tool','documentation','scope','example_is_synthetic','example_input'],
+  properties:{
+    package:{const:'agenda-intelligence-md'},
+    tool:{const:'review-answer'},
+    documentation:{type:'string',format:'uri'},
+    scope:{type:'string'},
+    example_is_synthetic:{const:true},
+    example_input:{
+      type:'object',
+      additionalProperties:false,
+      required:['answer','sources'],
+      properties:{
+        answer:{type:'string'},
+        sources:{
+          type:'array',
+          items:{
+            type:'object',
+            additionalProperties:false,
+            required:['source_id','text'],
+            properties:{source_id:{type:'string'},text:{type:'string'}},
+          },
+        },
+      },
+    },
+  },
+};
 
 // One fixed profile operation, with its canonical schema. Neither tool accepts
 // profile/tool selection or payment material. Admission remains in the shared
 // HTTP/MCP trial executor; this module only owns wire contracts.
 export function mcpTrialTools(adapter, terms) {
+  const outputVerification = terms.agent_profile === 'agent_output_verification';
   return [{
     name: MCP_TRIAL_STATUS_TOOL,
-    description: `Check the requesting network's remaining free attempts for ${terms.tool}. No evaluation, reservation or payment. Shared networks share the campaign allowance.`,
+    description: `Check the requesting network's remaining free attempts for ${terms.tool}. No evaluation, reservation or payment. Shared networks share the campaign allowance.` +
+      (outputVerification ? ' When the network allowance is exhausted, local_alternative points to the local answer review.' : ''),
     inputSchema: { type:'object', additionalProperties:false, properties:{} },
     outputSchema: { type:'object', required:['terms','availability'], additionalProperties:false,
       properties: { terms:{type:'object'}, availability:{type:'object',
         required:['status','remaining_attempts','advisory','attempt_consumed'],
         properties:{status:{type:'string',enum:['available','network_allowance_exhausted','daily_capacity_exhausted']},
           remaining_attempts:{type:'integer',minimum:0,maximum:terms.attempts_per_network},
-          advisory:{const:true},attempt_consumed:{const:false}} } } },
+          advisory:{const:true},attempt_consumed:{const:false}} },
+        ...(outputVerification ? {local_alternative:LOCAL_ALTERNATIVE_SCHEMA} : {}) } },
     annotations: { readOnlyHint:true, destructiveHint:false, idempotentHint:true, openWorldHint:false }
   }, {
     name: MCP_TRIAL_TOOL,
@@ -46,7 +80,8 @@ export async function mcpTrialResult(response) {
   const trace = { trace_id:response.headers.get('x-payment-trace-id'),
     attempt_id:response.headers.get('x-payment-attempt-id') };
   if (!response.ok) return { isError:true, content:[{type:'text',text:JSON.stringify({
-    ...body, result_available:false, http_status:response.status, ...trace,
+    ...withOutputTrialLocalAlternative(body, body.trial?.agent_profile, body.trial?.limit_reason),
+    result_available:false, http_status:response.status, ...trace,
     ...(response.headers.has('retry-after') ? {retry_after_seconds:Number(response.headers.get('retry-after'))} : {})
   })}] };
   const {trial, ...evaluation} = body;
