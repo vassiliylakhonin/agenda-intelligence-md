@@ -3,7 +3,8 @@ import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFI
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
 import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse} from "./x402-v2.js";
-import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI} from "./a2a-trial.js";
+import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI,
+  MINERALS_A2A_EXAMPLE_PATH, mineralsA2ATrialExample} from "./a2a-trial.js";
 import { withEvaluationContract } from "./evaluation-contract.js";
 import { addSkillDiscovery } from './skill-discovery.js';
 import { addCatalogOnboarding, catalogOperation, catalogDemoContent } from './catalog-demo.js';
@@ -1395,7 +1396,12 @@ function agentCard(request, env = {}) {
   shaped.x_agenda_intelligence.diagnostics = {field:"remediation",contract_version:"worker-remediation.v1",input_preflight:"/v1/validate-input",network_reset_policy:"campaign_no_scheduled_reset"};
   if (trial) {
     shaped.x_agenda_intelligence.free_trial_request_example = freeTrialRequestExample(profile, origin);
-    shaped.x_agenda_intelligence.a2a_free_trial = a2aTrialDiscovery(workerTrialAdapter(profile).example, origin);
+    const example = workerTrialAdapter(profile).example;
+    const a2aTrial = a2aTrialDiscovery(example, origin);
+    if (profile === 'critical_minerals_due_diligence') {
+      a2aTrial.evaluation_wire_request = mineralsA2ATrialExample(example, origin);
+    }
+    shaped.x_agenda_intelligence.a2a_free_trial = a2aTrial;
     shaped.capabilities = {...shaped.capabilities,extensions:[...(shaped.capabilities?.extensions || []),
       {uri:A2A_TRIAL_URI,description:'Opt-in free evaluation or allowance status through message metadata; HTTP/MCP/A2A share one allowance.',required:false,
         params:shaped.x_agenda_intelligence.a2a_free_trial}]};
@@ -16845,6 +16851,11 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
 
   if (request.method === "GET" && url.pathname === '/.well-known/agent-contract.json') {
     return jsonResponse(machineContract(deploymentProfile,url.origin,env,hostedMcpTools(deploymentProfile,request,env),VERSION),200,{'cache-control':'public, max-age=300'});
+  }
+  if (request.method === 'GET' && url.pathname === MINERALS_A2A_EXAMPLE_PATH &&
+      deploymentProfile === 'critical_minerals_due_diligence' && outputTrialEnabled(deploymentProfile, env)) {
+    const wire = mineralsA2ATrialExample(workerTrialAdapter(deploymentProfile).example, url.origin);
+    return jsonResponse(JSON.parse(wire.body), 200, {'cache-control':'public, max-age:300'});
   }
   const toolSchemaMatch = /^\/(?:\.well-known\/)?schemas\/tools\/([a-z0-9_]+)\/(input|output)\.schema\.json$/u.exec(url.pathname);
   const toolExampleMatch = /^\/(?:\.well-known\/)?examples\/tools\/([a-z0-9_]+)\.json$/u.exec(url.pathname);
