@@ -2,9 +2,18 @@ name: Publish TypeScript client to npm
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing stable release tag, e.g. v1.27.1'
+        required: true
+        type: string
+      dry_run:
+        description: 'Verify package and npm trust without publishing'
+        default: true
+        required: true
+        type: boolean
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: publish-typescript-client
@@ -12,24 +21,39 @@ concurrency:
 
 jobs:
   publish:
-    # Publish immutable release content, never a moving branch.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Trust the workflow on main, but always build the selected release tag.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: npm-typescript-client
+    permissions:
+      contents: read
+      id-token: write
     timeout-minutes: 10
     defaults:
       run:
         working-directory: clients/typescript
     steps:
+      - name: Validate release tag format
+        working-directory: .
+        env:
+          RELEASE_REF: ${{ inputs.release_tag }}
+        run: |
+          if [[ ! "$RELEASE_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a stable release tag such as v1.27.1"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: refs/tags/${{ inputs.release_tag }}
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - name: Verify release version and generated sources
         env:
-          RELEASE_REF: ${{ github.ref_name }}
+          RELEASE_REF: ${{ inputs.release_tag }}
         run: |
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
@@ -46,7 +70,28 @@ jobs:
           npm run build
           node --test test/*.test.mjs
           npm pack --dry-run
-      - name: Publish the verified package
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Verify the npm trusted publisher without publishing
+        if: inputs.dry_run
+        run: |
+          node --input-type=module <<'JS'
+          const oidcUrl = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          oidcUrl.searchParams.set('audience', 'npm:registry.npmjs.org');
+          const identity = await fetch(oidcUrl, {
+            headers: {Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN},
+            redirect: 'error', signal: AbortSignal.timeout(20_000),
+          });
+          if (!identity.ok) throw new Error('GitHub OIDC returned HTTP ' + identity.status);
+          const {value} = await identity.json();
+          if (typeof value !== 'string' || !value) throw new Error('GitHub OIDC did not return an identity token');
+          const exchange = await fetch(
+            'https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/%40agenda-intelligence%2Fclient',
+            {method: 'POST', headers: {Authorization: 'Bearer ' + value},
+              redirect: 'error', signal: AbortSignal.timeout(20_000)},
+          );
+          if (exchange.status !== 201) throw new Error('npm rejected the trusted publisher (HTTP ' + exchange.status + ')');
+          await exchange.body?.cancel();
+          console.log('npm accepted the GitHub OIDC identity for @agenda-intelligence/client.');
+          JS
+      - name: Publish the verified package with npm Trusted Publishing
+        if: ${{ !inputs.dry_run }}
         run: npm publish --access public
