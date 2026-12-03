@@ -8,20 +8,19 @@ import { validateAgentCard } from '../scripts/verify-agent-card.js';
 
 const request = new Request('https://example.test/.well-known/agent-card.json');
 for (const profile of Object.keys(TRIAL_PROFILES)) {
-  test(`${profile}: trial summary follows the first task sentence only when enabled`, () => {
+  test(`${profile}: published result precedes trial guidance and guidance is conditional`, () => {
     const base = { AGENT_PROFILE: profile, BILLING_MODE: 'pay_per_call' };
     for (const enabled of [undefined, '0', '1']) {
       const env = { ...base, WORKER_FREE_TRIAL: enabled };
       const card = agentCard(request, env);
       const original = CARD_DESCRIPTIONS[profile];
-      const first = original.slice(0, original.indexOf('. ') + 1);
-      const rest = original.slice(first.length + 1);
       const advertised = enabled === '1' && !routingToolForProfile(profile);
       assert.equal(card.description.includes('No-wallet trial:'), advertised);
       if (advertised) {
-        assert.ok(card.description.startsWith(first + ' No-wallet trial:'));
-        assert.ok(card.description.endsWith(rest));
         if (profile === 'agent_output_verification') {
+          const first = original.slice(0, original.indexOf('. ') + 1);
+          assert.ok(card.description.startsWith(first + ' No-wallet trial:'));
+          assert.ok(card.description.endsWith(original.slice(first.length + 1)));
           assert.match(card.description, /MCP free_trial_status, then review_answer for findings by line or free_trial for a structured claim audit/);
           assert.match(card.description, /status tool links to local review-answer/);
           const review = card.x_agenda_intelligence.onboarding.first_evaluation.simple_answer_review;
@@ -29,6 +28,7 @@ for (const profile of Object.keys(TRIAL_PROFILES)) {
           assert.equal(review.input_check_tool, 'validate_input');
           assert.match(review.local_fallback, /local_alternative/);
         } else {
+          assert.ok(card.description.startsWith(original + ' No-wallet trial:'));
           assert.match(card.description, /MCP free_trial_status, then free_trial with its inputSchema arguments/);
         }
         assert.match(card.description, /for A2A use x_agenda_intelligence\.a2a_free_trial/i);
