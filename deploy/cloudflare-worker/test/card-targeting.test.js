@@ -22,10 +22,17 @@ test('shipment, policy-memo and AI-report discovery have distinct jobs', async (
   assert.ok(!corridor.skills.some(skill => ['risk-memo-quality-gate','a2a-evidence-pack-linter'].includes(skill.id)));
   assert.ok(agenda.skills.some(skill => skill.id === 'agenda-validate-memo'));
   assert.match(agenda.skills.find(skill => skill.id === 'agenda-audit-claims').name,/Packaged policy-memo/);
-  assert.match(output.description,/^Check an AI answer against the source excerpts you supply/);
+  assert.match(output.description,/^Find missing citations and mismatched quotes in an AI answer using the source excerpts you supply/);
   const main = output.skills.find(skill => skill.id === 'agent-output-verification');
   assert.equal(main.name,'Citation check for AI reports');
   assert.equal(main.tags.length,8);
+  assert.ok(main.examples.includes('Show a one-claim citation check'));
+  const intents = output.x_agenda_intelligence.catalog_onboarding.evaluation_intents
+    .filter(item => item.skill_id === main.id).map(item => item.text);
+  assert.ok(intents.some(text => text.includes('citations in an AI report')));
+  assert.ok(intents.some(text => text.includes('missing citations and quote mismatches')));
+  assert.ok(intents.some(text => text.includes('quoted passage appears in the supplied source excerpt')));
+  assert.ok(intents.every(text => !main.examples.includes(text)));
   assert.match(output.description,/Not a fact check/);
   assert.match(output.x_agenda_intelligence.evaluation_boundary,/mandatory human review/);
 });

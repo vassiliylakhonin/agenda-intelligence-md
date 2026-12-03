@@ -21,8 +21,17 @@ for (const profile of Object.keys(TRIAL_PROFILES)) {
       if (advertised) {
         assert.ok(card.description.startsWith(first + ' No-wallet trial:'));
         assert.ok(card.description.endsWith(rest));
-        assert.match(card.description, /MCP free_trial_status, then free_trial with its inputSchema arguments/);
-        assert.match(card.description, /for A2A use x_agenda_intelligence\.a2a_free_trial/);
+        if (profile === 'agent_output_verification') {
+          assert.match(card.description, /MCP free_trial_status, then review_answer for findings by line or free_trial for a structured claim audit/);
+          assert.match(card.description, /status tool links to local review-answer/);
+          const review = card.x_agenda_intelligence.onboarding.first_evaluation.simple_answer_review;
+          assert.equal(review.status_tool, 'free_trial_status');
+          assert.equal(review.input_check_tool, 'validate_input');
+          assert.match(review.local_fallback, /local_alternative/);
+        } else {
+          assert.match(card.description, /MCP free_trial_status, then free_trial with its inputSchema arguments/);
+        }
+        assert.match(card.description, /for A2A use x_agenda_intelligence\.a2a_free_trial/i);
         assert.match(card.description, /Shared-network limits and configured authentication apply/);
       } else assert.equal(card.description, original);
       assert.equal(mcpServerCard(request, env).description, card.description);
