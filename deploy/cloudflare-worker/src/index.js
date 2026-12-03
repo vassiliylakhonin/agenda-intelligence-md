@@ -3104,7 +3104,7 @@ function applyAgentOutputVerificationProfile(card, request) {
       id: "agent-output-verification",
       name: "Citation check for AI reports",
       description:
-        "Review AI-generated report and memo claims against supplied source text. Check evidence-reference consistency, missing source IDs and quoted excerpts; return structural evidence gaps, repair steps and a relay-readiness verdict. Human review is required; this does not establish factual truth, semantic entailment, source authenticity or permission to publish.",
+        "Find missing citations, unknown source IDs and mismatched quotes in AI-generated reports using the source excerpts you supply. Get the affected claims, evidence gaps and repair steps for human review before sharing. This does not establish factual truth, semantic entailment, source authenticity or permission to publish.",
       tags: [
         "citation-check",
         "citation-verification",
@@ -3116,9 +3116,9 @@ function applyAgentOutputVerificationProfile(card, request) {
         "human-review"
       ],
       examples: [
-        "Another agent handed me an analysis with cited claims — is it safe to relay, or does it contain unsupported claims?",
-        "Verify this agent-drafted memo's claim set before publication.",
-        "Gate an orchestrated multi-agent output: which claims are ungrounded?"
+        "Check citations in an AI report against my source excerpts.",
+        "Find missing citations and quote mismatches in this AI-generated answer.",
+        "Check whether each quoted passage appears in the supplied source excerpt."
       ],
       inputModes: ["application/json", "text/plain"],
       outputModes: ["application/json", "text/markdown"]
