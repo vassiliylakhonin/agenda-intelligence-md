@@ -13939,6 +13939,7 @@ function hostedMcpTools(profile, request, env) {
     freeAccess: hostedAccess(profile, {...env, BILLING_MODE:'freemium'}, origin),
     example: GATE_REQUEST_GUIDES[guideProfile]?.example
   });
+  const trialEnabled = outputTrialEnabled(profile, env);
   if (profile === "agent_output_verification" && env.OUTPUT_EVALUATION_RECEIPTS === "1") {
     const tool = tools.find(item=>item.name === "agent_output_verification");
     tool._meta = {...tool._meta,"com.agenda/output-receipt":{
@@ -13947,16 +13948,30 @@ function hostedMcpTools(profile, request, env) {
       shared_by_free_trial:true
     }};
   }
-  if (profile === 'agent_output_verification' && outputTrialEnabled(profile,env)) {
-    const canonical = tools.find(tool=>tool.name === 'agent_output_verification');
-    canonical.outputSchema = {...canonical.outputSchema,properties:{...canonical.outputSchema.properties,trial:{type:'object'}}};
-    canonical._meta['com.agenda/readiness'].free_first = {admission:'free_trial',attempts_per_network:5,
-      daily_service_limit:1000,automatic_payment:false,shared_allowance:true};
-  }
   if (counterpartyLookupEnabled(profile, env)) tools.push(counterpartyLookupTool(origin));
-  tools.push(validationTool(profile,outputTrialEnabled(profile,env),hostedAccess(profile,env,origin)));
-  if (profile==='agent_output_verification' && outputTrialEnabled(profile,env)) tools.push(...answerReviewTools(PUBLIC_SCHEMAS));
-  return outputTrialEnabled(profile,env)
+  tools.push(validationTool(profile,trialEnabled,hostedAccess(profile,env,origin)));
+  if (profile === 'agent_output_verification' && trialEnabled) {
+    const canonical = tools.find(tool=>tool.name === 'agent_output_verification');
+    const answerTools = answerReviewTools(PUBLIC_SCHEMAS);
+    const review = answerTools.find(tool => tool.name === ANSWER_REVIEW_TOOL);
+    const readiness = canonical._meta['com.agenda/readiness'];
+    canonical.outputSchema = {...canonical.outputSchema,properties:{...canonical.outputSchema.properties,trial:{type:'object'}}};
+    readiness.free_first = {admission:'free_trial',attempts_per_network:5,
+      daily_service_limit:1000,automatic_payment:false,shared_allowance:true};
+    readiness.first_check = {
+      method: 'tools/call',
+      params: {name: INPUT_VALIDATION_TOOL, arguments: {
+        tool: review.name, input: review._meta['com.agenda/readiness'].example_arguments,
+      }},
+      expected_result: {valid: true},
+      example_is_synthetic: true,
+      trial_attempt_consumed: false,
+      next_step: 'Replace the example with your answer and authorized source excerpts. Call free_trial_status, then explicitly call review_answer if an attempt is available.',
+    };
+    canonical.description += ' For a free shape check, run com.agenda/readiness.first_check. It uses no trial attempt. For a citation review with your own evidence, check free_trial_status and explicitly call review_answer.';
+    tools.push(...answerTools);
+  }
+  return trialEnabled
     ? [...tools,...mcpTrialTools(workerTrialAdapter(profile),outputTrialTerms(profile))] : tools;
 }
 

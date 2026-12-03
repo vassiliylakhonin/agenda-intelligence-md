@@ -155,6 +155,19 @@ test('Output Verification plugin endpoint exposes native trials without broadeni
     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}),env);
   const tools=(await listing.json()).result.tools;
   assert.deepEqual(tools.map(t=>t.name),['agent_output_verification','validate_input','open_answer_review','review_answer','free_trial_status','free_trial','free_trial_feedback']);
+  const firstCheck=tools[0]._meta['com.agenda/readiness'].first_check;
+  assert.equal(firstCheck.method,'tools/call');
+  assert.equal(firstCheck.params.name,'validate_input');
+  assert.equal(firstCheck.params.arguments.tool,'review_answer');
+  assert.equal(firstCheck.trial_attempt_consumed,false);
+  const preflight=await rpcData(env,firstCheck.params.name,firstCheck.params.arguments,'/mcp/output-verification');
+  assert.equal(preflight.result.structuredContent.valid,firstCheck.expected_result.valid);
+  assert.equal(await count(env),0);
+  const reviewed=await rpcData(env,'review_answer',firstCheck.params.arguments.input,'/mcp/output-verification');
+  assert.equal(reviewed.result.isError,false);
+  assert.equal(reviewed.result.structuredContent.evaluation.route,'human_review');
+  assert.equal(reviewed.result.structuredContent.trial.payment_required,false);
+  assert.equal(await count(env),1);
   const trial=tools.find(t=>t.name==='free_trial');
   assert.equal((await rpcData(env,'free_trial',trial._meta['com.agenda/readiness'].example_arguments,
     '/mcp/output-verification')).result.isError,false);
