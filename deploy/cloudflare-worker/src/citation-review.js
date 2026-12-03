@@ -12,6 +12,10 @@ var rawRecoveryController = null;
 var agendaNumericExampleTraceId = null;
 var numericExampleOpening = null;
 var numericExampleLoaded = false;
+var numericExample = {
+  answer: 'The Orchid cable spans 2 meters. [s1]',
+  source: 'The Orchid cable spans 2 kilometers.'
+};
 function sendNumericExampleStep(step) {
   return fetch('/telemetry/worked-example', {method:'POST', keepalive:true,
     headers:agendaTelemetryHeaders('/telemetry/worked-example', {
@@ -27,15 +31,16 @@ function recordNumericExample(open) {
   }
   return numericExampleOpening;
 }
-function loadNumericExample() {
+function loadNumericExample(allowMatchingSample = false) {
   var answer = document.getElementById('raw-answer');
   var source = document.getElementById('raw-source');
   document.getElementById('raw-answer-details').open = true;
   outputRecoveryKind = 'answer_citations';
   var status = document.getElementById('raw-status'), loading;
-  if (!answer.value.trim() && !source.value.trim()) {
-    answer.value = 'The Orchid cable spans 2 meters. [s1]';
-    source.value = 'The Orchid cable spans 2 kilometers.';
+  if ((!answer.value.trim() && !source.value.trim()) ||
+      (allowMatchingSample && answer.value === numericExample.answer && source.value === numericExample.source)) {
+    answer.value = numericExample.answer;
+    source.value = numericExample.source;
     document.getElementById('raw-numeric').checked = true;
     status.textContent = 'Example loaded. Edit it or run a review using one shared trial attempt.';
     if (!numericExampleLoaded) {
@@ -47,6 +52,21 @@ function loadNumericExample() {
   }
   answer.focus();
   return loading;
+}
+async function runNumericExample(event) {
+  if (rawBusy || agendaOutputReviewPending) return;
+  var answer = document.getElementById('raw-answer');
+  var source = document.getElementById('raw-source');
+  if ((answer.value.trim() || source.value.trim()) &&
+      (answer.value !== numericExample.answer || source.value !== numericExample.source)) {
+    document.getElementById('raw-answer-details').open = true;
+    document.getElementById('raw-status').textContent = 'Your draft is still in the form. Clear it to run the fictional example.';
+    answer.focus();
+    return;
+  }
+  // Let the open/load beacons finish independently of the evaluation request.
+  loadNumericExample(true);
+  await runRawReview(event);
 }
 function rawReviewInput() {
   var answer=document.getElementById('raw-answer').value, source=document.getElementById('raw-source').value;
@@ -202,13 +222,15 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml) {
     <section class="card" aria-label="One-Claim Review introduction">
       <h2>Check one claim against its source</h2>
       <p>See where a quote differs from the excerpt or a number needs a closer look. A human reviewer checks meaning, source authenticity and factual accuracy.</p>
+      <p><button type="button" class="primary-action primary-action-main" onclick="runNumericExample(event)">Run fictional citation example · uses 1 attempt</button>
+      · <a href="#citation-claim">Check your own claim</a></p>
       <details id="citation-numeric-example" ontoggle="recordNumericExample(this.open)">
         <summary>See why “2 meters” was flagged</summary>
         <p><strong>AI claim</strong> The Orchid cable spans 2 meters.<br>
         <strong>Exact source quote</strong> “The Orchid cable spans 2 kilometers.”</p>
         <p><strong>Warning</strong> Review numeric context for <strong>2 meters</strong>. The source uses the same number with a different unit. Changing the claim to 2,000 meters clears this warning. Human review still applies.</p>
         <button type="button" onclick="loadNumericExample()">Load this example into the review form</button>
-        <p><a href="#citation-claim">Check your own claim</a> · Fictional example. Opening or loading it uses no trial attempt.</p>
+        <p>Opening or loading this fictional example uses no trial attempt.</p>
       </details>
     </section>
     ${allowancePanel}

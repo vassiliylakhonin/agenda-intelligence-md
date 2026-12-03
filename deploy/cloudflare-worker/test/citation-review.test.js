@@ -356,3 +356,23 @@ test('opening a numeric example does not label a separate raw review as an examp
   assert.ok(!request.init.headers['x-agenda-review-flow']);
   assert.ok(!request.init.headers['x-example-trace-id']);
 }));
+
+test('one click runs the fictional review once and preserves a separate draft',async()=>quiet(async()=>{
+  const ui=await browser();
+  const event={preventDefault(){}};
+  ui.elements['raw-answer'].focus=()=>{};
+  assert.match(ui.html,/onclick="runNumericExample\(event\)"[^>]*>Run fictional citation example · uses 1 attempt/);
+  await ui.context.runNumericExample(event);
+  assert.match(ui.elements['raw-result'].textContent,/number_absent_from_cited_sources/);
+  const calls=()=>ui.requests.filter(r=>r.url==='/mcp/output-verification');
+  assert.equal(calls().length,1);
+  assert.equal(JSON.parse(calls()[0].init.body).params.name,'review_answer');
+  assert.equal(calls()[0].init.headers['x-agenda-review-flow'],'numeric-example-review-v1');
+  await ui.context.runNumericExample(event);
+  assert.equal(calls().length,1);
+  ui.elements['raw-answer'].value='Keep this draft [s1]';
+  await ui.context.runNumericExample(event);
+  assert.equal(ui.elements['raw-answer'].value,'Keep this draft [s1]');
+  assert.match(ui.elements['raw-status'].textContent,/Your draft is still in the form/);
+  assert.equal(calls().length,1);
+}));
