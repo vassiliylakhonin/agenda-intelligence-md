@@ -434,7 +434,8 @@ workers_dev = true
 [env.agent-financial-guard.vars]
 AGENT_PROFILE = "agent_financial_guard"
 TASK_SCOPE_AUTH_REQUIRED = "1"
-BILLING_MODE = "pay_per_call"
+# Free evaluation pilot (2026-12-03): no paywall; hourly quota still applies.
+BILLING_MODE = "freemium"
 X402_STANDARD = "1"
 WORKER_FREE_TRIAL = "1"
 VIZIER_BASE_URL = "https://vizier.vassiliy-lakhonin.workers.dev"

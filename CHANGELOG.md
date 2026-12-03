@@ -2,6 +2,10 @@
 
 ## 1.27.1 — 2026-12-02
 
+### Agent Financial Guard: free evaluation pilot (2026-12-03)
+
+- Switch the hosted Agent Financial Guard Worker to freemium billing: unpaid A2A, MCP and REST evaluations now execute instead of returning HTTP 402, subject to the existing hourly quota. Payment, Pro entitlement and trial paths remain available; other fleet Workers are unchanged.
+
 ### Local Output Verification
 
 - Recognize consistently rounded, dated TEU and tonne totals in matching source prose when numeric precision differs. Local review still flags mismatched percentages or reporting contexts.
