@@ -5,6 +5,9 @@ const ROUTING_TOOLS = Object.freeze({
   agenda: 'strategic_risk_triage',
   corridor_sanctions_assistant: 'corridor_sanctions_assistant'
 });
+export const financialGuardFreePilot = (profile, env) =>
+  profile === 'agent_financial_guard' && env.BILLING_MODE === 'freemium';
+
 export const routingToolForProfile = profile => ROUTING_TOOLS[profile] || null;
 export const isFreeRoutingTool = (profile, name) => Boolean(name && routingToolForProfile(profile) === name);
 

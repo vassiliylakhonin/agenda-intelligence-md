@@ -5,7 +5,7 @@ import { paymentTraceId, paymentTraceResponse } from './payment-trace.js';
 import { tokenHash } from './payment-ledger.js';
 import { trialProfile, trialPath, OUTPUT_TRIAL_PATH, MCP_TRIAL_TOOL, MCP_TRIAL_STATUS_TOOL, MCP_TRIAL_FEEDBACK_TOOL } from './trial-profiles.js';
 import { recordTrialCompletion } from './trial-receipts.js';
-import {evaluationAmount} from './pricing-policy.js';
+import {evaluationAmount,financialGuardFreePilot} from './pricing-policy.js';
 
 export { OUTPUT_TRIAL_PATH };
 export const OUTPUT_TRIAL_LIMIT = 5;
@@ -43,8 +43,11 @@ export function outputTrialEnabled(profile, env = {}) {
     (profile === 'agent_output_verification' && env.OUTPUT_VERIFICATION_TRIAL === '1'));
 }
 
-export function outputTrialTerms(profile = 'agent_output_verification') {
+export function outputTrialTerms(profile = 'agent_output_verification', env = {}) {
   const config = trialProfile(profile);
+  const standardFree = financialGuardFreePilot(profile, env);
+  const evaluationEndpoint = config.route || '/mcp';
+  const evaluationTransport = config.route ? 'rest' : 'mcp';
   return { endpoint: trialPath(profile), agent_profile: profile, tool: config.tool,
     mcp_tool: MCP_TRIAL_TOOL, mcp_status_tool: MCP_TRIAL_STATUS_TOOL,
     service_limits:REMEDIATION_PROFILES[profile]?.service_limits||[],
@@ -62,7 +65,9 @@ export function outputTrialTerms(profile = 'agent_output_verification') {
       input_mode:'same_raw_fields_as_trial',evaluation_performed:false,attempt_consumed:false,
       guidance:'Check {tool:free_trial,input:your_request} without evaluating or restoring allowance. Existing production authentication applies.'},
     exhausted_next_steps:{saved_example:'/?example=1#worked-example',automatic_retry:false,automatic_payment:false,
-      guidance:'Keep your input and last completed result. Validate input free, inspect the saved example, or explicitly choose a separately priced evaluation. The network campaign allowance does not reset daily.'},
+      guidance:standardFree
+        ? 'Keep your input and last completed result. Validate the input, inspect the saved example, or use the standard free evaluation within the hosted quota. The trial campaign allowance does not reset daily.'
+        : 'Keep your input and last completed result. Validate input free, inspect the saved example, or explicitly choose a separately priced evaluation. The network campaign allowance does not reset daily.'},
     availability_endpoint: trialPath(profile) + '?availability=1',
     worked_example_url: '/?example=1#worked-example',
     evaluation_kind: config.kind || 'evidence_review', attempts_per_network: trialAttemptLimit(profile),
@@ -73,8 +78,13 @@ export function outputTrialTerms(profile = 'agent_output_verification') {
       technical_refund_network_cap:2,technical_refund_fleet_daily_cap:100,
       scope:'Only technical evaluation or completion-storage failure can return an attempt, within the additional refund caps. Evidence gaps and adverse findings remain consumed. Keep the exact key private. Pending concurrent calls return 409; changed input returns 409. Expired keys return 410, never reexecute.'},daily_capacity_reset_policy:"next_utc_midnight",
     scope: `${trialAttemptLimit(profile)} attempts per network address per product for this trial campaign; shared networks share the allowance. Daily capacity is shared across all products.`,
-    paid_endpoint: config.route || '/mcp', paid_transport: config.route ? 'rest' : 'mcp',
-    paid_price_usdc: evaluationAmount(profile,config.tool) };
+    paid_endpoint: standardFree ? null : evaluationEndpoint,
+    paid_transport: standardFree ? null : evaluationTransport,
+    paid_price_usdc: standardFree ? 0 : evaluationAmount(profile,config.tool),
+    ...(standardFree ? {standard_evaluation:{
+      endpoint:evaluationEndpoint,transport:evaluationTransport,payment_required:false,price_usdc:0,
+      consumes_trial_attempt:false,subject_to_hosted_quota:true
+    }} : {}) };
 }
 
 export async function trialClientKey(request, env, profile) {
@@ -141,7 +151,7 @@ export async function reserveOutputTrial(request, env, attempt = crypto.randomUU
     reset_at: limit === 'daily_capacity_exhausted' ? Date.parse(now.slice(0, 10) + 'T00:00:00Z') + 86400000 : null };
 }
 
-export async function handleOutputTrial(request, env, { validate, evaluate, emit, respond, originGroup = () => 'unknown_origin', profile = 'agent_output_verification', readInput = readBoundedJson, allowProductionAuthorization = false, terms = outputTrialTerms(profile) }) {
+export async function handleOutputTrial(request, env, { validate, evaluate, emit, respond, originGroup = () => 'unknown_origin', profile = 'agent_output_verification', readInput = readBoundedJson, allowProductionAuthorization = false, terms = outputTrialTerms(profile, env) }) {
   const attempt = crypto.randomUUID();
   const trace = paymentTraceId(request);
   const log = (stage, reason, status, validation = null, trial_limit_reason = null) => emit({ stage, reason, status, validation, trial_limit_reason,
@@ -198,7 +208,8 @@ export async function handleOutputTrial(request, env, { validate, evaluate, emit
     const daily = admission.limit_reason === 'daily_capacity_exhausted';
     const retry = Math.max(1, Math.ceil((admission.reset_at - Date.now()) / 1000));
     log('preview_failed', 'trial_exhausted', 429, null, admission.limit_reason);
-    const freeNextSteps = ` Free next steps: check your input's format at ${terms.input_preflight.endpoint} (format check only; no evaluation, payment or trial attempt; existing production authentication applies) and inspect the saved worked example at ${terms.worked_example_url}.`;
+    const freeNextSteps = ` Free next steps: check your input's format at ${terms.input_preflight.endpoint} (format check only; no evaluation, payment or trial attempt; existing production authentication applies) and inspect the saved worked example at ${terms.worked_example_url}.` +
+      (terms.standard_evaluation ? ` The standard evaluation at ${terms.standard_evaluation.endpoint} is free within the hosted quota.` : '');
     return reply({ code: 'trial_exhausted', error: daily
       ? 'Today\'s free-trial capacity is full. Retry after the next UTC midnight. No trial attempt was consumed.' + freeNextSteps
       : `This network address has used this product's ${terms.attempts_per_network} campaign attempts. Shared networks share the allowance; it does not reset daily.${freeNextSteps}${terms.paid_endpoint ? ' You can choose a separate paid evaluation.' : ' No automatic retry or paid continuation.'}`,

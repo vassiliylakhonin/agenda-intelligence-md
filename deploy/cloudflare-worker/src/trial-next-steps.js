@@ -1,6 +1,6 @@
 // Browser-only continuation. It never evaluates input, changes quotas or starts payment.
 // Keep browser code as data: Wrangler keepNames helpers must not leak into it.
-export const TRIAL_NEXT_STEPS_SCRIPT = String.raw`function createTrialNextSteps({document, fetch, headers, readInput, tool, validationUrl, paidPrice}) {
+export const TRIAL_NEXT_STEPS_SCRIPT = String.raw`function createTrialNextSteps({document, fetch, headers, readInput, tool, validationUrl, paidPrice, standardEvaluationFree = false}) {
   const element = id => document.getElementById(id);
   let validating = false;
   function showRecovery(reason, resetAt = null) {
@@ -17,8 +17,10 @@ export const TRIAL_NEXT_STEPS_SCRIPT = String.raw`function createTrialNextSteps(
       text += ' Reset time: ' + new Date(resetAt).toISOString() + '.';
     }
     message.textContent = text + ' Your edited input and any last completed result stay on this page. ' +
-      'Validate the input free, inspect the saved example, or explicitly choose a separate paid review (' + paidPrice +
-      ' USDC). Input validation does not restore allowance or verify evidence. No automatic retry or payment.';
+      'Validate the input free, inspect the saved example, or ' +
+      (standardEvaluationFree ? 'run the standard free evaluation within the hosted quota.'
+        : 'explicitly choose a separate paid review (' + paidPrice + ' USDC).') +
+      ' Input validation does not restore allowance or verify evidence. No automatic retry or payment.';
   }
   async function validateInput() {
     if (validating) return;

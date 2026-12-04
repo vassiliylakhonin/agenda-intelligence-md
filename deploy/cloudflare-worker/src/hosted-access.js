@@ -31,7 +31,7 @@ export function hostedAccess(profile, env, origin) {
     pricing_url: `${origin}/.well-known/x402`,
     ...(routing ? {free_routing:{tool:routing,payment_required:false,trial_attempt_consumed:false,
       scope:'Orientation and specialist selection only. Structured checks, HS-code screening and full model exports retain separate admission.'}} : {}),
-    ...(outputTrialEnabled(profile, env) ? { free_trial: outputTrialTerms(profile) } : {}),
+    ...(outputTrialEnabled(profile, env) ? { free_trial: outputTrialTerms(profile, env) } : {}),
     on_quota_exceeded: "Wait for the next UTC hour or review optional paid access; do not pay automatically.",
     payment_integration: x402Enabled(env) ? "x402 v2 exact Base native USDC via HTTP payment headers or MCP x402/payment metadata; legacy signed transaction-hash access remains available. EOA signatures only; real settlement has not been exercised by maintainer smoke tests."
       : "Legacy transaction-hash integration; standard x402 interoperability is not certified.",

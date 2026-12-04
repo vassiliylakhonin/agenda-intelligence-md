@@ -6,7 +6,7 @@ import {PROFILE_TASKS} from './agent-onboarding.js';
 import {hostedAccess} from './hosted-access.js';
 import {x402Enabled,x402Requirements} from './x402-v2.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES} from './input-validation.js';
-import {evaluationAmount,isFreeRoutingTool} from './pricing-policy.js';
+import {evaluationAmount,financialGuardFreePilot,isFreeRoutingTool} from './pricing-policy.js';
 import {settlementDiscovery} from './payment-discovery.js';
 import {MEMO_QUALITY_TOOL} from './memo-quality-gate.js';
 export {evaluationAmount} from './pricing-policy.js';
@@ -62,7 +62,10 @@ export function profilePaymentManifest(base,profile,origin,env,tools) {
   const tier=profile==='m2m_escrow_arbiter'?'tier_micro_dispute':'tier_micro_check';
   const primary={...base.pricing_models[tier],...(standard?{auth_type:'x402_v2_payment_authorization',signature_header:'PAYMENT-SIGNATURE',settlement_header:'PAYMENT-RESPONSE'}:{})};
   const activeModels=env.BILLING_MODE==='pay_per_call'?{[tier]:primary,
-    ...(offers.some(item=>item.tool==='corridor_bankability_screen')?{tier_bankability_dossier:base.pricing_models.tier_bankability_dossier}:{})}:base.pricing_models;
+    ...(offers.some(item=>item.tool==='corridor_bankability_screen')?{tier_bankability_dossier:base.pricing_models.tier_bankability_dossier}:{})}
+    : financialGuardFreePilot(profile,env)
+      ? {tier_1_sandbox:base.pricing_models.tier_1_sandbox}
+      : base.pricing_models;
   return {...base,...settlementDiscovery(origin),x402_version:standard?'2.0':base.x402_version,x402Version:standard?2:1,
     integration_status:standard?'x402 v2 exact Base native USDC implemented; official-client offline tests passed. Maintainer live settlement not exercised. Legacy request-signed payments remain supported.':base.integration_status,
     pricing_models:activeModels,pricing_models_scope:'Paid operations of this host; free trials are separate and allowance-limited. In freemium mode consult offers and the actual admission response.',

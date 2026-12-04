@@ -41,6 +41,33 @@ test('all twelve primary operations enforce their published price across MCP and
   }
 }));
 
+test('the Financial Guard pilot advertises and serves a standard free review',()=>quiet(async()=>{
+  const profile='agent_financial_guard';
+  const env={...environment(profile),BILLING_MODE:'freemium',TASK_SCOPE_AUTH_REQUIRED:'1'};
+  const get=async(path,accept='application/json')=>handleRequest(new Request(origin+path,{headers:{accept}}),env);
+  const manifest=await (await get('/.well-known/x402')).json();
+  const fleet=await (await get('/.well-known/fleet.json')).json();
+  const published=fleet.gates.find(gate=>gate.profile===profile).pricing;
+  const offer=manifest.offers.find(item=>item.tool==='agent_financial_pre_sign_check');
+  assert.equal(published.evaluation_price_usdc,offer.price_usdc);
+  assert.equal(published.payment_required,false);
+  assert.equal(offer.price_usdc,0);
+  assert.equal(offer.payment_required,false);
+  assert.equal(manifest.pricing_models.tier_micro_check,undefined);
+  const terms=await (await get('/v1/trial')).json();
+  assert.equal(terms.paid_endpoint,null);
+  assert.equal(terms.paid_price_usdc,0);
+  assert.equal(terms.standard_evaluation.payment_required,false);
+  assert.equal(terms.standard_evaluation.consumes_trial_attempt,false);
+  const review=await handleRequest(request(terms.standard_evaluation.endpoint,terms.example_request),env);
+  assert.equal(review.status,200);
+  assert.equal(review.headers.get('payment-required'),null);
+  const html=await(await get('/','text/html')).text();
+  assert.match(html,/Run standard free evaluation/);
+  assert.doesNotMatch(html,/Choose paid evaluation|After the allowance, 0.01 USDC/);
+  assert.match(html,/response = paid \? await fetch\('https:\/\/example\.test\/v1\/agent-financial\/pre-sign-check'/);
+}));
+
 test('a free host still charges 25 for a model export and 0.01 for HS screening',()=>quiet(async()=>{
   const env=environment('agenda');
   const bank={project_name:'Synthetic',corridor_leg:'Aktau-Baku',capex_usd_m:10,ifi_debt_usd_m:0,dscr_min:1.5};
@@ -81,9 +108,9 @@ test('routing browser console uses the normal free tool without a wallet or camp
   const html=await(await handleRequest(new Request(origin+'/?owner_test=1',{headers:{accept:'text/html'}}),env)).text();
   assert.match(html,/Find a review free/);
   assert.doesNotMatch(html,/Choose paid evaluation — 0 USDC/);
-  const ids=['profile-run','profile-status','profile-result','profile-response','profile-summary','profile-request','profile-run-json','agenda-question'];
+  const ids=['profile-run','profile-status','profile-result','profile-response','profile-summary','profile-request','profile-run-json','agenda-question','review-directory','handoff-status','handoff-input','handoff-open','handoff-target'];
   const elements=Object.fromEntries(ids.map(id=>[id,{value:JSON.stringify({text:'What evidence is needed before an Aktau-Baku shipment?'}),innerHTML:'',textContent:'',hidden:true}]));
-  const calls=[],context={URL,crypto:globalThis.crypto,window:{location:{href:origin+'/?owner_test=1',origin},crypto:globalThis.crypto},
+  const calls=[],context={URL,crypto:globalThis.crypto,window:{location:{href:origin+'/?owner_test=1#review-directory',origin,hash:'#review-directory'},crypto:globalThis.crypto},
     document:{getElementById:id=>elements[id],createElement:()=>({set textContent(v){this.innerHTML=String(v);}})},
     fetch:async(url,init)=>{calls.push({url,body:JSON.parse(init.body)});return handleRequest(new Request(url,init),env);}};
   vm.runInNewContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1],context);
@@ -104,6 +131,15 @@ test('routing browser console uses the normal free tool without a wallet or camp
   await context.runProfileExample({preventDefault(){},submitter:elements['profile-run-json']});
   assert.equal(calls.length,2);
   assert.notEqual(calls[1].body.params.arguments.text,question.value);
+  assert.equal(elements['review-directory'].open,true);
+  context.prepareRecommendedHandoff();
+  assert.equal(elements['handoff-target'].value,'market_entry_readiness');
+  assert.equal(elements['handoff-open'].href,'https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/');
+  assert.match(elements['handoff-status'].textContent,/Prepared locally/);
+  assert.equal(calls.length,2);
+  question.value='New question not yet routed';
+  context.prepareRecommendedHandoff();
+  assert.match(elements['handoff-status'].textContent,/input changed/);
   assert.equal(calls[0].body.params.name,'strategic_risk_triage');
   assert.match(elements['profile-status'].textContent,/returned/);
   const previousResult=elements['profile-result'].textContent,previousSummary=elements['profile-summary'].innerHTML;

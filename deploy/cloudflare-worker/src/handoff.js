@@ -54,12 +54,29 @@ export function handoffHtml(targets, escape) {
 export const HANDOFF_CLIENT_SCRIPT = String.raw`
 function prepareRecommendedHandoff() {
   var status=document.getElementById('handoff-status');
-  try {if(!agendaLastRoutingInput || JSON.stringify(JSON.parse(document.getElementById('profile-request').value))!==agendaLastRoutingInput){status.textContent='The input changed since orientation; rerun it before preparing the recommended gate. Nothing was sent.';return;}}catch {status.textContent='Correct the input and rerun orientation first. Nothing was sent.';return;}
+  if (!agendaLastRoutingInput) {
+    status.textContent = 'Run the free orientation first.';
+    return;
+  }
+  try {
+    var question = document.getElementById('agenda-question');
+    if ((question && question.value.trim() !== agendaLastRoutingQuestion) ||
+        JSON.stringify(JSON.parse(document.getElementById('profile-request').value)) !== agendaLastRoutingInput) {
+      status.textContent = 'The input changed since orientation. Run it again before preparing a handoff.';
+      return;
+    }
+  } catch {
+    status.textContent = 'Correct the input and run the orientation again.';
+    return;
+  }
   var name=agendaLastRecommendedGate;
   if(name==='middle_corridor_deal_risk') name='kazakhstan';
   if(name==='kazakhstan_market_entry_readiness') name='market_entry_readiness';
   var target=agendaHandoffTargets.find(function(item){return item.profile===name;});
-  if(!target){status.textContent='Run the free orientation first and choose a recognized specialist; nothing was sent.';return;}
+  if (!target) {
+    status.textContent = 'Choose a specialist from the list for this question.';
+    return;
+  }
   document.getElementById('handoff-target').value=target.profile;
   prepareSpecialistHandoff();
 }

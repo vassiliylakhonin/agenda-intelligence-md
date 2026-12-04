@@ -6496,6 +6496,9 @@ function fleetDirectoryResponse() {
       }
     ].map(gate => {
       const tool = mcpToolsForProfile(gate.profile).find(item => item.name === gate.tool_name);
+      // Keep the fleet directory aligned with the canonical deployments in wrangler.toml.
+      const billingMode = gate.profile === 'agent_financial_guard' ? 'freemium' : 'pay_per_call';
+      const [offer] = machineOffers(gate.profile,gate.canonical_endpoint,{BILLING_MODE:billingMode},[{name:gate.tool_name}]);
       return { ...gate,
         when_to_call: PROFILE_TASKS[gate.profile],
         schema_url: toolSchemaUrl(gate.canonical_endpoint,gate.tool_name),
@@ -6504,8 +6507,8 @@ function fleetDirectoryResponse() {
         machine_contract_url: gate.canonical_endpoint+'/.well-known/agent-contract.json',
         example_url: gate.canonical_endpoint+'/.well-known/examples/tools/'+gate.tool_name+'.json',
         validation: {http_endpoint:gate.canonical_endpoint+INPUT_VALIDATION_PATH,mcp_tool:INPUT_VALIDATION_TOOL,payment_required:false,attempt_consumed:false},
-        pricing: {evaluation_price_usdc:evaluationAmount(gate.profile,gate.tool_name),currency:'USDC',network:'eip155:8453',
-          scope:'Configured paid evaluation price; actual mode, authentication, trial and availability must be confirmed at the serving host.',confirmation_url:gate.canonical_endpoint+'/.well-known/x402'},
+        pricing: {evaluation_price_usdc:offer.price_usdc,payment_required:offer.payment_required,currency:'USDC',network:'eip155:8453',
+          scope:'Published standard evaluation price on the canonical host. Confirm admission and trial terms at the serving host.',confirmation_url:gate.canonical_endpoint+'/.well-known/x402'},
         decision_contract: {field:'next_action',enum:['block','review','insufficient'],authorization_granted:false},
         description: mcpToolSpecForProfile(gate.profile, gate.tool_name)?.summary.trim() || gate.description,
         workflow: profileWorkflow(gate.profile),
@@ -6583,7 +6586,7 @@ async function a2aResultForCorridorBankability(params, request, env = {}) {
   if (errors.length) return invalidRequestResult("corridor_bankability", "/v1/corridor-bankability/screen", "schemas/v1/corridor-bankability-request.schema.json", errors);
   const isPaid = await isBankabilityDossierPaid(request, env);
   const bankabilityProfile = agentProfile(request, env);
-  const bankabilityTrial = outputTrialEnabled(bankabilityProfile, env) ? outputTrialTerms(bankabilityProfile) : null;
+  const bankabilityTrial = outputTrialEnabled(bankabilityProfile, env) ? outputTrialTerms(bankabilityProfile, env) : null;
   const data = generateBankabilityScreen(reqObj, isPaid, new URL(request.url).origin, bankabilityProfile === "agenda" ? new URL(request.url).origin : "https://agendamcp.dpdns.org", bankabilityTrial);
   return {
     id: crypto.randomUUID(),
@@ -13631,7 +13634,7 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
       }
       const adapter={module:ANSWER_REVIEW_TOOL,validate:value=>({value,errors:answerReviewErrors(value)}),evaluate:async value=>reviewAnswer(value)};
       return respond(id,await mcpTrialEvaluation(request,env,await executeWorkerTrial(request,env,ctx,profile,()=>args,adapter,
-        answerReviewTerms(outputTrialTerms(profile)),ANSWER_REVIEW_TOOL)));
+        answerReviewTerms(outputTrialTerms(profile, env)),ANSWER_REVIEW_TOOL)));
     }
     if (isOvFreeFirst(profile,env,request,payload)) {
       if (!['string','number'].includes(typeof payload.id) || (typeof payload.id === 'number' && !Number.isFinite(payload.id)))
@@ -13666,7 +13669,7 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
         try {
           const availability = await outputTrialAvailability(request, env, profile);
           const status = withOutputTrialLocalAlternative(
-            {terms:outputTrialTerms(profile), availability}, profile, availability.status,
+            {terms:outputTrialTerms(profile, env), availability}, profile, availability.status,
           );
           await logOutputMcpTrial(request, env, `status_${availability.status}`, Boolean(status.local_alternative));
           return respond(id, mcpToolResult(status));
@@ -13980,7 +13983,7 @@ function hostedMcpTools(profile, request, env) {
     tools.push(...answerTools);
   }
   return trialEnabled
-    ? [...tools,...mcpTrialTools(workerTrialAdapter(profile),outputTrialTerms(profile))] : tools;
+    ? [...tools,...mcpTrialTools(workerTrialAdapter(profile),outputTrialTerms(profile, env))] : tools;
 }
 
 function profileInstructions(profile, request, env, singleTool = false) {
@@ -14016,7 +14019,7 @@ function x402Document(request, env) {
     title: entry?.canonical_product_name || X402_JSON.title,
     description: entry?.wrapper_scope || X402_JSON.description,
     x_agenda_access: hostedAccess(profile, env, originFromRequest(request)),
-    pricing_scope: env.BILLING_MODE === "pay_per_call" ? `${outputTrialEnabled(profile, env) ? `${outputTrialTerms(profile).attempts_per_network} free trial attempts for this product at ${trialPath(profile)}, subject to network and fleet-wide daily limits. ` : ''}Signed payment per evaluation on paid endpoints; discovery and bankability preview are free.` : "Shared optional commercial offerings; availability varies by tool. Base evidence triage is free, subject to deployment access and quota settings."
+    pricing_scope: env.BILLING_MODE === "pay_per_call" ? `${outputTrialEnabled(profile, env) ? `${outputTrialTerms(profile, env).attempts_per_network} free trial attempts for this product at ${trialPath(profile)}, subject to network and fleet-wide daily limits. ` : ''}Signed payment per evaluation on paid endpoints; discovery and bankability preview are free.` : "Shared optional commercial offerings; availability varies by tool. Base evidence triage is free, subject to deployment access and quota settings."
   };
 }
 
@@ -14581,7 +14584,7 @@ async function handleA2ATrial(payload, request, env, ctx = {}) {
     try {
       const availability = await outputTrialAvailability(request, env, profile);
       trialStatus = withOutputTrialLocalAlternative(
-        { terms: outputTrialTerms(profile), availability }, profile, availability.status,
+        { terms: outputTrialTerms(profile, env), availability }, profile, availability.status,
       );
       trialObservation = {outcome:`status_${availability.status}`, localAlternative:Boolean(trialStatus.local_alternative)};
     } catch {
@@ -16081,7 +16084,7 @@ async function handleDirectV1(endpoint, route, request, env) {
       request,
       env,
       "quota_exceeded",
-      outputTrialEnabled(billingProfile, env) ? outputTrialTerms(billingProfile) : null
+      outputTrialEnabled(billingProfile, env) ? outputTrialTerms(billingProfile, env) : null
     );
   }
 
@@ -16443,7 +16446,7 @@ function workerTrialAdapter(profile) {
 // telemetryToolName is the server-resolved tool the caller addressed
 // (free_trial / review_answer), so trial usage rows carry the same event
 // version 11 tool attribution as paid tools/call rows, on every transport.
-async function executeWorkerTrial(request, env, ctx, profile, readInput, adapter = workerTrialAdapter(profile), terms = outputTrialTerms(profile), telemetryToolName = null) {
+async function executeWorkerTrial(request, env, ctx, profile, readInput, adapter = workerTrialAdapter(profile), terms = outputTrialTerms(profile, env), telemetryToolName = null) {
   if (!isProductionAuthorized(request, env, profile)) return jsonResponse({error:'Unauthorized'},401);
   const fingerprint = await callerHash(request, env).catch(() => null);
   return handleOutputTrial(request, env, {
@@ -16494,7 +16497,7 @@ function trialOpenApiPaths(request, env) {
   const profile = agentProfile(request, env);
   if (!outputTrialEnabled(profile, env)) return {};
   const adapter = workerTrialAdapter(profile);
-  const limit = outputTrialTerms(profile).attempts_per_network;
+  const limit = outputTrialTerms(profile, env).attempts_per_network;
   const contract = {
     get: { tags: ['gates'], summary: 'Free trial terms, matching input schema and illustrative request',
       parameters: [{ name: 'availability', in: 'query', required: false,
@@ -16576,7 +16579,7 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
         try { availability = await outputTrialAvailability(request, env, profile); }
         catch { return jsonResponse({ code: 'trial_unavailable', error: 'Free allowance could not be checked. No attempt was consumed.' }, 503, { 'cache-control': 'no-store' }); }
       }
-      return jsonResponse({ ...outputTrialTerms(profile),
+      return jsonResponse({ ...outputTrialTerms(profile, env),
         ...(adapter.schema ? { request_schema: '/' + adapter.schema } : {}),
         input_schema: adapter.inputSchema, example_request: adapter.example,
         a2a_example: agentCard(request, env).x_agenda_intelligence.a2a_send_message_example,
@@ -16791,7 +16794,7 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
   if (wantsPayment && bearerTokenFromRequest(request).startsWith('agy_pro_')) { emit('payment_rejected', 'choose_one_payment_method', 400); return reply(jsonResponse({ code: 'choose_one_payment_method' }, 400)); }
   if (wantsPayment) return reply(executePaidRequest(request, body, env, operation.minimum, execute, emit));
   if (env.BILLING_MODE === 'pay_per_call' && !bearerTokenFromRequest(request).startsWith('agy_pro_')) {
-    const trialTerms = outputTrialEnabled(operation.profile, env) ? outputTrialTerms(operation.profile) : null;
+    const trialTerms = outputTrialEnabled(operation.profile, env) ? outputTrialTerms(operation.profile, env) : null;
     if (operation.minimum === 25) {
       const response = await handleRequestInner(request, { ...env, BILLING_MODE: 'freemium' }, ctx);
       if (response.status === 402) emit('payment_required', 'payment_required', 402);
@@ -16805,7 +16808,7 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
   if (path.startsWith('/v1/evidence-packet/') && bearerTokenFromRequest(request).startsWith('agy_pro_')) {
     const rate = await checkRateLimit(request, env, profile);
     if (rate.limited) return reply(generateX402PaymentResponse(operation.profile, request, env, 'payment_required',
-      outputTrialEnabled(operation.profile, env) ? outputTrialTerms(operation.profile) : null));
+      outputTrialEnabled(operation.profile, env) ? outputTrialTerms(operation.profile, env) : null));
   }
   return reply(execute());
 }
@@ -17446,7 +17449,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       if (validationErrors.length) return jsonResponse({ error: "Validation failed", errors: validationErrors }, 400);
       const isPaid = await isBankabilityDossierPaid(request, env);
       const bankabilityProfile = agentProfile(request, env);
-      const bankabilityTrial = outputTrialEnabled(bankabilityProfile, env) ? outputTrialTerms(bankabilityProfile) : null;
+      const bankabilityTrial = outputTrialEnabled(bankabilityProfile, env) ? outputTrialTerms(bankabilityProfile, env) : null;
       const data = generateBankabilityScreen(structured, isPaid, url.origin, bankabilityProfile === "agenda" ? url.origin : "https://agendamcp.dpdns.org", bankabilityTrial);
       return jsonResponse(data, 200, {
         "x-payment-protocol": "x402",
