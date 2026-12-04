@@ -1,6 +1,122 @@
-import { hostedAccess, hostedAccessNote } from './hosted-access.js';
+import { hostedAccess } from './hosted-access.js';
 import { pricingHtml } from './commercial-catalog.js';
+import { SUPPORT_CONTACT_EMAIL, TIER_PRO_USDC_AMOUNT } from './profiles.js';
+
+const updated = '4 December 2026';
+const root = 'https://agendamcp.dpdns.org';
+const titles = {
+  '/trust': 'Trust and limitations',
+  '/privacy': 'Privacy and data handling',
+  '/terms': 'Evaluation and service terms'
+};
+
+function trustContent(profile, research) {
+  return `<section aria-labelledby="scope">
+    <h2 id="scope">What each service checks</h2>
+    ${['agenda', 'corridor_sanctions_assistant'].includes(profile)
+      ? '<p>Question routing suggests a specialist and the evidence to prepare. The recommendation is based on the question you supply. Use the specialist’s input guide to continue.</p>'
+      : '<p>This specialist reviews supplied evidence against its published checks. The response identifies what was checked, what is missing and where a person should review the result.</p>'}
+    <p>Agenda’s evidence reviews support a named person’s decision. Check the original sources, their dates and applicability before relying on the result. A format check or a matching quotation establishes only what the response says it checked.</p>
+    ${research ? `<p><a href="/research">Corridor Research</a> is an experimental mode that retrieves selected sources and uses a model to draft findings. Its reference checks help trace the draft. A person reviews semantic support, facts and current applicability.</p>` : ''}
+  </section>
+  <section aria-labelledby="integration">
+    <h2 id="integration">Integrating before production use</h2>
+    <p>Keep authorization on the execution path. Load policy from a trusted server-side source, bind decisions to the exact action, principal and expiry, and handle replay and concurrent requests. Stop when a review is required, evidence is missing or the service fails.</p>
+    <p>Review the <a href="/health/dependencies">dependency status</a> and the provenance in each result. A configured provider can be unavailable, and a reachable source can contain outdated evidence. Agree any data processing, support and availability commitments in writing. Independent security audits and institutional certification require separate evidence.</p>
+  </section>
+  <section aria-labelledby="access">
+    <h2 id="access">Access and limits</h2>
+    <p>See the <a href="/terms#access">current trial and evaluation terms</a>, the <a href="/privacy">data handling policy</a> and the <a href="/api/openapi.json">API contract</a> for this host.</p>
+    <p id="task-access">For an A2A integration, read <a href="/terms#task-access">task access and recovery</a> before storing or forwarding continuation tokens.</p>
+  </section>
+  <section aria-labelledby="security">
+    <h2 id="security">Security and source code</h2>
+    <p><a href="/.well-known/security.txt">Report a vulnerability</a> · <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Inspect the source code</a></p>
+  </section>`;
+}
+
+function privacyContent(research) {
+  return `<section aria-labelledby="evaluation-data">
+    <h2 id="evaluation-data">Standard evaluations and operational data</h2>
+    <p>Use synthetic or redacted evidence in public evaluations. Keep credentials, private keys, bank details and unredacted confidential files out of requests. Standard routing and specialist evaluations process input in memory. Selected profiles can send the information required for a check to configured providers, including Vizier. Check the profile documentation and response provenance for the checks that ran.</p>
+    <p>Cloudflare hosts the service. Operational logs can include the route and time, response status, user-agent, coarse origin or referrer, request identifiers and a network-derived hash. Referral labels such as Agenda or Agenstry are self-declared and describe the link used. Browser example telemetry records actions and trace identifiers; it omits submitted evidence and result text. These identifiers can link related activity. Some operational records are copied to a private archive, which has its own retention.</p>
+    <p>Trial reservations retain a hashed network key, a time and a product to enforce the shared allowance. The decision journal retains decision metadata and input hashes for 30 days in its operational store. Optional feedback sends fixed choices with ordinary request metadata. Trial feedback links to a completed check on the same network and product within seven days. Diagnostic events for malformed requests omit request bodies and raw parser messages.</p>
+  </section>
+  <section aria-labelledby="local-workspaces">
+    <h2 id="local-workspaces">Documents and quote drafts on your device</h2>
+    <p>The <a href="${root}/document-archive">document archive</a> and <a href="${root}/supplier-desk">supplier workspace</a> process documents on your device. Explicit saves can retain originals in this browser profile at this site address. Anyone with access to that profile may be able to open saved copies. Use the remove-saved-copy control and manage any files or backups you exported separately.</p>
+    <p>The <a href="${root}/supplier-review#supplier-quote">supplier quote form</a> builds the draft on your device. You decide whether to send it through your email provider. Agree a transfer channel before sharing documents. The separate archive feedback form sends fixed choices, without file names, excerpts or originals.</p>
+  </section>
+  ${research ? `<section aria-labelledby="research-data">
+    <h2 id="research-data">Corridor Research jobs</h2>
+    <p>The experimental Research workflow stores your question, decision context and any completed brief for up to 7 days. It temporarily stores fetched source text and raw model output with a 24-hour expiry for the working snapshot. Scheduled cleanup removes expired records. The final brief can contain source excerpts during its own retention period.</p>
+    <p>Cloudflare Workers AI receives the question, decision context and selected source passages to generate the draft. Keep the private token created by your client to retrieve the job. Use redacted context. <a href="/.well-known/corridor-research.json">Research data and access contract</a></p>
+  </section>` : ''}
+  <section aria-labelledby="intake-data">
+    <h2 id="intake-data">Intake, support and specialist requests</h2>
+    <p>The <a href="/v1/request-capability">capability request inbox</a> stores submitted text, optional contact or callback details and related metadata in its operational store for 90 days. Validated requests are copied to the private operator archive. Ask the operator about retention or deletion of those copies.</p>
+    <p>The CIS specialist intake has a separate 30-day operational storage period. It may send a notification with the request to the operator through the configured delivery service. Email and paid-service records are handled separately. Confirm the authorized transfer channel and retention for your assignment in writing.</p>
+  </section>
+  <section aria-labelledby="task-access">
+    <h2 id="task-access">Task, recovery and payment records</h2>
+    <p>A2A task records hold status and a hashed continuation token for 24 hours. Full inputs and artifacts are handled separately from those task records. Payment and entitlement records persist for replay protection and access. Public blockchain transfers cannot be erased by this service.</p>
+    <p>Paid responses are encrypted for recovery for 24 hours. Optional trial recovery uses a private caller-generated <code>Idempotency-Key</code> to bind the encrypted result to the same network, product, tool and input for 24 hours. Recovery records can keep hashes and replay markers after results expire. Scheduled cleanup clears expired ciphertext. The recovery cache stores results and digests rather than full request inputs.</p>
+  </section>
+  <section aria-labelledby="access">
+    <h2 id="access">Access and deletion requests</h2>
+    <p>Contact <a href="mailto:${SUPPORT_CONTACT_EMAIL}">the operator</a> about access, correction, deletion or retention. Include the profile, approximate date and a non-secret reference. Keep your credentials and continuation tokens private.</p>
+  </section>`;
+}
+
+function termsContent(profile, env, origin) {
+  const access = hostedAccess(profile, env, origin);
+  const trial = access.free_trial;
+  return `<section aria-labelledby="scope">
+    <h2 id="scope">Service scope</h2>
+    <p>Hosted routing and evidence reviews support human decisions. Authorization stays with your operator. Confirm what checks and sources the service actually used. Human-delivered work and any availability commitments require a separate written agreement.</p>
+  </section>
+  <section aria-labelledby="access">
+    <h2 id="access">Trial, access and prices</h2>
+    ${pricingHtml(profile, access)}
+    <p>Connecting, listing tools and opening saved examples are free. Check the <a href="/.well-known/x402">current operation prices</a> for the serving host before submitting an evaluation or signing a payment.</p>
+    ${trial ? `<p>This profile offers ${trial.attempts_per_network} live trial attempts per shared network for this campaign, plus a separate fleet-wide daily capacity limit. HTTP, MCP and A2A share the campaign allowance. Campaign allowances do not reset daily. Check <a href="${trial.availability_endpoint}">trial availability</a>; admission is decided when you submit.</p>
+    <p>Invalid input does not reserve an attempt. Technical evaluation or result-storage failures can return an attempt within the refund caps of 2 per network and product per campaign and 100 across the fleet per UTC day. Adverse findings and evidence gaps consume an admitted attempt.</p>`
+      : '<p>Specialists publish their own trial terms. Campaign allowances do not reset daily.</p>'}
+  </section>
+  <section aria-labelledby="payments">
+    <h2 id="payments">Payments and Pro access</h2>
+    <p>An HTTP 402 response provides the serving operation’s payment challenge. Payment requires explicit authorization. Malformed input can return HTTP 400. One per-call payment covers the exact admitted request. Payment purchases that evaluation; the outcome depends on the evidence.</p>
+    <dl>
+      <dt>Standard x402 v2</dt><dd>Where enabled, use the current Base USDC challenge and send the authorization within its validity window. Retry the exact request with the original <code>PAYMENT-SIGNATURE</code> if settlement is uncertain.</dd>
+      <dt>Legacy transaction claim</dt><dd>Submit the claim for a confirmed transfer within seven days, with the transaction reference and the funding wallet signature over the exact request. Keep the original <code>X-Payment-Signature</code> for retries.</dd>
+      <dt>Pro access</dt><dd>Where offered, ${TIER_PRO_USDC_AMOUNT} USDC buys 30 days and 10,000 evaluation attempts. Validation failures can count toward this limit. Activate explicitly with the paying wallet’s signature. Renewal requires a new purchase.</dd>
+    </dl>
+  </section>
+  <section aria-labelledby="task-access">
+    <h2 id="task-access">Result recovery and A2A task access</h2>
+    <p>Successful paid results can be recovered for 24 hours using the original request and signature. If payment was claimed and a result or key is missing, contact support with the transaction reference before making another payment.</p>
+    <p>When issued, an A2A status record is available for 24 hours. Keep the private continuation token and send it as <code>X-Task-Token</code> for GetTask or continuation. A client label grants no task access. See <a href="/privacy#task-access">what gets stored</a>.</p>
+  </section>
+  <section aria-labelledby="human-services">
+    <h2 id="human-services">Human-delivered services</h2>
+    <p>Confirm scope, deliverables, fee, due date and the permitted transfer channel in a written quote before paying. Contact the operator about invoicing or refunds. <a href="${root}/supplier-review">Supplier review sample and scope</a> · <a href="${root}/archive-review">Archive review sample and scope</a></p>
+  </section>`;
+}
+
 export function trustPage(path, profile = 'agenda', env = {}, origin = '') {
-  const title = path === "/privacy" ? "Privacy and data boundaries" : path === "/terms" ? "Evaluation and service terms" : "Trust and integration scope";
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;max-width:760px;margin:0 auto;padding:0 24px 72px;color:#172033;background:#f3f5f9;-webkit-font-smoothing:antialiased;overflow-x:hidden}a{color:#1e5b8c;text-decoration:none}a:hover{text-decoration:underline}h1{line-height:1.2;letter-spacing:-0.02em;margin:36px 0 12px}h2{margin:28px 0 10px}li{margin:12px 0}.site-header{background:#fff;border-bottom:1px solid #dfe6ee;margin:0 calc(50% - 50vw);padding:12px calc(50vw - 50%);display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.site-header a{color:#1e5b8c;font-weight:600}.site-header a:hover{text-decoration:underline}</style><div class="site-header"><a href="/">Product</a><a href="/trust">Trust</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div><h1>${title}</h1><p>Updated 11 November 2026. Operator: Vassiliy Lakhonin. Contact: <a href="mailto:vassiliy.lakhonin@gmail.com">vassiliy.lakhonin@gmail.com</a>.</p><h2>What the public service does</h2><p>Deterministic evaluation of supplied evidence. Public evaluation is not transaction authorization, legal advice, a factuality guarantee or institutional certification. Human review is required before commercial action. Results describe the checks actually performed.</p><h2>Data boundaries</h2><ul><li>Use synthetic or redacted examples in public demos. Do not submit private keys, credentials, bank details or unredacted confidential documents.</li><li>Evaluation runs in memory, but the service is not a blanket zero-retention system. Cloudflare request logs, usage/rate-limit counters, decision metadata and hashes may persist. Where a free trial is offered, hashed network-address keys and reservation timestamps persist to enforce its allowance; shared networks share that allowance. These hashes are linkable operational metadata, not anonymous user identities. Payment transaction references and entitlement records persist to prevent replay and provision access. Paid responses, including any returned A2A continuation capability, are encrypted in the payment ledger for recovery; recovery expires after 24 hours and hourly cleanup purges ciphertext within the following hour. Full request inputs are not stored by this payment cache. Trial result recovery is opt-in via a private, caller-generated high-entropy Idempotency-Key: a key hash and exact-input digest bind it to the same network/product/tool, while the result is encrypted with the key for up to 24 hours. Hourly cleanup clears expired ciphertext within the following hour; metadata tombstones prevent an expired key from executing again. Technical evaluation or completion-storage failures can return a reserved attempt only within an additional cap of 2 refunds per network/product campaign and 100 across the fleet per UTC day. Evidence gaps and adverse findings do not qualify.</li><li>JSON input failures record only finite failure/media-type labels and coarse origin/referrer relations, without retaining the request body, parser messages or raw headers in these diagnostics. These caller-controlled hints do not verify identity or establish a traffic source.</li><li>Selected profiles can call Vizier and configured screening providers. Check response provenance for availability and source dates. Cloudflare hosts the service; optional upstreams are described in the source and profile documentation. No claim is made that a hash proves a source is true.</li><li>Optional trial usefulness buttons send only a fixed choice linked to a completed trial on the same network and product within seven days. The feedback event contains operational request metadata and the completion identifier, but no trial input or result. Feedback is self-reported, not proof of customer success; repeated choices are collapsed in daily reporting. These events use the existing Cloudflare telemetry/archive handling; no additional feedback database or retention period is created. The separate email feedback link opens a draft that you review and send yourself.</li><li>Email/intake and paid-service correspondence have separate handling. Contact the operator about access, deletion and agreed retention; blockchain transfers are public and cannot be erased by this service.</li><li>The browser-local document archive workspace sends no source contents. Explicit device saves include originals in this browser profile for the current site address; browser storage may be cleared or evicted. Anyone with that profile may access saved copies. Keep a portable JSON backup and use the remove-saved-copy control when appropriate. Unsaved edits can be lost after closing.</li><li>The separate optional archive-feedback form sends only a fixed outcome, declared example/own-file context, blocker and consent, alongside ordinary request metadata. It sends no archive IDs, filenames, hashes, excerpts, documents or contact details. These events use existing Cloudflare telemetry/archive handling; there is no additional feedback database or retention period. Responses are self-reported and repeated submissions remain response counts, not verified exports, reviewer acceptance or customer identity.</li></ul><h2>Before production integration</h2><p>Agree data categories, retention, DPA and subprocessors, incident response, support and any availability commitments in writing. No SOC 2, ISO certification, bank acceptance or default 99.9% SLA is represented here.</p><p>Place authorization on the mandatory execution path. Load policy from a trusted server-side source; bind decisions to the exact action, principal and expiry; protect against replay and concurrent overspending; stop on BLOCK, REVIEW, missing evidence or service failure. The public evaluator alone does not establish these deployment properties.</p><h2 id="access">Trial, access and prices for this deployment</h2><p>${hostedAccessNote(hostedAccess(profile,env,origin))}</p>${pricingHtml(value => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),profile,env.BILLING_MODE,Boolean(hostedAccess(profile,env,origin).free_trial))}<p>Campaign allowances do not reset daily. Availability is advisory; submission checks current capacity again. Invalid trial input does not reserve an attempt. A valid unpaid paid-endpoint request returns HTTP 402; malformed input can return HTTP 400. Connecting, listing tools and saved worked examples consume no trial attempt. Do not pay automatically.</p><h2>Commercial terms</h2><p><a href="/.well-known/x402">The machine-readable catalog</a> lists evaluation/API prices. Confirm human-service scope, deliverables and delivery date before payment. No automatic bank clearance or guaranteed signature is included. Invoicing, refunds and any service agreement are handled with the operator. Payment purchases the described service, never a favourable verdict.</p><h2 id="task-access">Payments and task access</h2><p>Pro access lasts 30 days with 10,000 evaluation attempts; validation failures can consume an attempt. Activation requires a signature from the paying wallet. New payment claims must be submitted within seven days. One payment funds one exact signed request. Activation does not consume that execution. Identical retries with the original signature recover the saved result for 24 hours; changes to the request require a separate payment. If a claimed payment has no delivered key or response, contact support with the transaction hash before paying again. There is no automatic activation or renewal.</p><p>A2A task status is retained for 24 hours with a hashed private continuation token, without storing full task inputs or artifacts in that task record. Keep the issued token private and send it as X-Task-Token for continuation and GetTask. Client labels do not authorize access. These task-record boundaries do not remove the separate telemetry and payment records described above.</p><h2>Security and documentation</h2><p><a href="/.well-known/security.txt">Vulnerability reporting</a> · <a href="/api/openapi.json">OpenAPI</a> · <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Source code</a>. These disclosures describe the current evaluation service and are not an independent security audit.</p></html>`;
+  const research = profile === 'agenda' && env.RESEARCH_ENABLED === '1';
+  const content = path === '/privacy' ? privacyContent(research)
+    : path === '/terms' ? termsContent(profile, env, origin)
+    : trustContent(profile, research);
+  const title = titles[path] || titles['/trust'];
+  const nav = Object.entries(titles).map(([url, label]) =>
+    `<a href="${url}"${url === path ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Agenda Intelligence</title>
+    <style>
+      body{font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17202b;background:#f3f5f9;margin:0}main,nav{max-width:760px;margin:auto;padding:20px 22px}main{padding-bottom:64px}nav{display:flex;flex-wrap:wrap;gap:8px 16px;border-bottom:1px solid #dfe6ee}a{color:#1e5b8c}a[aria-current=page]{font-weight:700}a:focus-visible{outline:3px solid #1e5b8c;outline-offset:3px}h1{line-height:1.2}h2{margin:28px 0 8px;font-size:1.2em}p,dl{margin:0 0 14px}dt{font-weight:700}dd{margin:0 0 14px}code{overflow-wrap:anywhere}.updated{font-size:15px;color:#536173}
+    </style></head><body>
+    <nav aria-label="Site"><a href="/">Agenda Intelligence</a>${nav}</nav>
+    <main><h1>${title}</h1><p class="updated">Updated ${updated}. Operator: Vassiliy Lakhonin. <a href="mailto:${SUPPORT_CONTACT_EMAIL}">Contact</a>.</p>${content}</main>
+    </body></html>`;
 }
