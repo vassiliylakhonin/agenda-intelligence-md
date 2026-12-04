@@ -137,7 +137,8 @@ function landingHtml(request, env, externalClient = false) {
   const firstResult = firstResultHtml(profile, previewFixture.request, previewFixture.response, escapeHtml);
   const memoReview = profile === 'agenda' || isKazakhstan;
   const citationFirst = freeTrial && profile === 'agent_output_verification';
-  const mineralsWire = card.x_agenda_intelligence.a2a_free_trial?.evaluation_wire_request;
+  const a2aWire = card.x_agenda_intelligence.a2a_free_trial?.evaluation_wire_request;
+  const a2aExampleName = a2aWire ? new URL(a2aWire.body_url).pathname.split('/').at(-1) : '';
   const openSavedExample = new URL(request.url).searchParams.get('source') === 'agenstry' && Boolean(workedExample);
   const savedCorridorGate = profile === 'corridor_sanctions_assistant'
     ? reviewSummary(workedExample.response)?.selectedGate : null;
@@ -366,11 +367,11 @@ button:hover { border-color:var(--accent); }
   ${profile === 'corridor_sanctions_assistant' ? corridorAssistantTopHtml() : ''}
   ${profile === 'agentic_interaction_trust' ? interactionTrustTopHtml() : ''}
   ${firstResult ? `<section class="card" aria-label="Example result"><h2>First result · fictional example</h2>${firstResult}</section>` : ''}
-  ${mineralsWire ? `<details class="card" id="minerals-a2a-example">
-    <summary>Try Critical Minerals through A2A</summary>
-    <p><a href="${escapeHtml(mineralsWire.body_url)}" download="critical-minerals-a2a.json">Download the complete JSON-RPC request</a>.
+  ${a2aWire ? `<details class="card" id="a2a-trial-example">
+    <summary>Try the A2A JSON request</summary>
+    <p><a href="${escapeHtml(a2aWire.body_url)}" download="${escapeHtml(a2aExampleName)}">Download the complete JSON-RPC request</a>.
       The fictional evaluation uses one shared trial attempt if admitted. Check allowance first using <code>status_wire_request</code> in the <a href="/.well-known/agent-card.json">agent card</a>.</p>
-    <pre>${escapeHtml(`curl '${mineralsWire.url}' -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' --data-binary @critical-minerals-a2a.json`)}</pre>
+    <pre>${escapeHtml(`curl '${a2aWire.url}' -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' --data-binary @${a2aExampleName}`)}</pre>
     <p>Replace both request IDs for a new call. Use your own authorized evidence for a real review.</p>
   </details>` : ''}
   ${memoReview ? memoExampleHtml(isKazakhstan, escapeHtml) : ''}
@@ -383,7 +384,7 @@ button:hover { border-color:var(--accent); }
   </section>` : ''}
   <section id="worked-example" class="card"${openSavedExample ? '' : ' hidden'}>
     <h2>Free worked example</h2><p><strong>Precomputed synthetic fixture.</strong> No wallet, payment or trial attempt required. You can reopen it after your live allowance is exhausted. This saved example is not a live evaluation of your edited input or current sources.</p>
-    ${mineralsWire ? `<p><a href="${escapeHtml(mineralsWire.body_url)}" download="critical-minerals-a2a.json">Download the live A2A trial request</a>. Running it uses one shared trial attempt if admitted.</p>` : ''}
+    ${a2aWire ? `<p><a href="${escapeHtml(a2aWire.body_url)}" download="${escapeHtml(a2aExampleName)}">Download the live A2A trial request</a>. Running it uses one shared trial attempt if admitted.</p>` : ''}
     ${featuredFixture ? `<h3>${escapeHtml(featuredCase[0])}</h3>
       ${reviewSummaryHtml(featuredFixture.response, escapeHtml)}
       <details><summary>Focused synthetic request and result</summary>${savedJson(featuredFixture, 'focused case')}</details>

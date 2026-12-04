@@ -107,28 +107,47 @@ test("A2A form errors offer the same executable free status request as discovery
   assert.equal(task.metadata.trial_status.availability.remaining_attempts, 2);
 });
 
-test("Critical Minerals publishes a complete raw JSON A2A trial request", async () => {
-  const env = envFor("critical_minerals_due_diligence");
-  const card = await (await handleRequest(new Request(origin + "/.well-known/agent-card.json"), env)).json();
-  const trial = card.capabilities.extensions.find((item) => item.uri === A2A_TRIAL_URI).params;
-  const wire = trial.evaluation_wire_request;
-  const response = await handleRequest(new Request(wire.body_url),env);
-  assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),JSON.parse(wire.body));
-  const page = await handleRequest(new Request(origin,{headers:{Accept:"text/html"}}),env);
-  const html = await page.text();
-  assert.ok(html.includes(wire.body_url));
-  assert.ok(html.includes("--data-binary @critical-minerals-a2a.json"));
-  const status = await call(env, JSON.parse(trial.status_wire_request.body));
-  assert.equal(status.body.result.task.metadata.trial_status.availability.attempt_consumed,false);
-  const run = await handleRequest(new Request(wire.url,{method:wire.method,
-    headers:{...wire.headers,"cf-connecting-ip":headers["cf-connecting-ip"],"x-client-id":headers["x-client-id"]},
-    body:wire.body}),env);
-  assert.equal(run.status,200);
-  const task = (await run.json()).result.task;
-  assert.equal(task.metadata.trial.completion_recorded,true);
-  assert.equal(task.artifacts[0].parts[0].data.authorization_granted,false);
-});
+for (const [profile, filename] of [
+  ["critical_minerals_due_diligence", "critical-minerals-a2a.json"],
+  ["agent_output_verification", "a2a-trial.json"],
+  ["agentic_interaction_trust", "a2a-trial.json"],
+  ["gulf_maritime_exposure", "a2a-trial.json"],
+  ["dual_use_technology_export", "a2a-trial.json"],
+]) {
+  test(profile + " publishes and accepts its raw JSON A2A trial example", async () => {
+    const env = envFor(profile);
+    const card = await (await handleRequest(new Request(origin + "/.well-known/agent-card.json"), env)).json();
+    const trial = card.capabilities.extensions.find((item) => item.uri === A2A_TRIAL_URI).params;
+    const wire = trial.evaluation_wire_request;
+    const response = await handleRequest(new Request(wire.body_url),env);
+    assert.equal(response.status,200);
+    assert.deepEqual(await response.json(),JSON.parse(wire.body));
+    const page = await handleRequest(new Request(origin,{headers:{Accept:"text/html"}}),env);
+    const html = await page.text();
+    assert.ok(html.includes(wire.body_url));
+    assert.ok(html.includes("--data-binary @" + filename));
+    assert.ok(wire.body_url.endsWith("/" + filename));
+    const malformed = await handleRequest(new Request(wire.url, {
+      method: "POST", headers: { ...headers, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({message: "caller data must stay private"}),
+    }), env);
+    assert.equal(malformed.status, 400);
+    const guidance = (await malformed.json()).error.data;
+    assert.equal(guidance.free_trial_example_url, wire.body_url);
+    assert.equal(JSON.stringify(guidance).includes("caller data must stay private"), false);
+    const disabled = await handleRequest(new Request(wire.body_url), {...env, WORKER_FREE_TRIAL:"0"});
+    assert.equal(disabled.status, 404);
+    const status = await call(env, JSON.parse(trial.status_wire_request.body));
+    assert.equal(status.body.result.task.metadata.trial_status.availability.attempt_consumed,false);
+    const run = await handleRequest(new Request(wire.url,{method:wire.method,
+      headers:{...wire.headers,"cf-connecting-ip":headers["cf-connecting-ip"],"x-client-id":headers["x-client-id"]},
+      body:wire.body}),env);
+    assert.equal(run.status,200);
+    const task = (await run.json()).result.task;
+    assert.equal(task.metadata.trial.completion_recorded,true);
+    assert.equal(task.artifacts[0].parts[0].data.authorization_granted,false);
+  });
+}
 
 test("A2A status and evaluation share the existing allowance for every fleet profile", async () => {
   for (const profile of Object.keys(TRIAL_PROFILES)) {
