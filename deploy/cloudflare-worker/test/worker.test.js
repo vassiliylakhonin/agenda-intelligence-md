@@ -1182,7 +1182,7 @@ test("landing HTML advertises AI catalog endpoint and Link header", async () => 
   assert.match(body, /<link rel="ai-catalog" href="https:\/\/agenda-intelligence-a2a\.example\.workers\.dev\/\.well-known\/ai-catalog\.json">/);
   assert.ok(body.includes("/.well-known/ai-catalog.json"));
   assert.ok(body.includes("/profiles/confidential-project-room"));
-  assert.match(body, /See a question routing example/);
+  assert.match(body, /See a saved routing example/);
   assert.match(body, /Discuss enterprise integration/);
 });
 

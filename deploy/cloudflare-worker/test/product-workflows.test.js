@@ -52,8 +52,13 @@ test('all twelve product pages publish task intake, a valid console and inspecta
   assert.equal(Object.keys(PRODUCT_WORKFLOWS).length, 12);
   for (const [profile, work] of Object.entries(PRODUCT_WORKFLOWS)) {
     const html = await (await handleRequest(new Request(origin, {headers:{accept:'text/html'}}), configured(profile))).text();
-    assert.ok(html.includes('Your review workflow'), profile);
-    assert.ok(html.includes(work.get.replaceAll('&', '&amp;')), profile);
+    if (profile === 'agenda') {
+      assert.ok(html.includes('Choose a review example'));
+      assert.ok(html.includes('What decision are you preparing?'));
+    } else {
+      assert.ok(html.includes('Your review workflow'), profile);
+      assert.ok(html.includes(work.get.replaceAll('&', '&amp;')), profile);
+    }
     assert.ok(html.includes('Review summary'), profile);
     for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(match[1]);
     if (profile === 'agenda') {

@@ -582,6 +582,13 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     request.headers.get('x-agenda-example') === 'numeric-context-v1';
   const exampleStep = numericExample ? request.headers.get('x-agenda-example-step') : null;
   if (exampleStep === 'load') step = 'numeric_example_loaded';
+  const exampleSource = step === 'worked_example' && exampleTrace && url.pathname === '/telemetry/worked-example'
+    ? request.headers.get('x-agenda-example-source') : null;
+  const profile = exampleSource ? agentProfile(request, env) : null;
+  const sourceLabel = exampleSource === 'agenda-home' && (numericExample || profile === 'kazakhstan')
+    ? 'agenda_home_link'
+    : exampleSource === 'agenstry' && (numericExample || ['kazakhstan', 'm2m_escrow_arbiter'].includes(profile))
+      ? 'agenstry_link' : null;
   const event = {
     event: "agenda_intelligence_a2a_funnel",
     // 4: adds trace_id and caller_hash, aligning funnel rows with usage rows
@@ -593,9 +600,7 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     demo_trace_id: exampleTrace,
     ...(numericExample ? {example_variant:'numeric_context_v1'} : {}),
     ...(['open','load'].includes(exampleStep) ? {example_journey_version:2} : {}),
-    ...(step === 'worked_example' && exampleTrace && url.pathname === '/telemetry/worked-example' &&
-      (numericExample || ['kazakhstan', 'm2m_escrow_arbiter'].includes(agentProfile(request, env))) &&
-      request.headers.get('x-agenda-example-source') === 'agenstry' ? {example_source: 'agenstry_link'} : {}),
+    ...(sourceLabel ? {example_source: sourceLabel} : {}),
     request_kind: funnelRequestKind(step),
     method: request.method,
     path: url.pathname,

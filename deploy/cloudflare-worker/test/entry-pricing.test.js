@@ -79,18 +79,31 @@ test('free routing never consumes trial or Pro allowance and retains its hourly 
 test('routing browser console uses the normal free tool without a wallet or campaign reservation',()=>quiet(async()=>{
   const env=environment('agenda');
   const html=await(await handleRequest(new Request(origin+'/?owner_test=1',{headers:{accept:'text/html'}}),env)).text();
-  assert.match(html,/Route question free/);
+  assert.match(html,/Find a review free/);
   assert.doesNotMatch(html,/Choose paid evaluation — 0 USDC/);
-  const ids=['profile-run','profile-status','profile-result','profile-response','profile-summary','profile-request'];
+  const ids=['profile-run','profile-status','profile-result','profile-response','profile-summary','profile-request','profile-run-json','agenda-question'];
   const elements=Object.fromEntries(ids.map(id=>[id,{value:JSON.stringify({text:'What evidence is needed before an Aktau-Baku shipment?'}),innerHTML:'',textContent:'',hidden:true}]));
   const calls=[],context={URL,crypto:globalThis.crypto,window:{location:{href:origin+'/?owner_test=1',origin},crypto:globalThis.crypto},
     document:{getElementById:id=>elements[id],createElement:()=>({set textContent(v){this.innerHTML=String(v);}})},
     fetch:async(url,init)=>{calls.push({url,body:JSON.parse(init.body)});return handleRequest(new Request(url,init),env);}};
   vm.runInNewContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1],context);
   context.agendaPaidFetch=()=>{throw Error('Routing must not enter checkout');};
-  await context.runProfileExample({preventDefault(){}});
+  const question=elements['agenda-question'];
+  question.value='';
+  question.focus=()=>{};
+  const submit=()=>context.runProfileExample({preventDefault(){},submitter:elements['profile-run']});
+  await submit();
+  assert.equal(calls.length,0);
+  assert.match(elements['profile-status'].textContent,/Describe your decision/);
+  question.value='What evidence should I request for a shipment from Aktau to Baku?';
+  await submit();
   assert.equal(calls.length,1);
   assert.equal(new URL(calls[0].url).pathname,'/mcp/agent');
+  assert.deepEqual(calls[0].body.params.arguments,{text:question.value});
+  elements['profile-request'].value=JSON.stringify({text:'What evidence is needed for entering Kazakhstan?'});
+  await context.runProfileExample({preventDefault(){},submitter:elements['profile-run-json']});
+  assert.equal(calls.length,2);
+  assert.notEqual(calls[1].body.params.arguments.text,question.value);
   assert.equal(calls[0].body.params.name,'strategic_risk_triage');
   assert.match(elements['profile-status'].textContent,/returned/);
   const previousResult=elements['profile-result'].textContent,previousSummary=elements['profile-summary'].innerHTML;

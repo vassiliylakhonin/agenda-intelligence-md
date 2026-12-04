@@ -36,6 +36,8 @@ function landingHtml(request, env, externalClient = false) {
   const origin = originFromRequest(request);
   const canonicalOrigin = publicSiteOrigin(request, env);
   const profile = agentProfile(request, env);
+  const agendaHome = profile === 'agenda';
+  const pageParams = new URL(request.url).searchParams;
   const publicGate = fleetDirectoryResponse().gates.find(gate => gate.profile === profile);
   const mcpUrl = escapeHtml(`${canonicalOrigin}/mcp/agent`);
   const handoffTargets = ['agenda','corridor_sanctions_assistant'].includes(profile)
@@ -82,7 +84,7 @@ function landingHtml(request, env, externalClient = false) {
     : `<pre>${escapeHtml(JSON.stringify(value, null, 2))}</pre>`;
 
   const presentation = {
-    agenda: ["AI and Trade Evidence Review Tools | Agenda Intelligence", "Check a strategic-risk memo or find the specialist review for a pending trade or agent decision.", null],
+    agenda: ["Supplier, AI Citation & Shipment Evidence Review | Agenda Intelligence", "See what evidence is missing from a supplier file, an AI report or a Middle Corridor shipment, and what to ask for next.", null],
     kazakhstan: ["Aktau–Baku and Middle Corridor Shipment Document Review", "Check an Aktau–Baku or other Middle Corridor shipment file before signature, dispatch or bank review.", "kazakhstan"],
     agentic_interaction_trust: ["AI Agent Identity and Delegation Evidence Review", "Give the tool owner a list of missing identity, delegation and action-scope evidence before an external agent request reaches execution.", "agentic_interaction_trust"],
     agent_output_verification: ["AI Citation Checker | Output Verification", "Check AI-generated citations against the source excerpts you supply. Find missing references and mismatched quotes before sharing an answer or report.", "agent_output_verification"],
@@ -139,14 +141,15 @@ function landingHtml(request, env, externalClient = false) {
   const citationFirst = freeTrial && profile === 'agent_output_verification';
   const a2aWire = card.x_agenda_intelligence.a2a_free_trial?.evaluation_wire_request;
   const a2aExampleName = a2aWire ? new URL(a2aWire.body_url).pathname.split('/').at(-1) : '';
-  const fromAgenstry = new URL(request.url).searchParams.get('source') === 'agenstry';
-  const openSavedExample = fromAgenstry && Boolean(workedExample) && !citationFirst;
+  const fromAgenstry = pageParams.get('source') === 'agenstry';
+  const showExampleOnArrival = fromAgenstry || pageParams.get('example') === '1';
+  const showCitationOnArrival = fromAgenstry || pageParams.get('source') === 'agenda-home';
+  const openSavedExample = showExampleOnArrival && Boolean(workedExample) && !citationFirst;
   const savedCorridorGate = profile === 'corridor_sanctions_assistant'
     ? reviewSummary(workedExample.response)?.selectedGate : null;
   const primaryOffer = card.x_agenda_intelligence.onboarding?.primary_evaluation;
   const workflow = PRODUCT_WORKFLOWS[profile];
   const ownInputLabel = {
-    agenda: 'I have a question',
     kazakhstan: 'Prepare a shipment dossier',
     cis_secondary_sanctions: 'Prepare a counterparty file',
     gulf_maritime_exposure: 'Prepare a voyage file',
@@ -157,7 +160,7 @@ function landingHtml(request, env, externalClient = false) {
     dual_use_technology_export: 'Prepare a full export file'
   }[profile] || (freeTrial ? 'Check my evidence free' : 'Open evidence review');
   const savedLabel = isKazakhstan ? 'See a shipment dossier example' :
-    profile === 'agenda' ? 'See a question routing example' : featuredCase?.[0] || 'See a saved example';
+    featuredCase?.[0] || 'See a saved example';
   const hsReference = 'https://corridor-sanctions-assistant.agendamcp.dpdns.org';
   const relatedReview = {
     agentic_interaction_trust: '<a href="https://vizier.agendamcp.dpdns.org/playground#guard-one-release">Set up execution-time checks with a signed grant in Vizier</a>',
@@ -254,6 +257,15 @@ function landingHtml(request, env, externalClient = false) {
   .task-chooser li { margin: 0; }
   .task-chooser li a { display: block; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); color: var(--fg); }
   .task-chooser li a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+  .home-tasks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:24px 0 16px; }
+  .home-tasks .card { margin:0; padding:18px; }
+  .home-tasks .home-supplier { grid-column:1/-1; border-color:var(--accent); }
+  .home-tasks h2 { color:var(--fg); font-size:19px; letter-spacing:normal; text-transform:none; margin:0 0 8px; }
+  .home-tasks p:last-child { margin-bottom:0; }
+  .home-task-price,.home-help { color:var(--muted); font-size:14px; }
+  .home-question { width:100%; display:block; margin-top:4px; padding:10px; font:inherit; border:1px solid var(--line); border-radius:6px; }
+  #review-directory { margin:22px 0; }
+  @media (max-width:550px) { .home-tasks { grid-template-columns:1fr; } }
   .task-chooser h3 { margin: 20px 0 8px; font-size: 14px; color: var(--muted); }
   .endpoints { font-family: var(--mono); font-size: 13px; }
   .endpoints li { margin: 6px 0; }
@@ -277,10 +289,12 @@ button:hover { border-color:var(--accent); }
 </style>
 </head>
 <body>
-<header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site"><a href="https://agendamcp.dpdns.org/">All profiles</a><a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>
+<header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${agendaHome ? 'Agenda Intelligence' : escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site">${agendaHome
+    ? `<a href="#start-here">Review examples</a><a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a>`
+    : '<a href="https://agendamcp.dpdns.org/">All profiles</a>'}<a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>
 <main>
-  ${new URL(request.url).searchParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
-  <h1>${escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
+  ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
+  <h1>${agendaHome ? 'Find missing evidence before you sign, ship, or publish' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
 
   ${isKazakhstan ? `<section id="shipment-evidence-review" aria-label="One shipment file, not a corridor forecast">
@@ -349,21 +363,35 @@ button:hover { border-color:var(--accent); }
     <p>2 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily. Free checks need no wallet or HTTP adapter: agents call <code>free_trial_status</code>, then <code>free_trial</code>. After the allowance, 0.01 USDC per paid check on Base.</p>
   </section>` : ''}
 
+  ${agendaHome ? `<section class="home-tasks" id="start-here" aria-label="Choose a review example">
+    <article class="card home-supplier">
+      <h2>Check a supplier’s documents</h2>
+      <p>Get a source register, missing or conflicting evidence, and a list of documents to request. In the example, the questionnaire declares $2 million of cover and the certificate shows $1 million.</p>
+      <p class="home-task-price">Supplier Evidence Desk · $99 indicative price for one supplier, up to five files and 20 pages. Fee and delivery date agreed in writing.</p>
+      <p><a class="primary-action primary-action-main" href="/supplier-review?source=agenda-home#supplier-sample">See the supplier review sample</a> <a class="primary-action" href="/supplier-review?source=agenda-home#supplier-quote">Request a written quote</a></p>
+    </article>
+    <article class="card">
+      <h2>Check citations in an AI report</h2>
+      <p>See where a quote or number differs from the source excerpt.</p>
+      <p><a href="https://output-verification.agendamcp.dpdns.org/?source=agenda-home#one-claim-review">See the citation example</a></p>
+    </article>
+    <article class="card">
+      <h2>Check an Aktau–Baku shipment dossier</h2>
+      <p>See which documents are missing and what to request before review.</p>
+      <p><a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/?source=agenda-home&amp;example=1#worked-example">See the shipment example</a></p>
+    </article>
+  </section>
+  <p class="home-help" id="access-summary">Saved examples use no trial attempts. Question routing is free. Human review required.</p>
+  <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a></p>` : `
   <div class="primary-actions">
     ${citationFirst
       ? '<a class="primary-action primary-action-main" href="#one-claim-review">Try one claim free</a>'
       : `<a class="primary-action primary-action-main" href="#${consoleId}">${escapeHtml(ownInputLabel)}</a>
-         ${memoReview ? `<a class="primary-action" href="#memo-example">${isKazakhstan ? 'Check a drafted shipment memo' : 'I have a drafted memo'}</a>` : ''}
-         <a class="primary-action" href="/?source=agenstry#worked-example" onclick="showWorkedExample(); return false;">${escapeHtml(savedLabel)}</a>`}
+         ${memoReview ? '<a class="primary-action" href="#memo-example">Check a drafted shipment memo</a>' : ''}
+         <a class="primary-action" href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">${escapeHtml(savedLabel)}</a>`}
   </div>
-  <p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>
+  <p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>`}
   ${profile === 'cis_secondary_sanctions' ? cisTopHtml(env) : ''}
-  ${profile === 'agenda' ? `<section id="start-here" class="card" aria-label="Where to start">
-    <h2>Where to start</h2>
-    <p><strong>In a browser, no code:</strong> <a href="https://output-verification.agendamcp.dpdns.org/#one-claim-review">check one claim against its source excerpt</a> or <a href="https://vizier.agendamcp.dpdns.org/#action-example">inspect one proposed agent action in Vizier</a>. Both are evaluation examples; they grant no permission to act.</p>
-    <p><strong>From an agent:</strong> read the <a href="/.well-known/fleet.json">fleet directory</a> (12 profiles). Each profile has its own MCP address at <code>/mcp/agent</code> on its own host; this host's tool is <code>strategic_risk_triage</code>. Vizier is a separate service. Discover tools from the endpoint you connect to.</p>
-  </section>
-` : ''}
   ${relatedReview ? `<p>${relatedReview}</p>` : ''}
   ${profile === 'corridor_sanctions_assistant' ? corridorAssistantTopHtml() : ''}
   ${profile === 'agentic_interaction_trust' ? interactionTrustTopHtml() : ''}
@@ -376,8 +404,8 @@ button:hover { border-color:var(--accent); }
     <p>Replace both request IDs for a new call. Use your own authorized evidence for a real review.</p>
   </details>` : ''}
   ${memoReview ? memoExampleHtml(isKazakhstan, escapeHtml) : ''}
-  ${citationFirst ? citationReviewHtml(trialTerms.attempts_per_network, allowancePanel, escapeHtml, fromAgenstry) : ''}
-  ${!citationFirst ? `<section aria-label="Your review workflow">
+  ${citationFirst ? citationReviewHtml(trialTerms.attempts_per_network, allowancePanel, escapeHtml, showCitationOnArrival) : ''}
+  ${!citationFirst && !agendaHome ? `<section aria-label="Your review workflow">
     <h2>${escapeHtml(workflow.task)}</h2>
     <p><strong>Bring.</strong> ${escapeHtml(workflow.bring)}</p>
     <p><strong>You receive.</strong> ${escapeHtml(workflow.get)}</p>
@@ -407,15 +435,19 @@ button:hover { border-color:var(--accent); }
       <a class="primary-action primary-action-main" href="#${consoleId}">Check my delivery evidence</a>` : routingTool
         ? `<p><a class="primary-action primary-action-main" href="#${consoleId}">Route my question free</a></p>` : ''}
   </section>
-  ${profile === 'agenda' ? `${taskChooserHtml(fleetDirectoryResponse(), escapeHtml)}
-    <p>Writing the deliverable itself? <a href="https://corridor.agendamcp.dpdns.org/start">See a corridor investment bankability note with a sample claim ledger</a>.</p>` : ''}
+  ${agendaHome ? `<details id="review-directory"><summary>Browse all review tools</summary>
+    ${taskChooserHtml(fleetDirectoryResponse(), escapeHtml)}
+    <p><a href="https://vizier.agendamcp.dpdns.org/#action-example">Inspect one proposed agent action in Vizier</a></p>
+    <p>Writing the deliverable itself? <a href="https://corridor.agendamcp.dpdns.org/start">See a corridor investment bankability note with a sample claim ledger</a>.</p>
+  </details>` : ''}
   ${reviewerHandoff ? `<p><a href="${REPOSITORY_URL}/blob/main/docs/deployment/reviewer-handoffs.md#${reviewerHandoff[0]}">${escapeHtml(reviewerHandoff[1])}</a>.</p>` : ''}
   ${profile === 'agent_output_verification' ? `<p>Review citations in your own CI. <a href="${REPOSITORY_URL}/blob/main/docs/integrations/rag-output.md#add-a-local-ci-check">Run the local check and generate a report without source or answer text</a>.</p>` : ''}
   ${isKazakhstan || profile === 'gulf_maritime_exposure' ? `<p><a href="${REPOSITORY_URL}/blob/main/examples/kazakhstan-middle-corridor/reviewer-handoff.md">Open a sample shipment dossier and five-file pilot</a>.</p>` : ''}
   <nav><a href="https://agendamcp.dpdns.org/">All profiles</a> · <a href="#connect-mcp" onclick="document.getElementById('agent-integration').open = true">Connect MCP</a> · <a href="https://vizier.agendamcp.dpdns.org/">Vizier authorization</a> · <a href="${origin}/trust">Trust &amp; limitations</a> · <a href="${origin}/privacy">Privacy</a></nav>
-  <details id="agent-integration"><summary>Agent integration and connection details</summary>
+  <details id="agent-integration"><summary>${agendaHome ? 'For developers · MCP, A2A and API' : 'Agent integration and connection details'}</summary>
   <section id="connect-mcp" class="card" aria-labelledby="connect-mcp-title">
     <h2 id="connect-mcp-title">Connect your agent</h2>
+    ${agendaHome ? '<p><a href="/.well-known/fleet.json">View the fleet directory</a> for the MCP endpoint of each profile.</p>' : ''}
     <p>Add this HTTPS address as a remote MCP server using Streamable HTTP.</p>
     <label for="mcp-url">MCP server URL</label>
     <input id="mcp-url" value="${mcpUrl}" readonly style="display:block;width:100%;max-width:100%;box-sizing:border-box" onclick="this.select()">
@@ -607,6 +639,12 @@ button:hover { border-color:var(--accent); }
     <p>${escapeHtml(workflow.bring)} Human review required. Use redacted inputs only. <a href="/terms#access">Trial and payment limits</a>.</p>
     ${profile === 'agent_output_verification' ? '' : allowancePanel}
     <form id="profile-console" onsubmit="runProfileExample(event)">
+      ${agendaHome ? `<label for="agenda-question">What decision are you preparing?</label>
+      <textarea id="agenda-question" class="home-question" rows="3" aria-describedby="agenda-question-hint"></textarea>
+      <p id="agenda-question-hint" class="home-help">Describe the task and the country or route involved. Use redacted details.</p>
+      <button id="profile-run" type="submit">Find a review free</button>
+      <a href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">See a saved routing example</a>
+      <details><summary>Structured request JSON</summary>` : ''}
       ${freeTrial ? `<h3>Prepare your request</h3><p>The fields start with a synthetic example. Replace it with your redacted file, or start blank. Adding a document record does not verify its content.</p>
       <button type="button" onclick="document.getElementById('profile-intake').startBlank()">Start a blank request</button>
       <div id="profile-intake"></div>
@@ -614,7 +652,8 @@ button:hover { border-color:var(--accent); }
       <label for="profile-request">Structured request</label>
       <textarea id="profile-request" rows="15" style="width:100%;font:13px/1.5 var(--mono);padding:12px;box-sizing:border-box">${escapeHtml(JSON.stringify(consoleExample, null, 2))}</textarea>
       ${freeTrial ? '<button type="button" onclick="document.getElementById(\'profile-intake\').updateFromJson()">Update fields from JSON</button></details><p>Shared networks share the allowance; it does not reset daily. A check of availability is advisory; submission checks the current limits again. An invalid request does not reserve an attempt.</p>' : ''}
-      <button id="profile-run" type="submit">${routingTool ? 'Route question free' : freeTrial ? 'Run free evidence check' : 'Evaluate evidence'}</button>
+      ${agendaHome ? '<button id="profile-run-json" type="submit">Route this JSON free</button></details>' :
+        `<button id="profile-run" type="submit">${routingTool ? 'Route question free' : freeTrial ? 'Run free evidence check' : 'Evaluate evidence'}</button>`}
       ${freeTrial ? `<button id="profile-paid" type="button" hidden onclick="runProfileExample(event, true)">Choose paid evaluation — ${trialTerms.paid_price_usdc} USDC</button>` : ''}
       <p id="profile-status" role="status"></p>
       ${freeTrial ? `<div id="profile-recovery" hidden><h3>Continue without losing your work</h3><p id="profile-recovery-message">Your edited input stays here. You can inspect the saved synthetic example without another trial attempt.</p><button id="profile-validate-input" type="button" onclick="${profile === 'agent_output_verification' ? 'validateOutputRecoveryInput()' : 'agendaNextSteps.validateInput()'}">Validate this input free — no trial attempt</button> · <button type="button" onclick="showWorkedExample()">View saved example — no trial attempt</button><p id="profile-input-status" role="status"></p>${profile === 'agent_output_verification' ? `<p>Need to check your own answer offline? <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Use the local Python answer review</a>. It has a different input and result contract and does not reset this hosted allowance.</p>` : ''}<p><a href="#scoped-services">Need a finished review? Describe one assignment</a></p></div>` : ''}
@@ -857,6 +896,19 @@ async function runProfileExample(event, paid, reviewFlow) {
   var button = document.getElementById('profile-run');
   var status = document.getElementById('profile-status');
   var result = document.getElementById('profile-result');
+  ${agendaHome ? `var jsonButton = document.getElementById('profile-run-json');
+  if (button.disabled) return;
+  if (event.submitter === button) {
+    var question = document.getElementById('agenda-question');
+    var questionText = question.value.trim();
+    if (!questionText) {
+      status.textContent = 'Describe your decision or open the saved routing example.';
+      question.focus();
+      return;
+    }
+    document.getElementById('profile-request').value = JSON.stringify({text:questionText}, null, 2);
+  }
+  if (jsonButton) jsonButton.disabled = true;` : ''}
   ${freeTrial && profile === 'agent_output_verification' ? "outputRecoveryKind='structured_claims';" : ''}
   ${freeTrial ? `if (!paid && agendaTrialBlocked) {
     status.textContent = 'Free allowance is exhausted. Check availability again, view the saved example, or explicitly choose a paid evaluation. Your input is preserved.';
@@ -956,7 +1008,7 @@ async function runProfileExample(event, paid, reviewFlow) {
     status.textContent = (completed ? 'Evaluation returned. Inspect evidence gaps and limitations before acting.' : (body.error || body.result?.isError ? 'Tool refused the request. See the response below.' : 'Request failed (HTTP ' + response.status + '). See the response below.')) + ' Trace: ' + traceId;
   } catch (error) {
     status.textContent = 'Evaluation failed: ' + error.message;
-  } finally { button.disabled = ${freeTrial ? 'agendaTrialBlocked' : 'false'}; ${freeTrial ? "document.getElementById('profile-paid').disabled = false;" : ''} ${profile === 'agent_output_verification' ? 'agendaOutputReviewPending = false;' : ''} }
+  } finally { button.disabled = ${freeTrial ? 'agendaTrialBlocked' : 'false'}; ${agendaHome ? 'if (jsonButton) jsonButton.disabled = false;' : ''} ${freeTrial ? "document.getElementById('profile-paid').disabled = false;" : ''} ${profile === 'agent_output_verification' ? 'agendaOutputReviewPending = false;' : ''} }
 }
 if (typeof window !== 'undefined' && window.location?.href && new URL(window.location.href).searchParams.get('example') === '1') showWorkedExample();
 var FIN_SCENARIOS = {
