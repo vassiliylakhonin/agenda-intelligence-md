@@ -27,7 +27,7 @@ import {DOCUMENT_ARCHIVE_CLIENT} from './document-archive-bundle.js';
 import {handleArchiveFeedback} from './archive-feedback.js';
 import {ARCHIVE_REVIEW_OFFER_HTML,ARCHIVE_REVIEW_SAMPLE} from './archive-review-offer.js';
 import {taskStage,executionTaskStage,documentArchiveIntent,documentArchiveRoute} from './a2a-task-stage.js';
-import {supplierReviewOfferHtml, SUPPLIER_REVIEW_SAMPLE} from './supplier-review-offer.js';
+import {supplierReviewOfferHtml, SUPPLIER_REVIEW_CLIENT, SUPPLIER_REVIEW_SAMPLE} from './supplier-review-offer.js';
 import {SUPPLIER_DESK_CLIENT} from './supplier-desk-bundle.js';
 import {SUPPLIER_DOCUMENT_WORKER} from './supplier-document-worker-bundle.js';
 import { handleTrialFeedback, recordTrialFeedback } from './trial-feedback.js';
@@ -16897,14 +16897,22 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     if(!['GET','HEAD'].includes(request.method))return textResponse('Method not allowed',405,{...headers,allow:'GET, HEAD'});
     return new Response(request.method==='HEAD'?null:url.pathname.endsWith('.js')?DOCUMENT_ARCHIVE_CLIENT:DOCUMENT_ARCHIVE_HTML,{status:200,headers:{...headers,'content-type':url.pathname.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8'}});
   }
-  if (['/supplier-review','/supplier-review/sample.md'].includes(url.pathname)) {
+  if (['/supplier-review','/supplier-review/sample.md','/supplier-review.js'].includes(url.pathname)) {
     const headers = {
       'cache-control':'public, max-age=300','x-content-type-options':'nosniff','referrer-policy':'no-referrer',
-      'content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       'permissions-policy':'camera=(), microphone=(), geolocation=()'
     };
     if (!['GET','HEAD'].includes(request.method)) return textResponse('Method not allowed',405,{...headers,allow:'GET, HEAD'});
+    if (url.pathname === '/supplier-review.js') {
+      return new Response(request.method === 'HEAD' ? null : SUPPLIER_REVIEW_CLIENT, {
+        status:200, headers:{...headers, 'content-type':'text/javascript; charset=utf-8'}
+      });
+    }
     const markdown = url.pathname.endsWith('.md');
+    if (!markdown && request.method === 'GET' && url.searchParams.get('source') === 'agenda-home') {
+      await logFunnelEvent(request, 'homepage_supplier_review', env);
+    }
     return new Response(request.method==='HEAD'?null:markdown?SUPPLIER_REVIEW_SAMPLE:supplierReviewOfferHtml(),{
       status:200,headers:{...headers,'content-type':markdown?'text/markdown; charset=utf-8':'text/html; charset=utf-8'}
     });

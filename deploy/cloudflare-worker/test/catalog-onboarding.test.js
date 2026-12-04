@@ -108,6 +108,19 @@ test('profile cards link to visible browser examples without submitting input', 
   }
 });
 
+test('homepage links reveal their saved examples before JavaScript', async () => {
+  for (const [profile, url, visible] of [
+    ['agent_output_verification', '/?source=agenda-home#one-claim-review', /<details id="citation-numeric-example"[^>]+ open>/],
+    ['kazakhstan', '/?source=agenda-home&example=1#worked-example', /<section id="worked-example" class="card">/]
+  ]) {
+    const response = await handleRequest(new Request(origin+url,{headers:{accept:'text/html'}}), {
+      AGENT_PROFILE:profile, BILLING_MODE:'pay_per_call', WORKER_FREE_TRIAL:'1',
+    });
+    assert.equal(response.status,200);
+    assert.match(await response.text(),visible);
+  }
+});
+
 test('new catalogue commands preserve authorization, protocol and payment-material refusals', async () => {
   const log=console.log;console.log=()=>{};
   try {

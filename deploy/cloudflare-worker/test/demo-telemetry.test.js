@@ -45,3 +45,20 @@ test('Escrow links a tagged demo to a recorded trial without reusing its attempt
  assert.notEqual(payment.attempt_id,trace);
  assert.equal((await response.json()).trial.completion_recorded,true);
 });
+
+test('homepage demo ends up on a separate telemetry source only for its linked examples', async () => {
+ for (const [profile,variant,expected] of [
+   ['kazakhstan',null,'agenda_home_link'],
+   ['agent_output_verification','numeric-context-v1','agenda_home_link'],
+   ['agent_output_verification',null,undefined],
+   ['m2m_escrow_arbiter',null,undefined],
+ ]) {
+   const headers = {origin,'x-example-trace-id':trace,'x-agenda-example-source':'agenda-home'};
+   if (variant) headers['x-agenda-example'] = variant;
+   const {response,events} = await capture(()=>handleRequest(new Request(origin+'/telemetry/worked-example',{
+     method:'POST', headers
+   }),{...env,AGENT_PROFILE:profile}));
+   assert.equal(response.status,204);
+   assert.equal(events[0].example_source,expected,profile);
+ }
+});

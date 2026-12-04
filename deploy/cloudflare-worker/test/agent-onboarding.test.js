@@ -101,7 +101,7 @@ test('production HTTP upgrades before routing or evidence review and retains pat
 
 test('site offers the correct input and example before the integration details', async () => {
   const cases = [
-    ['agenda', 'I have a question', 'I have a drafted memo', 'Route a strategic question for free'],
+    ['agenda', 'See the supplier review sample', 'Check a drafted risk memo', 'Route a strategic question for free'],
     ['kazakhstan', 'Prepare a shipment dossier', 'Check a drafted shipment memo', 'Aktau–Baku shipment document checklist'],
     ['corridor_sanctions_assistant', 'Route my trade question free', 'Handoff for the Aktau–Baku question', 'Route a trade question for free'],
     ['agent_output_verification', 'Try one claim free', 'See why “2 meters” was flagged', 'A2A example · mismatched launch date quote'],
@@ -114,6 +114,14 @@ test('site offers the correct input and example before the integration details',
     assert.ok(page.includes(example), profile);
     assert.ok(page.includes(result), profile);
     assert.ok(page.indexOf(action) < page.indexOf('id="agent-integration"'), profile);
+    if (profile === 'agenda') {
+      assert.match(page,/href="\/supplier-review\?source=agenda-home#supplier-sample"/);
+      assert.match(page,/href="\/supplier-review\?source=agenda-home#supplier-quote"/);
+      assert.match(page,/source=agenda-home#one-claim-review/);
+      assert.match(page,/source=agenda-home&amp;example=1#worked-example/);
+      assert.match(page,/<details id="review-directory">/);
+      assert.doesNotMatch(page.split('id="start-here"')[1].split('</section>')[0], /<code>/);
+    }
   }
 });
 

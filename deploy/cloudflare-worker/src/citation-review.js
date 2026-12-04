@@ -34,7 +34,8 @@ function recordNumericExample(open) {
 }
 if (window.location?.href) {
   var citationLandingUrl = new URL(window.location.href);
-  if (citationLandingUrl.searchParams.get('source') === 'agenstry' && citationLandingUrl.hash === '#one-claim-review') {
+  if (['agenstry', 'agenda-home'].includes(citationLandingUrl.searchParams.get('source')) &&
+      citationLandingUrl.hash === '#one-claim-review') {
     recordNumericExample(true);
     window.agendaExampleTraceId = agendaNumericExampleTraceId;
   }
