@@ -6,10 +6,9 @@ import { firstResultHtml, memoExampleHtml } from './landing-first-result.js';
 import { MEMO_QUALITY_TOOL } from "./memo-quality-gate.js";
 import { PAYMENT_CLIENT_SCRIPT } from "./payment-client.js";
 import { hostedAccess, rateLimitPerHour } from "./hosted-access.js";
-import { evaluationAmount } from "./pricing-policy.js";
+import { evaluationAmount, financialGuardFreePilot, routingToolForProfile } from "./pricing-policy.js";
 import { OUTPUT_LOCAL_REVIEW_DOCS, outputTrialEnabled, outputTrialTerms } from './output-trial.js';
 import { trialFeedbackMailto } from './trial-feedback.js';
-import {routingToolForProfile} from './pricing-policy.js';
 import { PRODUCT_WORKFLOWS, reviewSummary, reviewSummaryHtml, reviewDeltaHtml, taskChooserHtml } from "./product-workflows.js";
 import { INTAKE_CLIENT_SCRIPT } from './intake-editor.js';
 import { CITATION_REVIEW_SCRIPT, citationReviewHtml } from './citation-review.js';
@@ -60,7 +59,8 @@ function landingHtml(request, env, externalClient = false) {
   }[profile];
   const routingTool = routingToolForProfile(profile);
   const freeTrial = !routingTool && outputTrialEnabled(profile, env);
-  const trialTerms = freeTrial ? outputTrialTerms(profile) : null;
+  const trialTerms = freeTrial ? outputTrialTerms(profile, env) : null;
+  const freeFinancialEvaluation = financialGuardFreePilot(profile, env);
 
   const access = hostedAccess(profile, env, canonicalOrigin);
   const amount = evaluationAmount(profile, workedTool(profile));
@@ -291,7 +291,7 @@ button:hover { border-color:var(--accent); }
 <body>
 <header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${agendaHome ? 'Agenda Intelligence' : escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site">${agendaHome
     ? `<a href="#start-here">Review examples</a><a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a>`
-    : '<a href="https://agendamcp.dpdns.org/">All profiles</a>'}<a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>
+    : '<a href="https://agendamcp.dpdns.org/#review-directory">All profiles</a>'}<a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>
 <main>
   ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
   <h1>${agendaHome ? 'Find missing evidence before you sign, ship, or publish' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
@@ -360,7 +360,9 @@ button:hover { border-color:var(--accent); }
       <p>Required: a <code>run_id</code>, one <code>transaction</code> (network, token, <code>amount_usd</code> and recipient; method from <code>transfer</code>, <code>approve</code>, <code>swap</code>, <code>contract_call</code>, <code>disbursement</code> or <code>unknown</code>) and <code>intent.prompt</code>, the reasoning the agent gives for the payment. Optional: your policy limits (single-action cap, daily velocity cap, reported 24-hour spending) and the agent's id, model and operator. Local checks flag a static-denylist recipient, an unlimited or malformed token approval, velocity above your declared caps and adversarial patterns in the stated intent.</p>
       <p>The result separates <code>pre_sign_verdict</code> (<code>REJECT</code> or <code>HUMAN_REVIEW</code>), <code>blocking_reasons</code> (codes such as <code>LOCAL_DENYLIST_MATCH</code>, <code>CONTRACT_SECURITY_FLAG</code> and <code>REPORTED_VELOCITY_LIMIT_EXCEEDED</code>), violations, evidence gaps and one next step. There is no "allow": even a clean request routes to a human, because current sanctions screening, verified spending history and authorized policy are never established here.</p>
     </details>
-    <p>2 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily. Free checks need no wallet or HTTP adapter: agents call <code>free_trial_status</code>, then <code>free_trial</code>. After the allowance, 0.01 USDC per paid check on Base.</p>
+    ${freeFinancialEvaluation
+      ? '<p>Standard checks are free during the pilot, subject to the hosted hourly quota. Agents can call <code>agent_financial_pre_sign_check</code> directly.</p>'
+      : '<p>2 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily. Agents call <code>free_trial_status</code>, then <code>free_trial</code>. After the allowance, 0.01 USDC per paid check on Base.</p>'}
   </section>` : ''}
 
   ${agendaHome ? `<section class="home-tasks" id="start-here" aria-label="Choose a review example">
@@ -443,7 +445,9 @@ button:hover { border-color:var(--accent); }
   ${reviewerHandoff ? `<p><a href="${REPOSITORY_URL}/blob/main/docs/deployment/reviewer-handoffs.md#${reviewerHandoff[0]}">${escapeHtml(reviewerHandoff[1])}</a>.</p>` : ''}
   ${profile === 'agent_output_verification' ? `<p>Review citations in your own CI. <a href="${REPOSITORY_URL}/blob/main/docs/integrations/rag-output.md#add-a-local-ci-check">Run the local check and generate a report without source or answer text</a>.</p>` : ''}
   ${isKazakhstan || profile === 'gulf_maritime_exposure' ? `<p><a href="${REPOSITORY_URL}/blob/main/examples/kazakhstan-middle-corridor/reviewer-handoff.md">Open a sample shipment dossier and five-file pilot</a>.</p>` : ''}
-  <nav><a href="https://agendamcp.dpdns.org/">All profiles</a> · <a href="#connect-mcp" onclick="document.getElementById('agent-integration').open = true">Connect MCP</a> · <a href="https://vizier.agendamcp.dpdns.org/">Vizier authorization</a> · <a href="${origin}/trust">Trust &amp; limitations</a> · <a href="${origin}/privacy">Privacy</a></nav>
+  <nav>${agendaHome
+    ? '<a href="#review-directory" onclick="document.getElementById(\'review-directory\').open = true">All profiles</a>'
+    : '<a href="https://agendamcp.dpdns.org/#review-directory">All profiles</a>'} · <a href="#connect-mcp" onclick="document.getElementById('agent-integration').open = true">Connect MCP</a> · <a href="https://vizier.agendamcp.dpdns.org/">Vizier authorization</a> · <a href="${origin}/trust">Trust &amp; limitations</a> · <a href="${origin}/privacy">Privacy</a></nav>
   <details id="agent-integration"><summary>${agendaHome ? 'For developers · MCP, A2A and API' : 'Agent integration and connection details'}</summary>
   <section id="connect-mcp" class="card" aria-labelledby="connect-mcp-title">
     <h2 id="connect-mcp-title">Connect your agent</h2>
@@ -461,9 +465,9 @@ button:hover { border-color:var(--accent); }
     <small>Connecting and listing tools are free. Check the tool’s trial or payment terms before requesting an evaluation.</small>
   </section>
   </details>
-  <p><a href="#scoped-services">Scope an assignment with a person</a> · <a href="mailto:${SUPPORT_CONTACT_EMAIL}?subject=${encodeURIComponent(`Enterprise integration — ${card.name}`)}">Discuss enterprise integration</a> · <a href="${origin}/profiles/confidential-project-room">Open confidential project room</a></p>
+  <p><a href="#scoped-services">Scope an assignment with a person</a> · <a href="mailto:${SUPPORT_CONTACT_EMAIL}?subject=${encodeURIComponent(`Enterprise integration — ${card.name}`)}">Discuss enterprise integration</a> · <a href="${origin}/profiles/confidential-project-room">Confidential review workflow</a></p>
   ${profile === 'agentic_interaction_trust' ? `<p>Integrating an A2A or MCP action? <a href="${REPOSITORY_URL}/blob/main/examples/agentic-interaction-trust/README.md">Use the minimal-input and three-stage review guide</a>. This is a hold for review, not action authorization.</p>` : ''}
-  ${profile === "agenda" ? `<div class="card"><h2>Agent security and trade evidence</h2><p><a href="https://vizier.agendamcp.dpdns.org/">Vizier</a> checks proposed agent actions. Financial Guard, Interaction Trust and Output Verification review the evidence around those actions.</p><p><a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">Middle Corridor</a> and the regional and supply-chain profiles structure evidence for human trade-risk review.</p><a href="${origin}/.well-known/agents.json">Browse the complete profile registry</a></div>` : ""}
+  ${profile === "agenda" ? `<div class="card"><h2>Agent security and trade evidence</h2><p><a href="https://vizier.agendamcp.dpdns.org/">Vizier</a> checks proposed agent actions. Financial Guard, Interaction Trust and Output Verification review the evidence around those actions.</p><p><a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">Middle Corridor</a> and the regional and supply-chain profiles structure evidence for human trade-risk review.</p><a href="/.well-known/fleet.json">Browse the complete profile registry</a></div>` : ""}
   <details><summary>Scope and review boundaries</summary>
   <h2>What this is</h2>
   <p>The review service sits outside the calling model, but the caller must invoke it and enforce the returned route. This is an application-level policy boundary, not a sandbox, independent monitor, or hardware control. Supplied evidence remains unverified; configured upstream checks are identified in the response when available.</p>
@@ -654,7 +658,7 @@ button:hover { border-color:var(--accent); }
       ${freeTrial ? '<button type="button" onclick="document.getElementById(\'profile-intake\').updateFromJson()">Update fields from JSON</button></details><p>Shared networks share the allowance; it does not reset daily. A check of availability is advisory; submission checks the current limits again. An invalid request does not reserve an attempt.</p>' : ''}
       ${agendaHome ? '<button id="profile-run-json" type="submit">Route this JSON free</button></details>' :
         `<button id="profile-run" type="submit">${routingTool ? 'Route question free' : freeTrial ? 'Run free evidence check' : 'Evaluate evidence'}</button>`}
-      ${freeTrial ? `<button id="profile-paid" type="button" hidden onclick="runProfileExample(event, true)">Choose paid evaluation — ${trialTerms.paid_price_usdc} USDC</button>` : ''}
+      ${freeTrial ? `<button id="profile-paid" type="button" hidden onclick="runProfileExample(event, true)">${freeFinancialEvaluation ? 'Run standard free evaluation' : `Choose paid evaluation — ${trialTerms.paid_price_usdc} USDC`}</button>` : ''}
       <p id="profile-status" role="status"></p>
       ${freeTrial ? `<div id="profile-recovery" hidden><h3>Continue without losing your work</h3><p id="profile-recovery-message">Your edited input stays here. You can inspect the saved synthetic example without another trial attempt.</p><button id="profile-validate-input" type="button" onclick="${profile === 'agent_output_verification' ? 'validateOutputRecoveryInput()' : 'agendaNextSteps.validateInput()'}">Validate this input free — no trial attempt</button> · <button type="button" onclick="showWorkedExample()">View saved example — no trial attempt</button><p id="profile-input-status" role="status"></p>${profile === 'agent_output_verification' ? `<p>Need to check your own answer offline? <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Use the local Python answer review</a>. It has a different input and result contract and does not reset this hosted allowance.</p>` : ''}<p><a href="#scoped-services">Need a finished review? Describe one assignment</a></p></div>` : ''}
     </form>
@@ -673,11 +677,11 @@ button:hover { border-color:var(--accent); }
       <p>Free connectivity check — lists tools without evaluating evidence or requesting payment:</p>
       <pre>${escapeHtml(`curl -sS '${origin}/mcp' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' --data-binary '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`)}</pre>
       <p>Read <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/deployment/hosted-quickstart.md">the hosted MCP / A2A quickstart</a> for initialization, heartbeat and paid-call handling.</p>
-      <p>Paid A2A request. <a href="/terms#access">Admission, HTTP 402 and recovery terms</a>. Saved examples do not submit an evaluation.</p>
+      <p>${freeFinancialEvaluation ? 'Standard free A2A request, subject to the hosted quota.' : 'Paid A2A request. <a href="/terms#access">Admission, HTTP 402 and recovery terms</a>.'} Saved examples do not submit an evaluation.</p>
       <p><a href="${origin}/.well-known/agent-card.json">Get the structured A2A request and headers from the agent card</a>${freeTrial ? ` or <a href="${trialTerms.endpoint}">get the matching free-trial input and A2A example</a>` : ''}. Use the JSON data part as shown; ordinary prose does not supply a gate’s required evidence.</p>
       <pre style="margin: 0; overflow-x: auto;">${escapeHtml(tryItCurl)}</pre>
       <p>Keep continuation tokens private. <a href="/terms#task-access">Task access and recovery</a>.</p>
-      <p>Illustrative successful A2A 1.0 envelope after paid admission. Domain outcome and source dates vary; the unpaid response is a JSON-RPC error, not a completed task:</p>
+      <p>Illustrative successful A2A 1.0 envelope. ${freeFinancialEvaluation ? 'The service admits standard evaluations within the hosted quota.' : 'Paid admission is required. An unpaid request receives a JSON-RPC error.'} Domain outcome and source dates vary.</p>
       <pre>${escapeHtml(JSON.stringify({jsonrpc: "2.0", id: sampleRequest?.id ?? "example", result: {task: {id: "example-task", contextId: "example-context", ...sampleOutput.result}}}, null, 2))}</pre>
     </div>
   </details>
@@ -810,6 +814,8 @@ var agendaTrialTraceId = null;
 var agendaLastReview = null;
 var agendaLastRecommendedGate = null;
 var agendaLastRoutingInput = null;
+var agendaLastRoutingQuestion = null;
+${agendaHome ? "if (window.location?.hash === '#review-directory') { var directory = document.getElementById('review-directory'); if (directory) directory.open = true; }" : ''}
 var agendaLastMarketInput = null;
 var agendaHasCompletedResult = false;
 var agendaTrialBlocked = false;
@@ -823,7 +829,7 @@ var agendaNextSteps = createTrialNextSteps({document:document,
   headers:function() { return agendaTelemetryHeaders('/v1/validate-input',{'content-type':'application/json'}); },
   readInput:function() { return document.getElementById('profile-request').value; },
   tool:${JSON.stringify(trialTerms.mcp_tool)}, validationUrl:${JSON.stringify(origin+'/v1/validate-input')},
-  paidPrice:${JSON.stringify(trialTerms.paid_price_usdc)}});` : ''}
+  paidPrice:${JSON.stringify(trialTerms.paid_price_usdc)}, standardEvaluationFree:${freeFinancialEvaluation}});` : ''}
 ${freeTrial ? `function setTrialRecovery(visible) {
   var element = document.getElementById('profile-recovery');
   if (element) element.hidden = !visible;
@@ -911,7 +917,9 @@ async function runProfileExample(event, paid, reviewFlow) {
   if (jsonButton) jsonButton.disabled = true;` : ''}
   ${freeTrial && profile === 'agent_output_verification' ? "outputRecoveryKind='structured_claims';" : ''}
   ${freeTrial ? `if (!paid && agendaTrialBlocked) {
-    status.textContent = 'Free allowance is exhausted. Check availability again, view the saved example, or explicitly choose a paid evaluation. Your input is preserved.';
+    status.textContent = ${JSON.stringify(freeFinancialEvaluation
+      ? 'Trial allowance is exhausted. You can run the standard free evaluation within the hosted quota. Your input is preserved.'
+      : 'Free allowance is exhausted. Check availability again, view the saved example, or explicitly choose a paid evaluation. Your input is preserved.')};
     setTrialRecovery(true);
     return;
   }` : ''}
@@ -926,7 +934,8 @@ async function runProfileExample(event, paid, reviewFlow) {
       return;
     }` : ''}
     var traceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'trace-' + Date.now();
-    ${routingTool ? `var response = await fetch('${origin}/mcp/agent', {
+    ${routingTool ? `var questionAtSubmission = document.getElementById('agenda-question')?.value.trim();
+    var response = await fetch('${origin}/mcp/agent', {
       method:'POST',headers:agendaTelemetryHeaders('${origin}/mcp/agent',{'content-type':'application/json','MCP-Protocol-Version':'2025-11-25','x-trace-id':traceId}),
       body:JSON.stringify({jsonrpc:'2.0',id:traceId,method:'tools/call',params:{name:'${routingTool}',arguments:payload}})
     });` : freeTrial ? `if (!agendaTrialTraceId && window.crypto && crypto.randomUUID) agendaTrialTraceId = crypto.randomUUID();
@@ -936,9 +945,9 @@ async function runProfileExample(event, paid, reviewFlow) {
       if (agendaNumericExampleTraceId) trialHeaders['x-example-trace-id'] = agendaNumericExampleTraceId;
     }
     if (agendaTrialTraceId) trialHeaders['x-payment-trace-id'] = agendaTrialTraceId;
-    var response = paid ? await agendaPaidFetch('${origin}${consoleEndpoint}', {
+    var response = paid ? await ${freeFinancialEvaluation ? 'fetch' : 'agendaPaidFetch'}('${origin}${consoleEndpoint}', {
       method:'POST', headers:trialHeaders, body:JSON.stringify(${useMcp ? `{jsonrpc:'2.0', id:traceId, method:'tools/call', params:{name:'${workedExample.tool}', arguments:payload}}` : 'payload'})
-    }, ${trialTerms?.paid_price_usdc}) : await fetch('${origin}${trialTerms?.endpoint}', {
+    }${freeFinancialEvaluation ? '' : ', ' + trialTerms.paid_price_usdc}) : await fetch('${origin}${trialTerms?.endpoint}', {
       method:'POST', headers:trialHeaders, body:JSON.stringify(payload)
     });` : `var response = await agendaPaidFetch('${origin}${consoleEndpoint}', {
       method: 'POST', headers: {'content-type':'application/json', 'MCP-Protocol-Version':'2025-11-25', 'x-trace-id': traceId}, body: JSON.stringify(payload)
@@ -974,7 +983,11 @@ async function runProfileExample(event, paid, reviewFlow) {
       agendaHasCompletedResult = true;
       var review = body.result?.structuredContent || body;
       ${freeTrial && profile === 'agent_output_verification' ? "rememberOutputReview('structured_claims',payload,review);" : ''}
-      ${profile === 'corridor_sanctions_assistant' ? "agendaLastRecommendedGate = review.handoff_draft ? (review.selected_route?.profile || null) : null; agendaLastRoutingInput = review.handoff_draft ? JSON.stringify(payload) : null;" : ''}
+      ${routingTool ? `agendaLastRecommendedGate = ${agendaHome
+        ? 'review.orientation?.selected_gate?.profile || null'
+        : '(review.handoff_draft ? review.selected_route?.profile : null) || null'};
+      agendaLastRoutingInput = JSON.stringify(payload);
+      agendaLastRoutingQuestion = questionAtSubmission;` : ''}
       ${profile === 'critical_minerals_due_diligence' ? 'renderMineralWorkflow(review, payload);' : ''}
       document.getElementById('profile-summary').innerHTML = reviewSummaryHtml(review, safeHtml, ${JSON.stringify(workflow)});
       ${freeTrial && isKazakhstan ? "var corridorActions=document.getElementById('corridor-owner-actions'); if(corridorActions) corridorActions.innerHTML = corridorOwnerActionsHtml(payload.request || payload, review, safeHtml);" : ''}
