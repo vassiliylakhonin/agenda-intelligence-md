@@ -38,7 +38,7 @@ for(const profile of Object.keys(WORKED_EXAMPLES)) {
     assert.equal(example.attempt_consumed,false);assert.equal(example.evaluation_performed,false);
     assert.deepEqual(example.example,JSON.parse(JSON.stringify(WORKED_EXAMPLES[profile])));
     const terms=await(await handleRequest(req('/terms'),env)).text();
-    for(const phrase of ['id="access"','HTTP 402','24 hours','not transaction authorization','Campaign allowances do not reset daily'])assert.ok(terms.includes(phrase),phrase);
+    for(const phrase of ['id="access"','HTTP 402','24 hours','Authorization stays with your operator','Campaign allowances do not reset daily'])assert.ok(terms.includes(phrase),phrase);
     assert.equal(stableCard(),before,'machine card unchanged by page reads');
   });
 }

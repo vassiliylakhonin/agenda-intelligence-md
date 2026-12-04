@@ -26,9 +26,48 @@ test('dossier escapes untrusted markup and ignores forged verdicts',async()=>{
  assert.ok(!html.includes('CLEARED'));assert.match(html,/Synthetic demonstration/);assert.match(html,/jws_signature: null/);assert.equal(res.headers.get('cache-control'),'no-store');
 });
 test('public schemas and trust documents are accessible',async()=>{
- for(const path of ['/trust','/privacy','/terms']){const res=await handleRequest(new Request('https://example.test'+path));assert.equal(res.status,200);assert.match(await res.text(),/Operator: Vassiliy Lakhonin/);}
+ const environment={AGENT_PROFILE:'agenda', RESEARCH_ENABLED:'1', BILLING_MODE:'pay_per_call'};
+ const pages={};
+ for(const path of ['/trust','/privacy','/terms']){
+  const res=await handleRequest(new Request('https://example.test'+path),environment);
+  assert.equal(res.status,200);
+  const html=await res.text();
+  assert.match(html,/Operator: Vassiliy Lakhonin/);
+  assert.ok(html.includes('href="'+path+'" aria-current="page"'));
+  assert.match(html,/id="access"/);
+  assert.match(html,/id="task-access"/);
+  pages[path]=html;
+ }
+ assert.match(pages['/trust'],/Corridor Research<\/a> is an experimental mode/);
+ assert.match(pages['/trust'],/\/\.well-known\/security\.txt/);
+ assert.doesNotMatch(pages['/trust'],/stores your question|confirmed transfer within seven days/);
+ assert.match(pages['/privacy'],/completed brief for up to 7 days/);
+ assert.match(pages['/privacy'],/24-hour expiry for the working snapshot/);
+ assert.match(pages['/privacy'],/for 90 days\. Validated requests are copied to the private operator archive/);
+ assert.match(pages['/privacy'],/builds the draft on your device/);
+ assert.doesNotMatch(pages['/privacy'],/Standard x402 v2<\/dt>/);
+ assert.match(pages['/terms'],/full model export is 25 USDC/);
+ assert.match(pages['/terms'],/<dt>Legacy transaction claim<\/dt><dd>[^<]+within seven days/);
+ assert.match(pages['/terms'],/paid results can be recovered for 24 hours/);
+ assert.doesNotMatch(pages['/terms'],/stores your question/);
  const res=await handleRequest(new Request('https://example.test/schemas/v1/m2m-escrow-arbiter-request.schema.json'));
  assert.equal(res.status,200);assert.ok((await res.json()).required.includes('escrow_id'));
+});
+
+test('policy prices and trial counts follow the serving configuration',async()=>{
+ const read=async (path, env)=>(await handleRequest(new Request('https://example.test'+path),env)).text();
+ const financial={AGENT_PROFILE:'agent_financial_guard',BILLING_MODE:'freemium',WORKER_FREE_TRIAL:'1'};
+ const terms=await read('/terms',financial);
+ assert.match(terms,/Financial Guard standard evaluation — 0 USDC during the pilot/);
+ assert.match(terms,/2 live trial attempts/);
+ assert.doesNotMatch(terms,/0\.01 USDC/);
+ const manifest=JSON.parse(await read('/.well-known/x402',financial));
+ assert.equal(manifest.offers.find(offer=>offer.tool==='agent_financial_pre_sign_check').price_usdc,0);
+ const paid=await read('/terms',{...financial,BILLING_MODE:'pay_per_call'});
+ assert.match(paid,/Standard paid evaluation — 0\.01 USDC/);
+ const output=await read('/terms',{...financial,AGENT_PROFILE:'agent_output_verification',BILLING_MODE:'pay_per_call'});
+ assert.match(output,/5 live trial attempts/);
+ assert.doesNotMatch(await read('/privacy',financial),/id="research-data"/);
 });
 
 test('OpenAPI response contracts differ from requests and schema links resolve', async () => {
