@@ -15,15 +15,15 @@ const origin='https://example.test';
 const envFor=()=>({AGENT_PROFILE:'agent_output_verification',WORKER_FREE_TRIAL:'1',BILLING_MODE:'pay_per_call',
   VIZIER_DISABLED:'1',OPENSANCTIONS_DISABLED:'1',PAYMENT_LEDGER:memoryD1()});
 
-async function browser(env=envFor()) {
-  const html=await(await handleRequest(new Request(origin+'/?owner_test=1',{headers:{accept:'text/html'}}),env)).text();
+async function browser(env=envFor(), landingUrl=origin+'/?owner_test=1') {
+  const html=await(await handleRequest(new Request(landingUrl,{headers:{accept:'text/html'}}),env)).text();
   const elements=Object.fromEntries(['citation-claim','citation-source','citation-quote','citation-support','citation-status','citation-run',
     'raw-answer-details','raw-answer','raw-source','raw-status','raw-result','raw-run','raw-numeric','raw-save','profile-save-review','profile-input-status','profile-validate-input','citation-demo-before','citation-demo-after',
     'profile-run','profile-paid','profile-status','profile-result','profile-summary','profile-progress','profile-response','profile-request',
     'profile-feedback','profile-feedback-status','profile-helpful','profile-blocked','profile-feedback-panel','profile-intake','profile-recovery']
     .map(id=>[id,{value:'',textContent:'',innerHTML:'',hidden:true,disabled:false}]));
   const requests=[],responses=[];
-  const context={URL,crypto:globalThis.crypto,window:{crypto:globalThis.crypto,location:{origin,href:origin+'/?owner_test=1'}},
+  const context={URL,crypto:globalThis.crypto,window:{crypto:globalThis.crypto,location:{origin,href:landingUrl}},
     document:{getElementById:id=>elements[id],createElement:()=>({set textContent(value){
       this.innerHTML=String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}})},
     fetch:async(url,init)=>{
@@ -313,11 +313,17 @@ test('one-claim retries retain quota admission, last result and owner-bound opti
 }));
 
 
-test('numeric example links open, load and actual answer review without spending an attempt on the beacons',async()=>{
+test('Agenstry citation example links open, load and completed review without spending an attempt on the beacons',async()=>{
   const events=[],old=console.log;
   console.log=value=>events.push(value);
   try {
-    const ui=await browser();
+    const ui=await browser(envFor(),origin+'/?source=agenstry#one-claim-review');
+    await ui.context.recordNumericExample(true);
+    assert.match(ui.html,/<details id="citation-numeric-example"[^>]+ open>/);
+    assert.match(ui.html,/href="[^"]+#install-without-a-checkout">Review a full answer locally/);
+    assert.deepEqual(ui.requests.map(request=>request.url),['/telemetry/worked-example']);
+    assert.equal(ui.requests[0].init.body,undefined);
+    assert.equal(ui.elements['raw-answer'].value,'');
     assert.match(ui.html,/onclick="loadNumericExample\(\)"/);
     ui.elements['raw-answer'].focus=()=>{};
     await ui.context.loadNumericExample();
@@ -328,12 +334,15 @@ test('numeric example links open, load and actual answer review without spending
     assert.deepEqual(ui.requests.map(r=>r.url),['/telemetry/worked-example','/telemetry/worked-example']);
     const steps=events.filter(e=>['worked_example','numeric_example_loaded'].includes(e?.step));
     assert.deepEqual(steps.map(e=>e.step),['worked_example','numeric_example_loaded']);
+    assert.equal(steps[0].example_source,'agenstry_link');
+    assert.equal(steps[1].example_source,undefined);
     const trace=steps[0].demo_trace_id;
     assert.ok(trace);
     assert.ok(steps.every(e=>e.demo_trace_id===trace && e.example_journey_version===2));
     assert.equal((await ui.env.PAYMENT_LEDGER.prepare('SELECT COUNT(*) AS count FROM output_verification_trials').first()).count,0);
     await ui.context.runRawReview({preventDefault(){}});
     assert.match(ui.elements['raw-result'].textContent,/number_absent_from_cited_sources/);
+    assert.equal(ui.responses[0].result.structuredContent.trial.completion_recorded,true);
     const stages=events.filter(e=>e?.review_flow==='numeric_example_review_answer');
     assert.deepEqual(stages.map(e=>e.stage),['request_received','request_validated','preview_completed']);
     assert.ok(stages.every(e=>e.demo_trace_id===trace));

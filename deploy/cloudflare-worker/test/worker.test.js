@@ -1291,7 +1291,7 @@ test("kazakhstan profile exposes focused corridor-risk agent card", () => {
   );
   assert.equal(
     card.documentationUrl,
-    "https://middle-corridor-deal-risk-gate-a2a.example.workers.dev/"
+    "https://middle-corridor-deal-risk-gate-a2a.example.workers.dev/?source=agenstry#worked-example"
   );
   assert.equal(
     card.x_agenda_intelligence.product_documentation_url,
@@ -1329,7 +1329,7 @@ test("kazakhstan profile exposes focused corridor-risk agent card", () => {
       "middle-corridor-shipment-memo-check"
     ]
   );
-  assert.equal(card.skills[0].name, "Kazakhstan / Middle Corridor deal-risk gate");
+  assert.equal(card.skills[0].name, "Find missing evidence in an Aktau–Baku shipment dossier");
   assert.match(card.x_agenda_intelligence.commercial_positioning, /dated sources/);
 });
 

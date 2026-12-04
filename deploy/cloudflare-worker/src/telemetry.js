@@ -593,8 +593,8 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     demo_trace_id: exampleTrace,
     ...(numericExample ? {example_variant:'numeric_context_v1'} : {}),
     ...(['open','load'].includes(exampleStep) ? {example_journey_version:2} : {}),
-    ...(step === 'worked_example' && url.pathname === '/telemetry/worked-example' &&
-      agentProfile(request, env) === 'm2m_escrow_arbiter' &&
+    ...(step === 'worked_example' && exampleTrace && url.pathname === '/telemetry/worked-example' &&
+      (numericExample || ['kazakhstan', 'm2m_escrow_arbiter'].includes(agentProfile(request, env))) &&
       request.headers.get('x-agenda-example-source') === 'agenstry' ? {example_source: 'agenstry_link'} : {}),
     request_kind: funnelRequestKind(step),
     method: request.method,

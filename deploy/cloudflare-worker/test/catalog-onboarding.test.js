@@ -85,14 +85,21 @@ test('profile cards link to visible browser examples without submitting input', 
   for (const profile of Object.keys(WORKED_EXAMPLES)) {
     const env = {AGENT_PROFILE:profile, BILLING_MODE:'pay_per_call', WORKER_FREE_TRIAL:'1'};
     const card = agentCard(new Request(origin), env);
-    const savedUrl = new URL(card.x_agenda_intelligence.onboarding.agenstry_example_url);
-    const browserUrl = profile === 'agent_output_verification' ? new URL('/#one-claim-review', savedUrl) : savedUrl;
-    assert.equal(card.x_agenda_intelligence.onboarding.agenstry_example_url, savedUrl.href, profile);
+    const section = profile === 'agent_output_verification' ? 'one-claim-review' : 'worked-example';
+    const browserUrl = new URL(`/?source=agenstry#${section}`, origin);
+    assert.equal(card.x_agenda_intelligence.onboarding.agenstry_example_url, browserUrl.href, profile);
+    if (profile !== 'agenda') assert.equal(card.documentationUrl, browserUrl.href, profile);
     const response = await handleRequest(new Request(browserUrl, {headers:{accept:'text/html'}}), env);
     assert.equal(response.status, 200, profile);
     const html = await response.text();
     assert.match(html, profile === 'agent_output_verification'
-      ? /<p id="citation-demo-before">/ : /<section id="worked-example" class="card">/);
+      ? /<details id="citation-numeric-example"[^>]+ open>/ : /<section id="worked-example" class="card">/);
+    if (profile === 'kazakhstan') {
+      const savedExample = html.split('<section id="worked-example" class="card">')[1];
+      assert.match(savedExample, /Aktau–Baku shipment dossier example/);
+      assert.match(savedExample, /href="#corridor-wizard">Check my shipment dossier/);
+      assert.match(savedExample, /href="[^"]+\/a2a-trial\.json"[^>]+>Download the live A2A trial request/);
+    }
     if (profile === 'corridor_sanctions_assistant') {
       const savedExample = html.split('<section id="worked-example" class="card">')[1];
       assert.match(savedExample, /Counterparty and ownership evidence/);

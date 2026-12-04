@@ -7,7 +7,7 @@ import { MEMO_QUALITY_TOOL } from "./memo-quality-gate.js";
 import { PAYMENT_CLIENT_SCRIPT } from "./payment-client.js";
 import { hostedAccess, rateLimitPerHour } from "./hosted-access.js";
 import { evaluationAmount } from "./pricing-policy.js";
-import { outputTrialEnabled, outputTrialTerms } from './output-trial.js';
+import { OUTPUT_LOCAL_REVIEW_DOCS, outputTrialEnabled, outputTrialTerms } from './output-trial.js';
 import { trialFeedbackMailto } from './trial-feedback.js';
 import {routingToolForProfile} from './pricing-policy.js';
 import { PRODUCT_WORKFLOWS, reviewSummary, reviewSummaryHtml, reviewDeltaHtml, taskChooserHtml } from "./product-workflows.js";
@@ -139,7 +139,8 @@ function landingHtml(request, env, externalClient = false) {
   const citationFirst = freeTrial && profile === 'agent_output_verification';
   const a2aWire = card.x_agenda_intelligence.a2a_free_trial?.evaluation_wire_request;
   const a2aExampleName = a2aWire ? new URL(a2aWire.body_url).pathname.split('/').at(-1) : '';
-  const openSavedExample = new URL(request.url).searchParams.get('source') === 'agenstry' && Boolean(workedExample);
+  const fromAgenstry = new URL(request.url).searchParams.get('source') === 'agenstry';
+  const openSavedExample = fromAgenstry && Boolean(workedExample) && !citationFirst;
   const savedCorridorGate = profile === 'corridor_sanctions_assistant'
     ? reviewSummary(workedExample.response)?.selectedGate : null;
   const primaryOffer = card.x_agenda_intelligence.onboarding?.primary_evaluation;
@@ -375,7 +376,7 @@ button:hover { border-color:var(--accent); }
     <p>Replace both request IDs for a new call. Use your own authorized evidence for a real review.</p>
   </details>` : ''}
   ${memoReview ? memoExampleHtml(isKazakhstan, escapeHtml) : ''}
-  ${citationFirst ? citationReviewHtml(trialTerms.attempts_per_network, allowancePanel, escapeHtml) : ''}
+  ${citationFirst ? citationReviewHtml(trialTerms.attempts_per_network, allowancePanel, escapeHtml, fromAgenstry) : ''}
   ${!citationFirst ? `<section aria-label="Your review workflow">
     <h2>${escapeHtml(workflow.task)}</h2>
     <p><strong>Bring.</strong> ${escapeHtml(workflow.bring)}</p>
@@ -383,8 +384,9 @@ button:hover { border-color:var(--accent); }
     <p><strong>Next step.</strong> ${escapeHtml(workflow.next)}</p>
   </section>` : ''}
   <section id="worked-example" class="card"${openSavedExample ? '' : ' hidden'}>
-    <h2>Free worked example</h2><p><strong>Precomputed synthetic fixture.</strong> No wallet, payment or trial attempt required. You can reopen it after your live allowance is exhausted. This saved example is not a live evaluation of your edited input or current sources.</p>
+    <h2>${isKazakhstan ? 'Aktau–Baku shipment dossier example' : 'Free worked example'}</h2><p><strong>Precomputed synthetic fixture.</strong> No wallet, payment or trial attempt required. You can reopen it after your live allowance is exhausted. This saved example is not a live evaluation of your edited input or current sources.</p>
     ${a2aWire ? `<p><a href="${escapeHtml(a2aWire.body_url)}" download="${escapeHtml(a2aExampleName)}">Download the live A2A trial request</a>. Running it uses one shared trial attempt if admitted.</p>` : ''}
+    ${isKazakhstan && freeTrial ? `<p><a class="primary-action primary-action-main" href="#${consoleId}">Check my shipment dossier</a></p>` : ''}
     ${featuredFixture ? `<h3>${escapeHtml(featuredCase[0])}</h3>
       ${reviewSummaryHtml(featuredFixture.response, escapeHtml)}
       <details><summary>Focused synthetic request and result</summary>${savedJson(featuredFixture, 'focused case')}</details>
@@ -615,7 +617,7 @@ button:hover { border-color:var(--accent); }
       <button id="profile-run" type="submit">${routingTool ? 'Route question free' : freeTrial ? 'Run free evidence check' : 'Evaluate evidence'}</button>
       ${freeTrial ? `<button id="profile-paid" type="button" hidden onclick="runProfileExample(event, true)">Choose paid evaluation — ${trialTerms.paid_price_usdc} USDC</button>` : ''}
       <p id="profile-status" role="status"></p>
-      ${freeTrial ? `<div id="profile-recovery" hidden><h3>Continue without losing your work</h3><p id="profile-recovery-message">Your edited input stays here. You can inspect the saved synthetic example without another trial attempt.</p><button id="profile-validate-input" type="button" onclick="${profile === 'agent_output_verification' ? 'validateOutputRecoveryInput()' : 'agendaNextSteps.validateInput()'}">Validate this input free — no trial attempt</button> · <button type="button" onclick="showWorkedExample()">View saved example — no trial attempt</button><p id="profile-input-status" role="status"></p>${profile === 'agent_output_verification' ? `<p>Need to check your own answer offline? <a href="${REPOSITORY_URL}/blob/main/docs/integrations/rag-output.md#install-without-a-checkout">Use the local Python answer review</a>. It has a different input and result contract and does not reset this hosted allowance.</p>` : ''}<p><a href="#scoped-services">Need a finished review? Describe one assignment</a></p></div>` : ''}
+      ${freeTrial ? `<div id="profile-recovery" hidden><h3>Continue without losing your work</h3><p id="profile-recovery-message">Your edited input stays here. You can inspect the saved synthetic example without another trial attempt.</p><button id="profile-validate-input" type="button" onclick="${profile === 'agent_output_verification' ? 'validateOutputRecoveryInput()' : 'agendaNextSteps.validateInput()'}">Validate this input free — no trial attempt</button> · <button type="button" onclick="showWorkedExample()">View saved example — no trial attempt</button><p id="profile-input-status" role="status"></p>${profile === 'agent_output_verification' ? `<p>Need to check your own answer offline? <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Use the local Python answer review</a>. It has a different input and result contract and does not reset this hosted allowance.</p>` : ''}<p><a href="#scoped-services">Need a finished review? Describe one assignment</a></p></div>` : ''}
     </form>
     ${freeTrial && profile === 'agent_output_verification' ? '' : reviewPanel}
   </div>` : ""}
