@@ -5,7 +5,7 @@ export const A2A_TRIAL_URI =
 
 const A2A_EXAMPLE_PROFILES = new Set([
   "agent_output_verification", "agentic_interaction_trust",
-  "gulf_maritime_exposure", "dual_use_technology_export",
+  "gulf_maritime_exposure", "dual_use_technology_export", "kazakhstan",
 ]);
 
 export function a2aTrialExamplePath(profile) {

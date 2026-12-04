@@ -1,5 +1,6 @@
 import {reviewAnswer} from './answer-review.js';
 import {CATALOG_CASES} from './catalog-cases.js';
+import {OUTPUT_LOCAL_REVIEW_DOCS} from './output-trial.js';
 // Browser source is kept literal to survive Wrangler's keepNames bundling.
 // This prepares one caller-declared claim, never infers support or fetches a URL.
 export const CITATION_REVIEW_SCRIPT = String.raw`
@@ -30,6 +31,13 @@ function recordNumericExample(open) {
     numericExampleOpening = sendNumericExampleStep('open');
   }
   return numericExampleOpening;
+}
+if (window.location?.href) {
+  var citationLandingUrl = new URL(window.location.href);
+  if (citationLandingUrl.searchParams.get('source') === 'agenstry' && citationLandingUrl.hash === '#one-claim-review') {
+    recordNumericExample(true);
+    window.agendaExampleTraceId = agendaNumericExampleTraceId;
+  }
 }
 function loadNumericExample(allowMatchingSample = false) {
   var answer = document.getElementById('raw-answer');
@@ -210,7 +218,7 @@ async function runCitationReview(event) {
 }
 `;
 
-export function citationReviewHtml(attempts, allowancePanel, escapeHtml) {
+export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExample) {
   const before=reviewAnswer({answer:'The report says "five warehouses" [s1]\nAnother claim [s2]',sources:[{source_id:'s1',text:'The report lists three warehouses.'}]});
   const after=reviewAnswer({answer:'The report says "three warehouses" [s1]\nAnother claim [s2]',sources:[{source_id:'s1',text:'The report lists three warehouses.'},{source_id:'s2',text:'Another claim.'}]});
   const request = {
@@ -223,8 +231,9 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml) {
       <h2>Check one claim against its source</h2>
       <p>See where a quote differs from the excerpt or a number needs a closer look. A human reviewer checks meaning, source authenticity and factual accuracy.</p>
       <p><button type="button" class="primary-action primary-action-main" onclick="runNumericExample(event)">Run fictional citation example · uses 1 attempt</button>
-      · <a href="#citation-claim">Check your own claim</a></p>
-      <details id="citation-numeric-example" ontoggle="recordNumericExample(this.open)">
+      · <a href="#citation-claim">Check your own claim</a>
+      · <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Review a full answer locally</a></p>
+      <details id="citation-numeric-example" ontoggle="recordNumericExample(this.open)"${openExample ? ' open' : ''}>
         <summary>See why “2 meters” was flagged</summary>
         <p><strong>AI claim</strong> The Orchid cable spans 2 meters.<br>
         <strong>Exact source quote</strong> “The Orchid cable spans 2 kilometers.”</p>

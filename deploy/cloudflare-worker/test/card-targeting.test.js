@@ -24,7 +24,7 @@ test('shipment, policy-memo and AI-report discovery have distinct jobs', async (
   assert.match(agenda.skills.find(skill => skill.id === 'agenda-audit-claims').name,/Packaged policy-memo/);
   assert.match(output.description,/^Find missing citations and mismatched quotes in an AI answer using the source excerpts you supply/);
   const main = output.skills.find(skill => skill.id === 'agent-output-verification');
-  assert.equal(main.name,'Citation check for AI reports');
+  assert.equal(main.name,'Check AI citations against source excerpts');
   assert.equal(main.tags.length,8);
   assert.ok(main.examples.includes('Show a one-claim citation check'));
   const intents = output.x_agenda_intelligence.catalog_onboarding.evaluation_intents

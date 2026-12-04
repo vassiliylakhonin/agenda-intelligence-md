@@ -1414,10 +1414,9 @@ function agentCard(request, env = {}) {
     : profile === 'agent_output_verification' ? 'agent_output_verification'
     : profile === 'm2m_escrow_arbiter' ? 'm2m_escrow_arbitration_ruling' : null;
   const flagshipOffer = flagshipTool && shaped.x_agenda_intelligence.x402.offers.find(offer => offer.tool === flagshipTool);
-  const agenstryExampleUrl = WORKED_EXAMPLES[profile] ? `${origin}/?source=agenstry#worked-example` : null;
-  const browserExampleUrl = profile === 'agent_output_verification' && trial
-    ? `${origin}/#one-claim-review` : agenstryExampleUrl;
-  const productPageUrl = profile === 'agenda' || profile === 'kazakhstan' ? `${origin}/` : browserExampleUrl;
+  const exampleSection = profile === 'agent_output_verification' && trial ? 'one-claim-review' : 'worked-example';
+  const agenstryExampleUrl = WORKED_EXAMPLES[profile] ? `${origin}/?source=agenstry#${exampleSection}` : null;
+  const productPageUrl = profile === 'agenda' ? `${origin}/` : agenstryExampleUrl;
   if (productPageUrl) {
     shaped.x_agenda_intelligence.product_documentation_url = shaped.documentationUrl;
     shaped.documentationUrl = productPageUrl;
@@ -2923,19 +2922,21 @@ function applyAgentProfile(card, request, env = {}) {
   card.skills = [
     {
       id: "middle-corridor-deal-desk-triage",
-      name: "Kazakhstan / Middle Corridor deal-risk gate",
+      name: "Find missing evidence in an Aktau–Baku shipment dossier",
       description:
         "Checks the route, cargo records, counterparties and dated sources for a Trans-Caspian shipment. Returns missing document categories, exposure flags and next review steps before contract signature, shipment or trade-finance review.",
       tags: [
         "trans-caspian",
         "kazakhstan",
         "middle-corridor",
+        "aktau-baku",
         "trade-risk",
         "shipment-dossier",
         "human-review",
         "free"
       ],
       examples: [
+        "Which documents are missing from this Aktau–Baku shipment dossier before contract signature?",
         "Should this Altynkol-Aktau-Baku-Poti shipment be escalated before contract signature?",
         "Generate deal-risk triage for Kazakhstan-Caspian transit with cargo, counterparties, and dated sources."
       ],
@@ -3109,7 +3110,7 @@ function applyAgentOutputVerificationProfile(card, request) {
   card.skills = [
     {
       id: "agent-output-verification",
-      name: "Citation check for AI reports",
+      name: "Check AI citations against source excerpts",
       description:
         "Find missing citations, unknown source IDs and mismatched quotes in AI-generated reports using the source excerpts you supply. Get the affected claims, evidence gaps and repair steps for human review before sharing. This does not establish factual truth, semantic entailment, source authenticity or permission to publish.",
       tags: [

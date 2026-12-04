@@ -109,6 +109,7 @@ test("A2A form errors offer the same executable free status request as discovery
 
 for (const [profile, filename] of [
   ["critical_minerals_due_diligence", "critical-minerals-a2a.json"],
+  ["kazakhstan", "a2a-trial.json"],
   ["agent_output_verification", "a2a-trial.json"],
   ["agentic_interaction_trust", "a2a-trial.json"],
   ["gulf_maritime_exposure", "a2a-trial.json"],

@@ -15,6 +15,9 @@ export function trialAttemptLimit(profile) {
 }
 export const OUTPUT_TRIAL_DAILY_LIMIT = 1000;
 
+export const OUTPUT_LOCAL_REVIEW_DOCS =
+  'https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/integrations/rag-output.md#install-without-a-checkout';
+
 export function withOutputTrialLocalAlternative(response, profile, limitReason) {
   if (profile !== 'agent_output_verification' || limitReason !== 'network_allowance_exhausted') {
     return response;
@@ -24,7 +27,7 @@ export function withOutputTrialLocalAlternative(response, profile, limitReason) 
     local_alternative: {
       package: 'agenda-intelligence-md',
       tool: 'review-answer',
-      documentation: 'https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/integrations/rag-output.md#install-without-a-checkout',
+      documentation: OUTPUT_LOCAL_REVIEW_DOCS,
       scope: 'Review an answer against supplied source text locally using the separate answer/sources input format. This does not use or reset the hosted trial allowance.',
       example_is_synthetic: true,
       example_input: {
