@@ -16,6 +16,7 @@ on:
           - gulf-maritime
           - market-entry
           - corridor-assistant
+          - critical-minerals
           - dual-use
           - financial-guard
           - escrow
@@ -83,7 +84,7 @@ jobs:
           let fleet = process.env.INITIALIZE_AGENT_CARD_SIGNING === 'true'
             ? all.filter(({env}) => signingBootstrapEnvironments.includes(env)) : all;
           const target = process.env.DEPLOY_TARGET || 'all';
-          if (!['all', 'reviewer-handoffs', 'agenda-root', 'interaction-trust', 'middle-corridor', 'cis-secondary', 'gulf-maritime', 'market-entry', 'corridor-assistant', 'dual-use', 'financial-guard', 'escrow'].includes(target)) throw new Error('Unknown deploy target');
+          if (!['all', 'reviewer-handoffs', 'agenda-root', 'interaction-trust', 'middle-corridor', 'cis-secondary', 'gulf-maritime', 'market-entry', 'corridor-assistant', 'critical-minerals', 'dual-use', 'financial-guard', 'escrow'].includes(target)) throw new Error('Unknown deploy target');
           if (target === 'reviewer-handoffs') {
             if (process.env.INITIALIZE_AGENT_CARD_SIGNING === 'true') throw new Error('Signing bootstrap requires all target');
             const workers = new Map([
@@ -130,6 +131,7 @@ jobs:
           }
           const additionalTargets = {
             'corridor-assistant': ['corridor-sanctions-assistant', 'corridor-sanctions-assistant-a2a'],
+            'critical-minerals': ['critical-minerals-due-diligence', 'critical-minerals-due-diligence-a2a'],
             'dual-use': ['dual-use-technology-export', 'dual-use-technology-export-a2a'],
             'financial-guard': ['agent-financial-guard', 'agent-financial-guard-a2a'],
             'escrow': ['m2m-escrow-arbiter', 'm2m-escrow-arbiter-a2a']

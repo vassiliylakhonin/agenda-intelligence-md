@@ -3,7 +3,17 @@ export const A2A_TRIAL_KEY = "com.agenda/free-trial";
 export const A2A_TRIAL_URI =
   "https://agendamcp.dpdns.org/extensions/free-trial/v1";
 
-export const MINERALS_A2A_EXAMPLE_PATH = "/.well-known/examples/critical-minerals-a2a.json";
+const A2A_EXAMPLE_PROFILES = new Set([
+  "agent_output_verification", "agentic_interaction_trust",
+  "gulf_maritime_exposure", "dual_use_technology_export",
+]);
+
+export function a2aTrialExamplePath(profile) {
+  if (profile === "critical_minerals_due_diligence") {
+    return "/.well-known/examples/critical-minerals-a2a.json";
+  }
+  return A2A_EXAMPLE_PROFILES.has(profile) ? "/.well-known/examples/a2a-trial.json" : null;
+}
 
 export function isA2ATrial(payload) {
   const metadata = payload?.params?.message?.metadata;
@@ -90,10 +100,10 @@ export function a2aTrialStatusRequest(origin) {
   return trialWireRequest(origin, "status");
 }
 
-export function mineralsA2ATrialExample(example, origin) {
+export function a2aTrialEvaluationRequest(example, origin, path) {
   return {
     ...trialWireRequest(origin, "evaluate", example),
-    body_url: origin + MINERALS_A2A_EXAMPLE_PATH,
+    body_url: origin + path,
     instruction: "Send body as raw UTF-8 JSON with the given headers. Replace both id and params.message.messageId for each new request. This synthetic evaluation uses one shared trial attempt on admission. Run the status request first to check availability."
   };
 }

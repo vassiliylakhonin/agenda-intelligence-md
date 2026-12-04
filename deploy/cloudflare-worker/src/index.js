@@ -4,7 +4,7 @@ import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,v
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
 import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse} from "./x402-v2.js";
 import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI,
-  MINERALS_A2A_EXAMPLE_PATH, mineralsA2ATrialExample} from "./a2a-trial.js";
+  a2aTrialExamplePath, a2aTrialEvaluationRequest} from "./a2a-trial.js";
 import { withEvaluationContract } from "./evaluation-contract.js";
 import { addSkillDiscovery } from './skill-discovery.js';
 import { addCatalogOnboarding, catalogOperation, catalogDemoContent } from './catalog-demo.js';
@@ -1398,8 +1398,9 @@ function agentCard(request, env = {}) {
     shaped.x_agenda_intelligence.free_trial_request_example = freeTrialRequestExample(profile, origin);
     const example = workerTrialAdapter(profile).example;
     const a2aTrial = a2aTrialDiscovery(example, origin);
-    if (profile === 'critical_minerals_due_diligence') {
-      a2aTrial.evaluation_wire_request = mineralsA2ATrialExample(example, origin);
+    const examplePath = a2aTrialExamplePath(profile);
+    if (examplePath) {
+      a2aTrial.evaluation_wire_request = a2aTrialEvaluationRequest(example, origin, examplePath);
     }
     shaped.x_agenda_intelligence.a2a_free_trial = a2aTrial;
     shaped.capabilities = {...shaped.capabilities,extensions:[...(shaped.capabilities?.extensions || []),
@@ -16653,6 +16654,11 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
         ['form_urlencoded', 'multipart'].includes(input_diagnostics.media_type) && outputTrialEnabled(profile, env)) {
       data.free_status_request = a2aTrialStatusRequest(new URL(request.url).origin);
       data.free_status_instruction = 'Check the connection and allowance with free_status_request. Send its body as raw JSON with its headers. It consumes no attempt. Correct your own input before asking for an evaluation.';
+      const examplePath = a2aTrialExamplePath(profile);
+      if (examplePath) {
+        data.free_trial_example_url = originFromRequest(request) + examplePath;
+        data.free_trial_example_instruction = 'Download the synthetic request and send it as raw UTF-8 JSON using Content-Type: application/json and A2A-Version: 1.0. A successful example evaluation uses one shared trial attempt. Use the envelope with your own input to retry your task.';
+      }
     }
     if (data.request_hint.example_request) {
       data.request_hint.wire_request = {
@@ -16852,9 +16858,9 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   if (request.method === "GET" && url.pathname === '/.well-known/agent-contract.json') {
     return jsonResponse(machineContract(deploymentProfile,url.origin,env,hostedMcpTools(deploymentProfile,request,env),VERSION),200,{'cache-control':'public, max-age=300'});
   }
-  if (request.method === 'GET' && url.pathname === MINERALS_A2A_EXAMPLE_PATH &&
-      deploymentProfile === 'critical_minerals_due_diligence' && outputTrialEnabled(deploymentProfile, env)) {
-    const wire = mineralsA2ATrialExample(workerTrialAdapter(deploymentProfile).example, url.origin);
+  if (request.method === 'GET' && url.pathname === a2aTrialExamplePath(deploymentProfile) &&
+      outputTrialEnabled(deploymentProfile, env)) {
+    const wire = a2aTrialEvaluationRequest(workerTrialAdapter(deploymentProfile).example, url.origin, url.pathname);
     return jsonResponse(JSON.parse(wire.body), 200, {'cache-control':'public, max-age:300'});
   }
   const toolSchemaMatch = /^\/(?:\.well-known\/)?schemas\/tools\/([a-z0-9_]+)\/(input|output)\.schema\.json$/u.exec(url.pathname);
