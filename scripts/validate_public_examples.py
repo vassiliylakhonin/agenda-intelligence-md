@@ -241,6 +241,14 @@ def validate_examples() -> None:
                     raise SystemExit(f"{path.relative_to(ROOT)} must contain exactly 20 replay cases")
             else:
                 validate_with_schema(path, pre_action_check_schema, "pre-action-check-request")
+        elif path.is_relative_to(ROOT / "examples" / "signed-completeness-receipt"):
+            receipt_doc = load_json(path)
+            if (
+                not isinstance(receipt_doc, dict)
+                or receipt_doc.get("format") != "agenda-completeness-receipt+jws"
+                or not isinstance(receipt_doc.get("token"), str)
+            ):
+                raise SystemExit(f"{path.relative_to(ROOT)} must be a completeness receipt (format and token)")
         elif path.name == "agenda-request.json" or path.name.endswith(".request.json"):
             validate_with_schema(path, request_schema, "agenda-request")
         else:
