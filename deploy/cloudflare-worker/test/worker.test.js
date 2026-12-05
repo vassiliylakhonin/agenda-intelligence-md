@@ -8962,6 +8962,28 @@ test("A2A SendMessage handles agent_financial_guard profile", async () => {
   assert.equal(json.result.task.metadata.product_profile, "agent_financial_guard");
 });
 
+test("A2A Financial Guard points out exact missing fields in a partial request", async () => {
+  const env = { AGENT_PROFILE: "agent_financial_guard", BILLING_MODE: "freemium", VIZIER_DISABLED: "1" };
+  const input = { run_id: "keep-existing-run", transaction: { network: "base_mainnet", token: "USDC", amount_usd: 0 } };
+  const response = await handleRequest(new Request("https://agent-financial-guard-a2a.example.workers.dev/message/send", {
+    method: "POST",
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", "x-client-id": "agenda-owner-partial-financial" },
+    body: JSON.stringify({
+      jsonrpc: "2.0", id: "partial-financial", method: "SendMessage",
+      params: { message: { messageId: "partial-example", role: "ROLE_USER", parts: [{ data: input }] } }
+    })
+  }), env);
+  const { result } = await response.json();
+  const recovery = result.task.metadata.input_recovery;
+  assert.equal(result.task.status.state, "TASK_STATE_INPUT_REQUIRED");
+  assert.equal(result.task.metadata.screening_performed, false);
+  assert.deepEqual(new Set(recovery.missing_fields), new Set(["/transaction/recipient", "/intent"]));
+  assert.equal(recovery.expected_location, "params.message.parts[0].data");
+  assert.equal(recovery.evaluation_performed, false);
+  assert.equal(recovery.example_is_synthetic, true);
+  assert.ok(!JSON.stringify(recovery).includes(input.run_id));
+});
+
 test("GET /health returns m2m_escrow_arbiter metadata", async () => {
   const req = new Request("https://m2m-escrow-arbiter-a2a.example.workers.dev/health");
   const res = await handleRequest(req, { AGENT_PROFILE: "m2m_escrow_arbiter" });

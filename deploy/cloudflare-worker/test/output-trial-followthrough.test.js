@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { handleRequest as rawHandleRequest } from '../src/index.js';
 const handleRequest = withLandingScripts(rawHandleRequest);
 import { memoryD1 } from './helpers/d1.js';
+import { WORKED_EXAMPLES } from '../src/worked-examples.js';
 
 const origin='https://example.test';
 const configured=profile=>({AGENT_PROFILE:profile,WORKER_FREE_TRIAL:'1',BILLING_MODE:'pay_per_call',
@@ -19,7 +20,8 @@ async function browser(profile='m2m_escrow_arbiter') {
   const html=await (await handleRequest(new Request(origin+'/?owner_test=1',{headers:{...headers,accept:'text/html'}}),env)).text();
   const ids=['profile-run','profile-paid','profile-status','profile-result','profile-summary','profile-response','profile-request',
     'profile-feedback','profile-helpful','profile-blocked','profile-feedback-status','profile-recovery','profile-allowance',
-    'profile-allowance-check','profile-progress','profile-review','profile-feedback-panel','worked-example'];
+    'profile-allowance-check','profile-progress','profile-review','profile-feedback-panel','worked-example',
+    'profile-review-title','shipment-example-run'];
   const elements=Object.fromEntries(ids.map(id=>[id,{value:JSON.stringify(terms.example_request),innerHTML:'',textContent:'',hidden:true}]));
   const requests=[];
   const context={URL,window:{location:{href:origin+'/?owner_test=1',origin},crypto},crypto,
@@ -29,6 +31,39 @@ async function browser(profile='m2m_escrow_arbiter') {
   vm.runInNewContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1],context);
   return {env,elements,context,requests};
 }
+
+test('the shipment example runs once, preserves the draft and links its result to the example',async()=>quiet(async()=>{
+  const {elements,context,requests}=await browser('kazakhstan');
+  elements['worked-example'].scrollIntoView=()=>{};
+  let focused=false;
+  elements['profile-status'].focus=()=>{focused=true;};
+  const draft=JSON.stringify({route:'My own draft'});
+  elements['profile-request'].value=draft;
+  const click=()=>context.runShipmentExample({preventDefault(){}});
+  await Promise.all([click(),click()]);
+  await click();
+  assert.deepEqual(requests.map(row=>new URL(row.url,origin).pathname),['/telemetry/worked-example','/v1/trial']);
+  assert.equal(requests[0].init.body,undefined);
+  assert.ok(requests[1].init.headers['x-example-trace-id']);
+  assert.equal(requests[0].init.headers['x-example-trace-id'],requests[1].init.headers['x-example-trace-id']);
+  assert.deepEqual(JSON.parse(requests[1].init.body),WORKED_EXAMPLES.kazakhstan.request);
+  assert.equal(elements['profile-request'].value,draft);
+  assert.equal(elements['profile-review-title'].textContent,'Fictional shipment result');
+  assert.equal(JSON.parse(elements['profile-result'].textContent).trial.completion_recorded,true);
+  assert.equal(focused,true);
+}));
+
+test('the Financial Guard form lists missing fields and keeps the input',async()=>quiet(async()=>{
+  const {context,elements,requests}=await browser('agent_financial_guard');
+  const input=JSON.stringify({run_id:'our-test',transaction:{network:'base_mainnet'}});
+  elements['profile-request'].value=input;
+  await context.runProfileExample({preventDefault(){}});
+  assert.match(elements['profile-status'].textContent,/Your draft is preserved/);
+  assert.match(elements['profile-status'].textContent,/transaction/);
+  assert.match(elements['profile-status'].textContent,/intent/);
+  assert.equal(elements['profile-request'].value,input);
+  assert.equal(requests.length,1);
+}));
 
 test('Output receives five campaign attempts, including legacy reservations; other profiles retain two',async()=>quiet(async()=>{
   const env=configured('agent_output_verification');

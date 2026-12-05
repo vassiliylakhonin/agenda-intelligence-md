@@ -416,7 +416,9 @@ button:hover { border-color:var(--accent); }
   <section id="worked-example" class="card"${openSavedExample ? '' : ' hidden'}>
     <h2>${isKazakhstan ? 'Aktau–Baku shipment dossier example' : 'Free worked example'}</h2><p><strong>Precomputed synthetic fixture.</strong> No wallet, payment or trial attempt required. You can reopen it after your live allowance is exhausted. This saved example is not a live evaluation of your edited input or current sources.</p>
     ${a2aWire ? `<p><a href="${escapeHtml(a2aWire.body_url)}" download="${escapeHtml(a2aExampleName)}">Download the live A2A trial request</a>. Running it uses one shared trial attempt if admitted.</p>` : ''}
-    ${isKazakhstan && freeTrial ? `<p><a class="primary-action primary-action-main" href="#${consoleId}">Check my shipment dossier</a></p>` : ''}
+    ${isKazakhstan && freeTrial ? `<p><button type="button" id="shipment-example-run" class="primary-action primary-action-main" aria-describedby="shipment-example-note" onclick="runShipmentExample(event)">Run the fictional shipment check free</button>
+      <a href="#${consoleId}">Check my shipment dossier</a></p>
+      <p id="shipment-example-note">Get the missing document list and requests for the reviewer. A live sample uses one free trial attempt if admitted. Your own draft stays in the form.</p>` : ''}
     ${featuredFixture ? `<h3>${escapeHtml(featuredCase[0])}</h3>
       ${reviewSummaryHtml(featuredFixture.response, escapeHtml)}
       <details><summary>Focused synthetic request and result</summary>${savedJson(featuredFixture, 'focused case')}</details>
@@ -659,7 +661,7 @@ button:hover { border-color:var(--accent); }
       ${agendaHome ? '<button id="profile-run-json" type="submit">Route this JSON free</button></details>' :
         `<button id="profile-run" type="submit">${routingTool ? 'Route question free' : freeTrial ? 'Run free evidence check' : 'Evaluate evidence'}</button>`}
       ${freeTrial ? `<button id="profile-paid" type="button" hidden onclick="runProfileExample(event, true)">${freeFinancialEvaluation ? 'Run standard free evaluation' : `Choose paid evaluation — ${trialTerms.paid_price_usdc} USDC`}</button>` : ''}
-      <p id="profile-status" role="status"></p>
+      <p id="profile-status" role="status" tabindex="-1"></p>
       ${freeTrial ? `<div id="profile-recovery" hidden><h3>Continue without losing your work</h3><p id="profile-recovery-message">Your edited input stays here. You can inspect the saved synthetic example without another trial attempt.</p><button id="profile-validate-input" type="button" onclick="${profile === 'agent_output_verification' ? 'validateOutputRecoveryInput()' : 'agendaNextSteps.validateInput()'}">Validate this input free — no trial attempt</button> · <button type="button" onclick="showWorkedExample()">View saved example — no trial attempt</button><p id="profile-input-status" role="status"></p>${profile === 'agent_output_verification' ? `<p>Need to check your own answer offline? <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Use the local Python answer review</a>. It has a different input and result contract and does not reset this hosted allowance.</p>` : ''}<p><a href="#scoped-services">Need a finished review? Describe one assignment</a></p></div>` : ''}
     </form>
     ${freeTrial && profile === 'agent_output_verification' ? '' : reviewPanel}
@@ -896,6 +898,23 @@ ${freeTrial ? `async function submitTrialFeedback(choice) {
     }
   } finally { if (agendaFeedbackPending === attempt) agendaFeedbackPending = null; }
 }` : ''}
+${isKazakhstan && freeTrial ? `var shipmentExampleResultShown = false;
+async function runShipmentExample(event) {
+  var button = document.getElementById('shipment-example-run');
+  if (button.disabled || (document.getElementById('profile-run').disabled && !agendaTrialBlocked)) return;
+  var status = document.getElementById('profile-status');
+  if (shipmentExampleResultShown) {
+    status.textContent = 'The fictional shipment result is below. No new attempt was used.';
+    status.focus();
+    return;
+  }
+  showWorkedExample();
+  button.disabled = true;
+  try {
+    await runProfileExample(event, false, 'shipment-example');
+    status.focus();
+  } finally { button.disabled = false; }
+}` : ''}
 async function runProfileExample(event, paid, reviewFlow) {
   event.preventDefault();
   ${profile === 'agent_output_verification' ? 'if (agendaOutputReviewPending) return;' : ''}
@@ -928,7 +947,9 @@ async function runProfileExample(event, paid, reviewFlow) {
   ${freeTrial ? "document.getElementById('profile-paid').disabled = true;" : ''}
   status.textContent = 'Evaluating supplied evidence…';
   try {
-    var payload = JSON.parse(document.getElementById('profile-request').value);
+    var payload = ${isKazakhstan && freeTrial
+      ? `reviewFlow === 'shipment-example' ? ${JSON.stringify(consoleExample).replaceAll('<', '\\u003c')} : `
+      : ''}JSON.parse(document.getElementById('profile-request').value);
     ${freeTrial && profile === 'agent_output_verification' ? `if (!paid && JSON.stringify(payload) === agendaLastCompletedTrialInput) {
       status.textContent = 'The supplied report and evidence are unchanged from the completed review. No request was sent and no attempt was consumed. Edit the material before rechecking; the previous result remains below.';
       return;
@@ -960,7 +981,9 @@ async function runProfileExample(event, paid, reviewFlow) {
       var reviewPanel = document.getElementById('profile-review');
       if (reviewPanel) reviewPanel.hidden = false;
       var reviewTitle = document.getElementById('profile-review-title');
-      if (reviewTitle) reviewTitle.textContent = completed ? 'Last completed check' : 'Request response';
+      if (reviewTitle) reviewTitle.textContent = completed
+        ? ${isKazakhstan && freeTrial ? "(reviewFlow === 'shipment-example' ? 'Fictional shipment result' : 'Last completed check')" : "'Last completed check'"}
+        : 'Request response';
     }
     ${freeTrial ? `if (!paid && completed && body.trial?.completion_recorded) {
       agendaFeedbackAttempt = response.headers.get('x-payment-attempt-id');
@@ -976,6 +999,7 @@ async function runProfileExample(event, paid, reviewFlow) {
       if (feedbackStatus) feedbackStatus.textContent = '';
     }` : ''}
     if (completed) {
+      ${isKazakhstan && freeTrial ? "shipmentExampleResultShown = reviewFlow === 'shipment-example' && body.trial?.completion_recorded === true;" : ''}
       ${freeTrial && profile === 'agent_output_verification' ? `if (!paid && body.trial?.completion_recorded === true && body.trial?.attempt_consumed === true) {
         agendaLastCompletedTrialInput = JSON.stringify(payload);
       }` : ''}
@@ -1017,6 +1041,16 @@ async function runProfileExample(event, paid, reviewFlow) {
       setTrialRecovery(true);
       agendaNextSteps.showRecovery(body.trial?.limit_reason, null);
       return;
+    }` : ''}
+    ${isFinancialGuard && freeTrial ? `if (!completed && response.status === 400) {
+      var issues = body.remediation?.issues;
+      var repairs = Array.isArray(issues) && issues.length
+        ? issues.map(function(issue) { return [issue.field, issue.problem].filter(Boolean).join(' — '); })
+        : (Array.isArray(body.errors) ? body.errors : []);
+      if (repairs.length) {
+        status.textContent = 'Update these fields and resubmit. Your draft is preserved. ' + repairs.join(' · ');
+        return;
+      }
     }` : ''}
     status.textContent = (completed ? 'Evaluation returned. Inspect evidence gaps and limitations before acting.' : (body.error || body.result?.isError ? 'Tool refused the request. See the response below.' : 'Request failed (HTTP ' + response.status + '). See the response below.')) + ' Trace: ' + traceId;
   } catch (error) {
