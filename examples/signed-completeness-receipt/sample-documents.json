@@ -1,0 +1,12 @@
+{
+  "synthetic_fixture": true,
+  "note": "Invented references for demonstration only. Not real documents. The checklist reads references and dates, never the documents.",
+  "documents": [
+    {"type": "rail_waybill_smgs_cim", "reference": "SYNTH-SMGS-0001", "issued": "2026-11-20"},
+    {"type": "road_waybill_cmr", "not_applicable": "rail and sea route, no road leg"},
+    {"type": "bill_of_lading", "reference": "SYNTH-BL-0001", "issued": "2026-11-24"},
+    {"type": "commercial_invoice", "reference": "SYNTH-INV-0001", "issued": "2026-11-15"},
+    {"type": "packing_list", "reference": "SYNTH-PL-0001", "issued": "2026-11-15"},
+    {"type": "cargo_insurance", "reference": "SYNTH-INS-0001", "issued": "2026-11-18"}
+  ]
+}

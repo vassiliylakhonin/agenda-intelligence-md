@@ -1,0 +1,66 @@
+{
+  "format": "agenda-completeness-receipt+jws",
+  "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImRlbW8tMjAyNjEyMDUiLCJ0eXAiOiJhZ2VuZGEtY29tcGxldGVuZXNzLXJlY2VpcHQrandzIn0.eyJhdXRob3JpemF0aW9uX2dyYW50ZWQiOmZhbHNlLCJjb21wbGV0ZW5lc3MiOnsibWlzc2luZ19jb3VudCI6Niwib3V0c3RhbmRpbmdfZG9jdW1lbnRzIjpbImNvdW50ZXJwYXJ0eV9yZWdpc3RyeV9leHRyYWN0IiwiYmVuZWZpY2lhbF9vd25lcnNoaXBfc291cmNlIiwic2FuY3Rpb25zX2xpc3RfZXh0cmFjdCIsImN1c3RvbXNfb3JfcmVndWxhdG9yeV9zb3VyY2UiLCJpbnN1cmFuY2VfY2xhdXNlX29yX3VuZGVyd3JpdGVyX25vdGUiLCJ2ZXNzZWxfb3JfY2Fycmllcl9oaXN0b3J5Il0sInJlcXVpcmVkX3RvdGFsIjo2LCJzdGF0dXMiOiJpbnN1ZmZpY2llbnRfaW5mb3JtYXRpb24iLCJzdXBwbGllZF9jb3VudCI6MH0sImRvY3VtZW50X2NoZWNrbGlzdCI6eyJkb2NzZXRfaGFzaCI6InNoYTI1NjphY2M2YmQ5NmRiYzAyNzliOTA5ZTYyNGM5NjYzZGFiYWRiOGQ5ZTdlODljYzllODYxOWMwYTZjMzNlMTRiYjljIiwibGlzdGVkIjpbInJhaWxfd2F5YmlsbF9zbWdzX2NpbSIsImJpbGxfb2ZfbGFkaW5nIiwiY29tbWVyY2lhbF9pbnZvaWNlIiwicGFja2luZ19saXN0IiwiY2FyZ29faW5zdXJhbmNlIl0sImxpc3RlZF9jb3VudCI6NSwibm90X2FwcGxpY2FibGUiOnsicm9hZF93YXliaWxsX2NtciI6InJhaWwgYW5kIHNlYSByb3V0ZSwgbm8gcm9hZCBsZWcifSwibm90X2FwcGxpY2FibGVfY291bnQiOjEsIm9mZmljaWFsIjpmYWxzZSwib3V0c3RhbmRpbmciOlsiY2VydGlmaWNhdGVfb2Zfb3JpZ2luIiwidHJhbnNpdF9kZWNsYXJhdGlvbl9vcl90aXIiXSwicHJvZmlsZSI6Im1pZGRsZS1jb3JyaWRvci10cmFuc3BvcnQtZG9jcy1jYW5kaWRhdGUtOCIsInByb2ZpbGVfbGFiZWwiOiJjYW5kaWRhdGUgY2hlY2tsaXN0IGZyb20gcHVibGljIHNvdXJjZXMsIG5vdCBhbiBvZmZpY2lhbCByZWNlaXZpbmctc2lkZSBsaXN0IiwicmVxdWlyZWRfdG90YWwiOjgsInNvdXJjZXMiOlsiaHR0cHM6Ly9hZGlsZXQua3ovcnUvZ29zdXNsdWdpLzAxODAxMDE3LyIsImh0dHBzOi8vemFrb25wcmF2by5rei9lbi9hcnRpY2xlLTE3OS1kb2N1bWVudHMtY29uZmlybWluZy10aGUtaW5mb3JtYXRpb24tc3RhdGVkLWluLXRoZS1jdXN0b21zLWRlY2xhcmF0aW9uLW9mLXRoZS1jb2RlLW9uLWN1c3RvbXMtcmVndWxhdGlvbi1pbi10aGUtcmVwdWJsaWMtb2Yta2F6YWtoc3RhbiIsImh0dHBzOi8vcmVwb3NpdG9yeS51bmVzY2FwLm9yZy9zZXJ2ZXIvYXBpL2NvcmUvYml0c3RyZWFtcy9iZjE4NGQ0Yi1kM2EyLTQwNTUtYjhjYy1iNTYzNTg1YTYwZTcvY29udGVudCJdLCJzdGF0dXMiOiJwYXJ0aWFsIiwidW5rbm93bl90eXBlcyI6W119LCJkb3NzaWVyX2hhc2giOiJzaGEyNTY6NmNhYTU1Yjc5YTkwZDE2NzcwODJhY2FmNjhlNTUzYjdkNzU1YmM1MjA1Y2U2MDcxNGY0M2NhZDI0OGRlODFlZSIsImV4cCI6MTgyODAwMzYyMSwiaWF0IjoxNzk2NDY3NjIxLCJpc3MiOiJkZW1vLWlzc3Vlci1ub3QtYS1yZWdpc3RlcmVkLWtleSIsInJlY2VpcHRfaWQiOiJjcl8zMWIxNzIyMWFjMTRkNGE4MTVlNDdiMGNkNTI2MDUzYiIsInJ1bGVzIjp7ImNvbnRyYWN0X3ZlcnNpb24iOiIxLjI3LjEiLCJnYXRlIjoibWlkZGxlX2NvcnJpZG9yX2RlYWxfcmlzayIsImdhdGVfaW5wdXRfZGlnZXN0Ijoic2hhMjU2OjZjYWE1NWI3OWE5MGQxNjc3MDgyYWNhZjY4ZTU1M2I3ZDc1NWJjNTIwNWNlNjA3MTRmNDNjYWQyNDhkZTgxZWUiLCJzb3VyY2VfcmVjb3Jkc19wb2xpY3kiOiJzb3VyY2UtcmVjb3Jkcy52MSJ9LCJzY29wZSI6ImRvc3NpZXJfY29tcGxldGVuZXNzX29ubHkiLCJzb3VyY2VfY29udGVudF92ZXJpZmllZCI6ZmFsc2UsInN0YXRlbWVudCI6IkNvbXBsZXRlbmVzcyBvZiB0aGUgc3VwcGxpZWQgZG9zc2llciBtZXRhZGF0YSBvbmx5LiBOb3QgYWRtaXNzaWJpbGl0eSwgY2xlYXJhbmNlLCBhIHNhbmN0aW9ucyBkZXRlcm1pbmF0aW9uLCBzb3VyY2UgdmVyaWZpY2F0aW9uIG9yIGF1dGhvcml6YXRpb24uIEh1bWFuIHJldmlldyBpcyByZXF1aXJlZC4iLCJ0eXAiOiJhZ2VuZGEtY29tcGxldGVuZXNzLXJlY2VpcHQrandzIn0.g833PyxWGKKunZ7r8WT1MoSi_oKmsIHgiEhvktw-gxjhPnRlWkVegyY0ID0FhYxgECRO8pRI4JjKgMV_crKfMw",
+  "payload": {
+    "typ": "agenda-completeness-receipt+jws",
+    "receipt_id": "cr_31b17221ac14d4a815e47b0cd526053b",
+    "iss": "demo-issuer-not-a-registered-key",
+    "iat": 1796467621,
+    "exp": 1828003621,
+    "scope": "dossier_completeness_only",
+    "statement": "Completeness of the supplied dossier metadata only. Not admissibility, clearance, a sanctions determination, source verification or authorization. Human review is required.",
+    "dossier_hash": "sha256:6caa55b79a90d1677082acaf68e553b7d755bc5205ce60714f43cad248de81ee",
+    "rules": {
+      "gate": "middle_corridor_deal_risk",
+      "contract_version": "1.27.1",
+      "gate_input_digest": "sha256:6caa55b79a90d1677082acaf68e553b7d755bc5205ce60714f43cad248de81ee",
+      "source_records_policy": "source-records.v1"
+    },
+    "completeness": {
+      "status": "insufficient_information",
+      "required_total": 6,
+      "supplied_count": 0,
+      "missing_count": 6,
+      "outstanding_documents": [
+        "counterparty_registry_extract",
+        "beneficial_ownership_source",
+        "sanctions_list_extract",
+        "customs_or_regulatory_source",
+        "insurance_clause_or_underwriter_note",
+        "vessel_or_carrier_history"
+      ]
+    },
+    "source_content_verified": false,
+    "authorization_granted": false,
+    "document_checklist": {
+      "profile": "middle-corridor-transport-docs-candidate-8",
+      "profile_label": "candidate checklist from public sources, not an official receiving-side list",
+      "official": false,
+      "status": "partial",
+      "required_total": 8,
+      "listed_count": 5,
+      "not_applicable_count": 1,
+      "listed": [
+        "rail_waybill_smgs_cim",
+        "bill_of_lading",
+        "commercial_invoice",
+        "packing_list",
+        "cargo_insurance"
+      ],
+      "not_applicable": {
+        "road_waybill_cmr": "rail and sea route, no road leg"
+      },
+      "outstanding": [
+        "certificate_of_origin",
+        "transit_declaration_or_tir"
+      ],
+      "unknown_types": [],
+      "docset_hash": "sha256:acc6bd96dbc0279b909e624c9663dabadb8d9e7e89cc9e8619c0a6c33e14bb9c",
+      "sources": [
+        "https://adilet.kz/ru/gosuslugi/01801017/",
+        "https://zakonpravo.kz/en/article-179-documents-confirming-the-information-stated-in-the-customs-declaration-of-the-code-on-customs-regulation-in-the-republic-of-kazakhstan",
+        "https://repository.unescap.org/server/api/core/bitstreams/bf184d4b-d3a2-4055-b8cc-b563585a60e7/content"
+      ]
+    }
+  }
+}

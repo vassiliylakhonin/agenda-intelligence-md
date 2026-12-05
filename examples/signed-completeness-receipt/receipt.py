@@ -91,8 +91,17 @@ def gate_readiness(dossier: dict[str, Any]) -> dict[str, Any]:
     return result["response"]
 
 
+def docset_hash(docset: dict[str, Any]) -> str:
+    return "sha256:" + hashlib.sha256(rfc8785.dumps(docset)).hexdigest()
+
+
 def build_payload(
-    dossier: dict[str, Any], response: dict[str, Any], issuer: str, now: datetime, ttl_days: int
+    dossier: dict[str, Any],
+    response: dict[str, Any],
+    issuer: str,
+    now: datetime,
+    ttl_days: int,
+    docset: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if not 1 <= ttl_days <= MAX_TTL_DAYS:
         raise ReceiptError(f"ttl_days must be 1..{MAX_TTL_DAYS}")
@@ -101,7 +110,7 @@ def build_payload(
     cr = response["counterparty_readiness"]
     review = response.get("source_record_review", {})
     prov = response.get("run_provenance", {})
-    return {
+    payload = {
         "typ": TYP,
         "receipt_id": "cr_" + secrets.token_hex(16),
         "iss": issuer,
@@ -126,6 +135,15 @@ def build_payload(
         "source_content_verified": False,
         "authorization_granted": False,
     }
+    if docset is not None:
+        import checklist
+
+        payload["document_checklist"] = {
+            **checklist.evaluate(docset),
+            "docset_hash": docset_hash(docset),
+            "sources": checklist.PROFILE["sources"],
+        }
+    return payload
 
 
 def sign(payload: dict[str, Any], private_jwk: dict[str, str]) -> str:
@@ -140,6 +158,7 @@ def verify(
     public_jwk: dict[str, str],
     dossier: dict[str, Any] | None = None,
     now: datetime | None = None,
+    docset: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return the payload if the signature, type, expiry, scope and (optional) dossier hash all hold."""
     parts = token.split(".")
@@ -176,4 +195,12 @@ def verify(
         raise ReceiptError("receipt issued in the future")
     if dossier is not None and dossier_hash(dossier) != payload.get("dossier_hash"):
         raise ReceiptError("dossier does not match the signed hash")
+    block = payload.get("document_checklist")
+    if block is not None and (block.get("official") is not False or "candidate" not in str(block.get("profile", ""))):
+        raise ReceiptError("checklist block must be marked candidate and not official")
+    if docset is not None:
+        if block is None:
+            raise ReceiptError("receipt carries no document checklist")
+        if docset_hash(docset) != block.get("docset_hash"):
+            raise ReceiptError("document set does not match the signed hash")
     return payload

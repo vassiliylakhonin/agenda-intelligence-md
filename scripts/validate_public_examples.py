@@ -243,7 +243,10 @@ def validate_examples() -> None:
                 validate_with_schema(path, pre_action_check_schema, "pre-action-check-request")
         elif path.is_relative_to(ROOT / "examples" / "signed-completeness-receipt"):
             receipt_doc = load_json(path)
-            if (
+            if path.name.endswith("documents.json"):
+                if not isinstance(receipt_doc, dict) or not isinstance(receipt_doc.get("documents"), list):
+                    raise SystemExit(f"{path.relative_to(ROOT)} must be a document set with a documents list")
+            elif (
                 not isinstance(receipt_doc, dict)
                 or receipt_doc.get("format") != "agenda-completeness-receipt+jws"
                 or not isinstance(receipt_doc.get("token"), str)
