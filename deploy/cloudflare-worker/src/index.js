@@ -9476,7 +9476,7 @@ async function a2aResultForDualUseTechnologyExport(params, request, env = {}) {
   };
 }
 
-function structuredAgentFinancialGuardRequestFromParams(params) {
+function structuredAgentFinancialGuardRequestFromParams(params, allowPartial = false) {
   if (!params || typeof params !== "object") return null;
   const candidates = [params.request, params.financial_request, params.transaction_request, params.input, params];
   const message = params.message;
@@ -9491,12 +9491,47 @@ function structuredAgentFinancialGuardRequestFromParams(params) {
       }
     }
   }
+  let partial = null;
   for (const candidate of candidates) {
-    if (candidate && typeof candidate === "object" && candidate.transaction && candidate.intent) return candidate;
-    const parsed = typeof candidate === "string" ? tryParseJsonObject(candidate) : null;
-    if (parsed && typeof parsed === "object" && parsed.transaction && parsed.intent) return parsed;
+    const value = typeof candidate === "string" ? tryParseJsonObject(candidate) : candidate;
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    if (value.transaction && value.intent) return value;
+    if (allowPartial && !partial && ["run_id", "transaction", "intent"].some(key => Object.hasOwn(value, key))) partial = value;
   }
-  return null;
+  return partial;
+}
+
+function financialGuardA2AInputRecovery(task, input) {
+  const profile = "agent_financial_guard";
+  const tool = "agent_financial_pre_sign_check";
+  const { body } = validatePublishedInput(profile, { tool: MCP_TRIAL_TOOL, input }, true);
+  const missing = body.missing_fields || [];
+  const invalid = (body.remediation?.issues || [])
+    .filter(issue => issue.category === "rejected_data" && issue.code !== "unknown_field")
+    .map(issue => issue.field);
+  const { run_id, transaction, intent } = GATE_REQUEST_GUIDES[profile].example;
+  const recovery = {
+    missing_fields: missing,
+    invalid_fields: [...new Set(invalid)],
+    expected_location: "params.message.parts[0].data",
+    example_request: { run_id, transaction, intent: { prompt: intent.prompt } },
+    example_is_synthetic: true,
+    validation_endpoint: INPUT_VALIDATION_PATH,
+    validation_mcp_tool: INPUT_VALIDATION_TOOL,
+    validation_target_tool: tool,
+    evaluation_performed: false,
+    instruction: "Keep the fields you already supplied. Add the missing fields to your original data object, confirm any values inferred from text, and resubmit. Use the synthetic example only for its shape."
+  };
+  task.metadata.input_recovery = recovery;
+  if (missing.length) {
+    if (task.status.state === "TASK_STATE_FAILED") {
+      task.status.state = "TASK_STATE_INPUT_REQUIRED";
+      task.metadata.input_required_reason = "schema_validation_failed";
+    }
+    task.metadata.screening_performed = false;
+    task.status.message += ` Missing data paths: ${missing.join(", ")}.`;
+  }
+  return task;
 }
 
 // The guard forces velocity_limits=false on every run because the caller
@@ -9514,33 +9549,34 @@ function financialGuardVelocityLine(verdict, structured) {
 }
 
 async function a2aResultForAgentFinancialGuard(params, request, env = {}) {
-  const structured = structuredAgentFinancialGuardRequestFromParams(params);
+  const structured = structuredAgentFinancialGuardRequestFromParams(params, true);
   if (!structured) {
     const text = extractText(params).trim();
     if (text) {
-      return textIntakeResult(
+      const candidate = agentFinancialGuardTextIntakeCandidate(text);
+      return financialGuardA2AInputRecovery(textIntakeResult(
         "agent_financial_guard",
         "/v1/agent-financial/pre-sign-check",
         "schemas/v1/agent-financial-guard-request.schema.json",
-        agentFinancialGuardTextIntakeCandidate(text)
-      );
+        candidate
+      ), candidate);
     }
-    return requestGuidanceResult(
+    return financialGuardA2AInputRecovery(requestGuidanceResult(
       "agent_financial_guard",
       "/v1/agent-financial/pre-sign-check",
       "schemas/v1/agent-financial-guard-request.schema.json",
       ["Missing structured agent financial guard request"]
-    );
+    ), {});
   }
 
   const errors = validateFinancialGuardRequest(structured);
   if (errors.length > 0) {
-    return invalidRequestResult(
+    return financialGuardA2AInputRecovery(invalidRequestResult(
       "agent_financial_guard",
       "/v1/agent-financial/pre-sign-check",
       "schemas/v1/agent-financial-guard-request.schema.json",
       errors
-    );
+    ), structured);
   }
 
   const paymentTx = (request?.headers && request.headers.get("x-payment-tx")) || structured?.x402_payment_tx;
@@ -15710,7 +15746,7 @@ const DIRECT_V1_ROUTES = {
     guideProfile: "agent_financial_guard",
     schema: "schemas/v1/agent-financial-guard-request.schema.json",
     missing: "Missing structured agent financial guard request",
-    extract: structuredAgentFinancialGuardRequestFromParams,
+    extract: body => structuredAgentFinancialGuardRequestFromParams(body, true),
     errorsFor: validateFinancialGuardRequest,
     run: async (structured, request, env) => {
       const paymentTx = (request?.headers && request.headers.get("x-payment-tx")) || structured?.x402_payment_tx;

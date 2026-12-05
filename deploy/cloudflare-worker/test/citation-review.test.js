@@ -370,9 +370,13 @@ test('one click runs the fictional review once and preserves a separate draft',a
   const ui=await browser();
   const event={preventDefault(){}};
   ui.elements['raw-answer'].focus=()=>{};
+  let focused;
+  ui.elements['raw-result'].focus=()=>{focused='result';};
+  ui.elements['raw-status'].focus=()=>{focused='status';};
   assert.match(ui.html,/onclick="runNumericExample\(event\)"[^>]*>Run fictional citation example · uses 1 attempt/);
   await ui.context.runNumericExample(event);
   assert.match(ui.elements['raw-result'].textContent,/number_absent_from_cited_sources/);
+  assert.equal(focused,'result');
   const calls=()=>ui.requests.filter(r=>r.url==='/mcp/output-verification');
   assert.equal(calls().length,1);
   assert.equal(JSON.parse(calls()[0].init.body).params.name,'review_answer');

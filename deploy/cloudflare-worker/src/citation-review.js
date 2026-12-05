@@ -76,6 +76,9 @@ async function runNumericExample(event) {
   // Let the open/load beacons finish independently of the evaluation request.
   loadNumericExample(true);
   await runRawReview(event);
+  var output = document.getElementById('raw-result');
+  var status = document.getElementById('raw-status');
+  (status.textContent.startsWith('Completed:') ? output : status).focus();
 }
 function rawReviewInput() {
   var answer=document.getElementById('raw-answer').value, source=document.getElementById('raw-source').value;
@@ -231,16 +234,16 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExa
     <section class="card" aria-label="One-Claim Review introduction">
       <h2>Check one claim against its source</h2>
       <p>See where a quote differs from the excerpt or a number needs a closer look. A human reviewer checks meaning, source authenticity and factual accuracy.</p>
-      <p><button type="button" class="primary-action primary-action-main" onclick="runNumericExample(event)">Run fictional citation example · uses 1 attempt</button>
-      · <a href="#citation-claim">Check your own claim</a>
+      <p><a href="#citation-claim">Check your own claim</a>
       · <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Review a full answer locally</a></p>
       <details id="citation-numeric-example" ontoggle="recordNumericExample(this.open)"${openExample ? ' open' : ''}>
         <summary>See why “2 meters” was flagged</summary>
         <p><strong>AI claim</strong> The Orchid cable spans 2 meters.<br>
         <strong>Exact source quote</strong> “The Orchid cable spans 2 kilometers.”</p>
         <p><strong>Warning</strong> Review numeric context for <strong>2 meters</strong>. The source uses the same number with a different unit. Changing the claim to 2,000 meters clears this warning. Human review still applies.</p>
+        <button type="button" class="primary-action primary-action-main" onclick="runNumericExample(event)">Run fictional citation example · uses 1 attempt</button>
         <button type="button" onclick="loadNumericExample()">Load this example into the review form</button>
-        <p>Opening or loading this fictional example uses no trial attempt.</p>
+        <p>The live check returns the flagged line and a suggested correction. It uses one free trial attempt if admitted. Opening or loading the sample is free and uses no attempt.</p>
       </details>
     </section>
     ${allowancePanel}
@@ -284,7 +287,7 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExa
       <label for="raw-source">Source text for [s1] (optional)</label><textarea id="raw-source" rows="4" maxlength="20000" style="width:100%;font:inherit;padding:8px"></textarea>
       <p><label><input id="raw-numeric" type="checkbox"> Flag claim numbers the cited excerpt does not support (optional)</label><br><small>Canonical units, scales, dates and signs are compared against the closest number-bearing sentence; heuristic, not a meaning or truth check. Unresolved citations are not checked for numbers.</small></p>
       <button id="raw-run" type="submit" class="primary-action primary-action-main">Review answer · uses 1 attempt</button>
-      <p id="raw-status" role="status"></p><pre id="raw-result" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <p id="raw-status" role="status" tabindex="-1"></p><pre id="raw-result" hidden tabindex="-1" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
       <button id="raw-save" type="button" hidden onclick="saveOutputReview('answer_citations')">Save last completed answer review locally</button>
       <p><small>The download contains the checked answer, supplied source text and result. Later edits are not included until checked. Nothing is uploaded by saving; keep the file private if the material is private.</small></p>
     </form>
