@@ -553,6 +553,26 @@ async function logA2aTaskStage(request,env,stamp,status=200,trial){
     return await logFunnelEvent(request,'a2a_task_stage',env,null,null,null,observation);
   }catch{console.warn('A2A stage telemetry unavailable');return null;}
 }
+async function logA2aInputRecovery(request, env, stage, offered, status = 200) {
+  try {
+    const profile = agentProfile(request, env);
+    const retry = normalizePaymentTrace(request.headers.get('x-agenda-recovery-id'));
+    const id = stage === 'input_required' ? normalizePaymentTrace(offered) : retry;
+    if (!id || !['agenda', 'agent_financial_guard'].includes(profile)) return null;
+    const step = stage === 'input_required' ? (retry ? 'retry_input_required' : 'input_required') : stage;
+    if (!['input_required', 'retry_input_required', 'routing', 'evaluation_completed', 'failed'].includes(step)) return null;
+    return await logFunnelEvent(request, 'a2a_input_recovery', env, null, null, null, {
+      agent_profile: profile,
+      a2a_recovery_version: 1,
+      a2a_recovery_hash: await sha256Jcs(['agenda-a2a-recovery-v1', id]),
+      a2a_recovery_stage: step,
+      http_status: status
+    });
+  } catch {
+    console.warn('A2A input recovery telemetry unavailable');
+    return null;
+  }
+}
 async function logOutputMcpTrial(request, env, outcome, localAlternative = false) {
   try {
     if (agentProfile(request, env) !== 'agent_output_verification') return null;
@@ -593,7 +613,7 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     event: "agenda_intelligence_a2a_funnel",
     // 4: adds trace_id and caller_hash, aligning funnel rows with usage rows
     // so a card-to-invoke journey can be followed per caller.
-    event_version: step === 'output_mcp_trial' ? 9 : archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
+    event_version: step === 'a2a_input_recovery' ? 10 : step === 'output_mcp_trial' ? 9 : archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
     classification_version: 5,
     timestamp: new Date().toISOString(),
     step,
@@ -1216,6 +1236,7 @@ return {
   funnelStepForPath,
   logFunnelEvent,
   logA2aTaskStage,
+  logA2aInputRecovery,
   logOutputMcpTrial,
   logArchiveFeedback,
   logMcpDiscoveryEvent,

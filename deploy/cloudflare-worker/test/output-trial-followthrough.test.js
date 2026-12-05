@@ -15,16 +15,17 @@ const get=(env,path='/v1/trial?availability=1')=>handleRequest(new Request(origi
 const post=(env,body,extra={})=>handleRequest(new Request(origin+'/v1/trial',{method:'POST',headers:{...headers,...extra},body:JSON.stringify(body)}),env);
 const quiet=async action=>{const old=console.log;console.log=()=>{};try{await action();}finally{console.log=old;}};
 
-async function browser(profile='m2m_escrow_arbiter') {
+async function browser(profile='m2m_escrow_arbiter', path='/?owner_test=1') {
   const env=configured(profile),terms=await (await get(env)).json();
-  const html=await (await handleRequest(new Request(origin+'/?owner_test=1',{headers:{...headers,accept:'text/html'}}),env)).text();
+  const html=await (await handleRequest(new Request(origin+path,{headers:{...headers,accept:'text/html'}}),env)).text();
   const ids=['profile-run','profile-paid','profile-status','profile-result','profile-summary','profile-response','profile-request',
     'profile-feedback','profile-helpful','profile-blocked','profile-feedback-status','profile-recovery','profile-allowance',
     'profile-allowance-check','profile-progress','profile-review','profile-feedback-panel','worked-example',
     'profile-review-title','shipment-example-run'];
   const elements=Object.fromEntries(ids.map(id=>[id,{value:JSON.stringify(terms.example_request),innerHTML:'',textContent:'',hidden:true}]));
   const requests=[];
-  const context={URL,window:{location:{href:origin+'/?owner_test=1',origin},crypto},crypto,
+  elements['worked-example'].scrollIntoView=()=>{};
+  const context={URL,window:{location:{href:origin+path,origin},crypto},crypto,
     document:{getElementById:id=>elements[id],createElement:()=>({set textContent(value){this.innerHTML=String(value);}})},
     fetch:async(url,init={})=>{requests.push({url,init});return handleRequest(new Request(new URL(url,origin),
       {...init,headers:{...headers,...init.headers}}),env);}};
@@ -33,8 +34,7 @@ async function browser(profile='m2m_escrow_arbiter') {
 }
 
 test('the shipment example runs once, preserves the draft and links its result to the example',async()=>quiet(async()=>{
-  const {elements,context,requests}=await browser('kazakhstan');
-  elements['worked-example'].scrollIntoView=()=>{};
+  const {elements,context,requests}=await browser('kazakhstan','/?source=agenstry&owner_test=1#worked-example');
   let focused=false;
   elements['profile-status'].focus=()=>{focused=true;};
   const draft=JSON.stringify({route:'My own draft'});
@@ -44,6 +44,7 @@ test('the shipment example runs once, preserves the draft and links its result t
   await click();
   assert.deepEqual(requests.map(row=>new URL(row.url,origin).pathname),['/telemetry/worked-example','/v1/trial']);
   assert.equal(requests[0].init.body,undefined);
+  assert.equal(requests[0].init.headers['x-agenda-example-source'],'agenstry');
   assert.ok(requests[1].init.headers['x-example-trace-id']);
   assert.equal(requests[0].init.headers['x-example-trace-id'],requests[1].init.headers['x-example-trace-id']);
   assert.deepEqual(JSON.parse(requests[1].init.body),WORKED_EXAMPLES.kazakhstan.request);

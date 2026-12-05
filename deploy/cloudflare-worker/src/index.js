@@ -665,7 +665,7 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "content-type, idempotency-key, x-client-id, authorization, x-production-key, x-payment-tx, x-payment-signature, x-payment-trace-id, x-task-token, mcp-protocol-version, a2a-version, mcp-method, mcp-name",
+      "access-control-allow-headers": "content-type, idempotency-key, x-client-id, authorization, x-production-key, x-payment-tx, x-payment-signature, x-payment-trace-id, x-task-token, mcp-protocol-version, a2a-version, mcp-method, mcp-name, x-agenda-recovery-id",
       ...extraHeaders
     }
   });
@@ -9501,7 +9501,7 @@ function structuredAgentFinancialGuardRequestFromParams(params, allowPartial = f
   return partial;
 }
 
-function financialGuardA2AInputRecovery(task, input) {
+function financialGuardA2AInputRecovery(task, input, request, version) {
   const profile = "agent_financial_guard";
   const tool = "agent_financial_pre_sign_check";
   const { body } = validatePublishedInput(profile, { tool: MCP_TRIAL_TOOL, input }, true);
@@ -9510,11 +9510,12 @@ function financialGuardA2AInputRecovery(task, input) {
     .filter(issue => issue.category === "rejected_data" && issue.code !== "unknown_field")
     .map(issue => issue.field);
   const { run_id, transaction, intent } = GATE_REQUEST_GUIDES[profile].example;
+  const example = { run_id, transaction, intent: { prompt: intent.prompt } };
   const recovery = {
     missing_fields: missing,
     invalid_fields: [...new Set(invalid)],
     expected_location: "params.message.parts[0].data",
-    example_request: { run_id, transaction, intent: { prompt: intent.prompt } },
+    example_request: example,
     example_is_synthetic: true,
     validation_endpoint: INPUT_VALIDATION_PATH,
     validation_mcp_tool: INPUT_VALIDATION_TOOL,
@@ -9522,6 +9523,18 @@ function financialGuardA2AInputRecovery(task, input) {
     evaluation_performed: false,
     instruction: "Keep the fields you already supplied. Add the missing fields to your original data object, confirm any values inferred from text, and resubmit. Use the synthetic example only for its shape."
   };
+  if (version) {
+    const isV1 = version === A2A_PROTOCOL_VERSION;
+    const part = { data: example, mediaType: 'application/json' };
+    recovery.wire_request = a2aRecoveryWire(request, version, {
+      jsonrpc: '2.0', id: 'financial-recovery-example', method: isV1 ? 'SendMessage' : 'message/send',
+      params: { message: isV1
+        ? { messageId: 'financial-recovery-example', role: 'ROLE_USER', parts: [part] }
+        : { role: 'user', parts: [{ kind: 'data', ...part }] } }
+    });
+    recovery.instruction += ' Send the corrected request explicitly with fresh IDs and keep the example’s X-Agenda-Recovery-Id header to link the retry.';
+    recovery.automatic_retry = false;
+  }
   task.metadata.input_recovery = recovery;
   if (missing.length) {
     if (task.status.state === "TASK_STATE_FAILED") {
@@ -9548,7 +9561,7 @@ function financialGuardVelocityLine(verdict, structured) {
     : "UNKNOWN (no caller policy supplied)";
 }
 
-async function a2aResultForAgentFinancialGuard(params, request, env = {}) {
+async function a2aResultForAgentFinancialGuard(params, request, env = {}, version = null) {
   const structured = structuredAgentFinancialGuardRequestFromParams(params, true);
   if (!structured) {
     const text = extractText(params).trim();
@@ -9559,14 +9572,14 @@ async function a2aResultForAgentFinancialGuard(params, request, env = {}) {
         "/v1/agent-financial/pre-sign-check",
         "schemas/v1/agent-financial-guard-request.schema.json",
         candidate
-      ), candidate);
+      ), candidate, request, version);
     }
     return financialGuardA2AInputRecovery(requestGuidanceResult(
       "agent_financial_guard",
       "/v1/agent-financial/pre-sign-check",
       "schemas/v1/agent-financial-guard-request.schema.json",
       ["Missing structured agent financial guard request"]
-    ), {});
+    ), {}, request, version);
   }
 
   const errors = validateFinancialGuardRequest(structured);
@@ -9576,7 +9589,7 @@ async function a2aResultForAgentFinancialGuard(params, request, env = {}) {
       "/v1/agent-financial/pre-sign-check",
       "schemas/v1/agent-financial-guard-request.schema.json",
       errors
-    ), structured);
+    ), structured, request, version);
   }
 
   const paymentTx = (request?.headers && request.headers.get("x-payment-tx")) || structured?.x402_payment_tx;
@@ -12148,6 +12161,7 @@ const {
   logMcpDiscoveryEvent,
   logInputValidationEvent,
   logA2aTaskStage,
+  logA2aInputRecovery,
   logOutputMcpTrial,
   logArchiveFeedback,
   logPaymentEvent,
@@ -12466,17 +12480,23 @@ function agendaRoutingExample(version) {
   };
 }
 
+function a2aRecoveryWire(request, version, example) {
+  // This correlation ID is optional telemetry. It grants no task access or admission.
+  const retry = normalizePaymentTrace(request.headers.get('x-agenda-recovery-id'));
+  return {
+    url: new URL('/message/send', request.url).href,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'A2A-Version': version, 'X-Agenda-Recovery-Id': retry || crypto.randomUUID() },
+    body: JSON.stringify(example)
+  };
+}
+
 function agendaRoutingInputRecovery(request, version, example = agendaRoutingExample(version)) {
   return {
     missing_fields: [{path:"params.message.parts[0].text", type:"non_empty_string",
       description:"State the question and name the route, counterparty or document and the decision it feeds."}],
-    wire_request: {
-      url:new URL("/message/send", request.url).href,
-      method:"POST",
-      headers:{"Content-Type":"application/json", "A2A-Version":version},
-      body:JSON.stringify(example)
-    },
-    instruction:"This example routes a fictional question for free. For your own request, replace the text with your question, use fresh IDs, serialize it as JSON and send it explicitly.",
+    wire_request: a2aRecoveryWire(request, version, example),
+    instruction:"This example routes a fictional question for free. For your own request, replace the text with your question, use fresh IDs and send it explicitly. Keep X-Agenda-Recovery-Id to link the retry.",
     example_is_synthetic:true,
     automatic_retry:false,
     payment_required:false,
@@ -13242,7 +13262,8 @@ async function _handleJsonRpcInner(payload, request, env = {}, ctx = {}) {
       if (prior.status.state !== "TASK_STATE_INPUT_REQUIRED") return unsupportedTaskOperation(id);
     }
     const { result, promptChars, structuredChars, modulesUsed } = await runProfileRequest(profile, params, request, env, version);
-    const stage=executionTaskStage(result,{routing:isFreeRoutingCall(profile,params),utility:['fleet_directory','decision_policies_list','decision_verify'].includes(params.capability)});
+    const routing = isFreeRoutingCall(profile, params);
+    const stage=executionTaskStage(result,{routing,utility:['fleet_directory','decision_policies_list','decision_verify'].includes(params.capability)});
     result.metadata={...(result.metadata||{}),task_progress:stage};
     if(result.metadata.operation==='document_archive_route'){
       await logA2aTaskStage(request,env,stage);
@@ -13275,6 +13296,9 @@ async function _handleJsonRpcInner(payload, request, env = {}, ctx = {}) {
       }
     }
     await logA2aTaskStage(request,env,stage);
+    if ((profile === 'agenda' && routing) || profile === 'agent_financial_guard') {
+      await logA2aInputRecovery(request, env, stage.stage, result.metadata.input_recovery?.wire_request?.headers?.['X-Agenda-Recovery-Id']);
+    }
     const event = await logUsageEvent(request, {
       jsonrpc_method: payload.method,
       jsonrpc_id_present: payload.id !== undefined,
@@ -14364,7 +14388,7 @@ async function runProfileRequest(profile, params, request, env = {}, a2aVersion 
       promptChars = structured && structured.risk_question ? structured.risk_question.length : 0;
       modulesUsed = ["dual_use_technology_export"];
     } else if (profile === "agent_financial_guard") {
-      result = await a2aResultForAgentFinancialGuard(params, request, env);
+      result = await a2aResultForAgentFinancialGuard(params, request, env, a2aVersion);
       const structured = structuredAgentFinancialGuardRequestFromParams(params);
       promptChars = structured && structured.intent ? String(structured.intent.prompt || "").length : 0;
       modulesUsed = ["agent_financial_guard"];
@@ -16803,6 +16827,9 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
         operation.validationCategory === 'missing_input' && isFreeRoutingCall(profile,body.params);
       const example = missingRoutingQuestion ? agendaRoutingExample(version) : null;
       const recovery = example ? agendaRoutingInputRecovery(request,version,example) : null;
+      if (recovery) {
+        await logA2aInputRecovery(request, env, 'input_required', recovery.wire_request.headers['X-Agenda-Recovery-Id'], 400);
+      }
       const paidHint = recovery ? {
         transport:'a2a', required_fields:recovery.missing_fields.map(field=>field.path),
         example_request:example, headers:recovery.wire_request.headers,
@@ -17007,7 +17034,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       headers: {
         "access-control-allow-origin": "*",
         "access-control-allow-methods": "GET, POST, OPTIONS",
-        "access-control-allow-headers": "content-type, idempotency-key, x-client-id, authorization, mcp-method, mcp-name, x-payment-tx, x-payment-signature, payment-signature, x-payment-trace-id, x-production-key, mcp-protocol-version, a2a-version, x-trace-id, x-task-token"
+        "access-control-allow-headers": "content-type, idempotency-key, x-client-id, authorization, mcp-method, mcp-name, x-payment-tx, x-payment-signature, payment-signature, x-payment-trace-id, x-production-key, mcp-protocol-version, a2a-version, x-trace-id, x-task-token, x-agenda-recovery-id"
       }
     });
   }
