@@ -173,3 +173,57 @@ test('Agenda keeps structured field errors and offers free routing to a legacy d
     assert.equal((await retried.json()).result.status.state,'TASK_STATE_COMPLETED');
   } finally {console.log=old;}
 });
+
+for (const version of ['1.0','0.3']) {
+  test(`A2A ${version} links the incomplete request and its explicit retry to the server outcome`,async()=>{
+    const captures=[],old=console.log;
+    console.log=value=>captures.push(value);
+    const endpoint=origin+'/message/send';
+    const v1=version==='1.0';
+    const make=(id,part)=>({jsonrpc:'2.0',id,method:v1?'SendMessage':'message/send',
+      params:{message:{messageId:id,role:v1?'ROLE_USER':'user',parts:[part]}}});
+    const baseHeaders={'Content-Type':'application/json','A2A-Version':version,'X-Client-Id':'agenda-owner-input-recovery'};
+    const post=(settings,body,headers=baseHeaders)=>handleRequest(new Request(endpoint,{
+      method:'POST',headers,body:JSON.stringify(body)
+    }),settings);
+    try {
+      for (const profile of ['agenda','agent_financial_guard']) {
+        const settings={...env(profile),BILLING_MODE:profile==='agenda'?'pay_per_call':'freemium',
+          X402_STANDARD:'1',TASK_SCOPE_AUTH_REQUIRED:'1'};
+        const partial={run_id:'caller-retains-this-id',transaction:{network:'base_mainnet',token:'USDC',amount_usd:0}};
+        const data=profile==='agenda'?{text:' '}: {data:partial,mediaType:'application/json'};
+        const part=v1?data:{kind:profile==='agenda'?'text':'data',...data};
+        const initial=await post(settings,make('open',part));
+        const received=await initial.json(), task=received.result?.task || received.result;
+        const recovery=task?.metadata.input_recovery || received.error?.data?.input_recovery;
+        const tracking=recovery.wire_request.headers['X-Agenda-Recovery-Id'];
+        assert.match(tracking,/^[a-f0-9-]{36}$/);
+        assert.equal(initial.status,profile==='agenda'?400:200);
+        assert.equal(recovery.wire_request.headers['A2A-Version'],version);
+        assert.equal(recovery.automatic_retry,false);
+        assert.ok(!JSON.stringify(recovery).includes(partial.run_id));
+        const headers={...baseHeaders,...recovery.wire_request.headers};
+        const stillMissing=await post(settings,make('still-missing',part),headers);
+        assert.equal(stillMissing.status,initial.status);
+        const wire=JSON.parse(recovery.wire_request.body);
+        const valid=wire.params.message.parts[0];
+        if (profile==='agent_financial_guard') {
+          assert.deepEqual(new Set(recovery.missing_fields),new Set(['/transaction/recipient','/intent']));
+          valid.data={...partial,transaction:{...partial.transaction,recipient:valid.data.transaction.recipient},intent:valid.data.intent};
+        }
+        const resumed=await post(settings,make('repaired',valid),headers);
+        assert.equal(resumed.status,200);
+        assert.equal(resumed.headers.get('payment-required'),null);
+        const body=(await resumed.json()).result;
+        const stage=profile==='agenda'?'routing':'evaluation_completed';
+        assert.equal((body.task || body).metadata.task_progress.stage,stage);
+        const events=captures.filter(e=>e?.step==='a2a_input_recovery' && e.agent_profile===profile);
+        assert.deepEqual(events.map(e=>e.a2a_recovery_stage),['input_required','retry_input_required',stage]);
+        assert.equal(new Set(events.map(e=>e.a2a_recovery_hash)).size,1);
+        assert.match(events[0].a2a_recovery_hash,/^sha256:[a-f0-9]{64}$/);
+        assert.ok(!JSON.stringify(events).includes(tracking));
+        assert.ok(!JSON.stringify(events).includes(partial.run_id));
+      }
+    } finally {console.log=old;}
+  });
+}
