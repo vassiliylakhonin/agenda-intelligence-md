@@ -1,0 +1,36 @@
+{
+  "format": "agenda-completeness-receipt+jws",
+  "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImRlbW8tMjAyNjEyMDUiLCJ0eXAiOiJhZ2VuZGEtY29tcGxldGVuZXNzLXJlY2VpcHQrandzIn0.eyJhdXRob3JpemF0aW9uX2dyYW50ZWQiOmZhbHNlLCJjb21wbGV0ZW5lc3MiOnsibWlzc2luZ19jb3VudCI6Niwib3V0c3RhbmRpbmdfZG9jdW1lbnRzIjpbImNvdW50ZXJwYXJ0eV9yZWdpc3RyeV9leHRyYWN0IiwiYmVuZWZpY2lhbF9vd25lcnNoaXBfc291cmNlIiwic2FuY3Rpb25zX2xpc3RfZXh0cmFjdCIsImN1c3RvbXNfb3JfcmVndWxhdG9yeV9zb3VyY2UiLCJpbnN1cmFuY2VfY2xhdXNlX29yX3VuZGVyd3JpdGVyX25vdGUiLCJ2ZXNzZWxfb3JfY2Fycmllcl9oaXN0b3J5Il0sInJlcXVpcmVkX3RvdGFsIjo2LCJzdGF0dXMiOiJpbnN1ZmZpY2llbnRfaW5mb3JtYXRpb24iLCJzdXBwbGllZF9jb3VudCI6MH0sImRvc3NpZXJfaGFzaCI6InNoYTI1Njo2Y2FhNTViNzlhOTBkMTY3NzA4MmFjYWY2OGU1NTNiN2Q3NTViYzUyMDVjZTYwNzE0ZjQzY2FkMjQ4ZGU4MWVlIiwiZXhwIjoxODI4MDAyMzMwLCJpYXQiOjE3OTY0NjYzMzAsImlzcyI6ImRlbW8taXNzdWVyLW5vdC1hLXJlZ2lzdGVyZWQta2V5IiwicmVjZWlwdF9pZCI6ImNyXzE3MzI3ZmVlMDkzOTI4OGU0YmZhOWE0NDcwMjE5NjViIiwicnVsZXMiOnsiY29udHJhY3RfdmVyc2lvbiI6IjEuMjcuMSIsImdhdGUiOiJtaWRkbGVfY29ycmlkb3JfZGVhbF9yaXNrIiwiZ2F0ZV9pbnB1dF9kaWdlc3QiOiJzaGEyNTY6NmNhYTU1Yjc5YTkwZDE2NzcwODJhY2FmNjhlNTUzYjdkNzU1YmM1MjA1Y2U2MDcxNGY0M2NhZDI0OGRlODFlZSIsInNvdXJjZV9yZWNvcmRzX3BvbGljeSI6InNvdXJjZS1yZWNvcmRzLnYxIn0sInNjb3BlIjoiZG9zc2llcl9jb21wbGV0ZW5lc3Nfb25seSIsInNvdXJjZV9jb250ZW50X3ZlcmlmaWVkIjpmYWxzZSwic3RhdGVtZW50IjoiQ29tcGxldGVuZXNzIG9mIHRoZSBzdXBwbGllZCBkb3NzaWVyIG1ldGFkYXRhIG9ubHkuIE5vdCBhZG1pc3NpYmlsaXR5LCBjbGVhcmFuY2UsIGEgc2FuY3Rpb25zIGRldGVybWluYXRpb24sIHNvdXJjZSB2ZXJpZmljYXRpb24gb3IgYXV0aG9yaXphdGlvbi4gSHVtYW4gcmV2aWV3IGlzIHJlcXVpcmVkLiIsInR5cCI6ImFnZW5kYS1jb21wbGV0ZW5lc3MtcmVjZWlwdCtqd3MifQ.rLYNhnzOb9ajpIzx08jydjR9WhDPkwV8H52_pSCjiSkZzP7yjXv0p8zALCLxVg-cvO7tf6juTHrJ_72YgJp4Zg",
+  "payload": {
+    "typ": "agenda-completeness-receipt+jws",
+    "receipt_id": "cr_17327fee0939288e4bfa9a447021965b",
+    "iss": "demo-issuer-not-a-registered-key",
+    "iat": 1796466330,
+    "exp": 1828002330,
+    "scope": "dossier_completeness_only",
+    "statement": "Completeness of the supplied dossier metadata only. Not admissibility, clearance, a sanctions determination, source verification or authorization. Human review is required.",
+    "dossier_hash": "sha256:6caa55b79a90d1677082acaf68e553b7d755bc5205ce60714f43cad248de81ee",
+    "rules": {
+      "gate": "middle_corridor_deal_risk",
+      "contract_version": "1.27.1",
+      "gate_input_digest": "sha256:6caa55b79a90d1677082acaf68e553b7d755bc5205ce60714f43cad248de81ee",
+      "source_records_policy": "source-records.v1"
+    },
+    "completeness": {
+      "status": "insufficient_information",
+      "required_total": 6,
+      "supplied_count": 0,
+      "missing_count": 6,
+      "outstanding_documents": [
+        "counterparty_registry_extract",
+        "beneficial_ownership_source",
+        "sanctions_list_extract",
+        "customs_or_regulatory_source",
+        "insurance_clause_or_underwriter_note",
+        "vessel_or_carrier_history"
+      ]
+    },
+    "source_content_verified": false,
+    "authorization_granted": false
+  }
+}
