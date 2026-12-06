@@ -153,6 +153,29 @@ def cmd_check(args):
         raise SystemExit(1)
 
 
+def cmd_check_source_freshness(args):
+    """Re-fetch packet sources by URL and report which ones changed (opt-in, network)."""
+    from agenda_intelligence.source_freshness import check_source_freshness
+
+    path = Path(args.path)
+    if not path.is_file():
+        raise SystemExit(f"Not found: {path}")
+    try:
+        packet = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"Invalid JSON: {exc}")
+    if not isinstance(packet, dict) or not isinstance(packet.get("sources"), list):
+        raise SystemExit("Expected an evidence-packet JSON object with a sources list")
+    report = check_source_freshness(packet)
+    if args.format == "json":
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        for item in report["sources"]:
+            print(f"{item['source_id']}: {item['status']} ({item.get('note', 'supplied text still present')})")
+    if args.strict and not report["all_sources_unchanged"]:
+        raise SystemExit(1)
+
+
 def cmd_review(args):
     """Review claims against caller-selected local source files."""
 
@@ -1529,6 +1552,14 @@ def main():
     p.add_argument("--out", help="Write JSON or SARIF output to this file instead of stdout")
     p.add_argument("--strict", action="store_true", help="Exit 1 unless every packet claim is complete")
     p.set_defaults(func=cmd_check)
+    p = sub.add_parser(
+        "check-source-freshness",
+        help="Re-fetch evidence-packet source URLs and report sources whose supplied text changed (network)",
+    )
+    p.add_argument("path", help="Evidence-packet JSON file; sources need a url to be checked")
+    p.add_argument("--format", choices=["text", "json"], default="text")
+    p.add_argument("--strict", action="store_true", help="Exit 1 unless every source is fetched and unchanged")
+    p.set_defaults(func=cmd_check_source_freshness)
     # review: local document adapter over the stable evidence-packet contract
     p = sub.add_parser(
         "review",

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+- Add opt-in `check-source-freshness`: re-fetches evidence-packet source URLs and reports `source_changed` (claim not rechecked), `fetch_failed` or `no_url` instead of a silent pass. Local CLI only; the packet schema and hosted workers are unchanged.
+
 ## 1.27.1 — 2026-12-02
 
 ### Agent Financial Guard: free evaluation pilot (2026-12-03)
