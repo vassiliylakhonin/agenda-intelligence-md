@@ -1,5 +1,6 @@
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
 import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
+import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
 import { mineralPreparationPlan } from './mineral-preparation.js';
 import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFILES} from './remediation.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
@@ -15472,7 +15473,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17103,7 +17104,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     let guide = llmsTextForProfile(profile, originFromRequest(request));
     guide += `\n\n## Browse public projects without running an evaluation\n- [Public AI evidence, agent governance and Middle Corridor project directory](${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH})\n`;
     if (profile === "agenda") {
-      guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n`;
+      guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n- [Aktau Port Modernisation: EBRD financing reconciliation](${AGENDA_PUBLIC_ORIGIN}${AKTAU_FINANCING_CASE_PATH}) — public-source case, calculation and diligence gaps.\n`;
     }
     else {
       guide += `- [Vassiliy Lakhonin: research and project inquiries](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH})\n`;
@@ -17319,6 +17320,15 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     return jsonResponse(buildJwks(env.AGENT_CARD_SIGNING_KEY || env.AGENT_CARD_PRIVATE_JWK), 200, {
       "cache-control": "public, max-age=3600",
       ...aiCatalogHeaders(request)
+    });
+  }
+
+  if (deploymentProfile === "agenda" && (request.method === "GET" || request.method === "HEAD") &&
+      (url.pathname === AKTAU_FINANCING_CASE_PATH || url.pathname === AKTAU_FINANCING_CASE_PATH + "/")) {
+    const origin = publicSiteOrigin(request, env);
+    if (origin !== url.origin || url.pathname.endsWith("/")) return Response.redirect(origin + AKTAU_FINANCING_CASE_PATH + url.search, 308);
+    return htmlResponse(request.method === "HEAD" ? null : aktauFinancingCaseHtml({origin, escapeHtml, contactEmail: SUPPORT_CONTACT_EMAIL}), 200, {
+      "cache-control": "public, max-age=300", "x-content-type-options": "nosniff"
     });
   }
 
