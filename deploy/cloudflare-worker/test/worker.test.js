@@ -666,7 +666,8 @@ test("AI catalog advertises real agentic resources without traction claims", () 
       "urn:air:agenda-intelligence-a2a.example.workers.dev:entitymap:agenda-intelligence-md",
       "urn:air:agenda-intelligence-a2a.example.workers.dev:artifact:confidential-project-room-profile",
       "urn:air:agenda-intelligence-a2a.example.workers.dev:schema:agenda-intelligence-v1",
-      "urn:air:agenda-intelligence-a2a.example.workers.dev:policy:source-policy"
+      "urn:air:agenda-intelligence-a2a.example.workers.dev:policy:source-policy",
+      "urn:air:agenda-intelligence-a2a.example.workers.dev:web:public-project-directory"
     ]
   );
   assert.equal(

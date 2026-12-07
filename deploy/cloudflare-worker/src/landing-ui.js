@@ -1,4 +1,5 @@
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
+import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH } from './web-discovery.js';
 import { TRIAL_NEXT_STEPS_SCRIPT } from './trial-next-steps.js';
 import { MINERAL_WORKFLOW_CLIENT_SCRIPT } from './mineral-workflow-client.js';
 import { WORKED_EXAMPLES, FOCUSED_WORKED_EXAMPLES } from "./worked-examples.js";
@@ -31,7 +32,7 @@ import { projectHandoffValue, prepareHandoff, handoffHtml, HANDOFF_CLIENT_SCRIPT
 // Browser presentation only. Runtime decisions are supplied by the controller.
 import { BASE_USDC_WALLET, DOCS_URL, PACKAGE_URL, REPOSITORY_URL, SUPPORT_CONTACT_EMAIL, SUPPORT_HOURS_LOCAL, VERSION, MIDDLE_CORRIDOR_DOCS_URL, TIER_MICRO_CHECK_USDC_AMOUNT, TIER_MICRO_DISPUTE_USDC_AMOUNT, TIER_PRO_USDC_AMOUNT } from "./profiles.js";
 
-export function createLandingRenderer({ originFromRequest, publicSiteOrigin, agentProfile, agentCard, escapeHtml, agentCardProtocolVersion, PROVIDER_SITE_URL, GATE_REQUEST_GUIDES, fleetDirectoryResponse, inputSchemaForProfile }) {
+export function createLandingRenderer({ originFromRequest, publicSiteOrigin, agentProfile, agentCard, escapeHtml, agentCardProtocolVersion, GATE_REQUEST_GUIDES, fleetDirectoryResponse, inputSchemaForProfile }) {
 function landingHtml(request, env, externalClient = false) {
   const origin = originFromRequest(request);
   const canonicalOrigin = publicSiteOrigin(request, env);
@@ -292,7 +293,7 @@ button:hover { border-color:var(--accent); }
 <body>
 <header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${agendaHome ? 'Agenda Intelligence' : escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site">${agendaHome
     ? `<a href="#start-here">Review examples</a><a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a><a href="${RESEARCH_PORTFOLIO_PATH}">Research &amp; consulting</a>`
-    : '<a href="https://agendamcp.dpdns.org/#review-directory">All profiles</a>'}<a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>
+    : `<a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">All projects</a>`}<a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>
 <main>
   ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
   <h1>${agendaHome ? 'Find missing evidence before you sign, ship, or publish' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
@@ -450,7 +451,7 @@ button:hover { border-color:var(--accent); }
   ${isKazakhstan || profile === 'gulf_maritime_exposure' ? `<p><a href="${REPOSITORY_URL}/blob/main/examples/kazakhstan-middle-corridor/reviewer-handoff.md">Open a sample shipment dossier and five-file pilot</a>.</p>` : ''}
   <nav>${agendaHome
     ? '<a href="#review-directory" onclick="document.getElementById(\'review-directory\').open = true">All profiles</a>'
-    : '<a href="https://agendamcp.dpdns.org/#review-directory">All profiles</a>'} · <a href="#connect-mcp" onclick="document.getElementById('agent-integration').open = true">Connect MCP</a> · <a href="https://vizier.agendamcp.dpdns.org/">Vizier authorization</a> · <a href="${origin}/trust">Trust &amp; limitations</a> · <a href="${origin}/privacy">Privacy</a></nav>
+    : `<a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">All projects</a>`} · <a href="#connect-mcp" onclick="document.getElementById('agent-integration').open = true">Connect MCP</a> · <a href="https://vizier.agendamcp.dpdns.org/">Vizier authorization</a> · <a href="${origin}/trust">Trust &amp; limitations</a> · <a href="${origin}/privacy">Privacy</a></nav>
   <details id="agent-integration"><summary>${agendaHome ? 'For developers · MCP, A2A and API' : 'Agent integration and connection details'}</summary>
   <section id="connect-mcp" class="card" aria-labelledby="connect-mcp-title">
     <h2 id="connect-mcp-title">Connect your agent</h2>
@@ -726,11 +727,12 @@ button:hover { border-color:var(--accent); }
     <li>${isKazakhstan ? `Use case: <a href="${MIDDLE_CORRIDOR_DOCS_URL}">Kazakhstan / Middle Corridor</a>` : `Docs: <a href="${DOCS_URL}">MCP integration</a>`}</li>
   </ul>
 
-  <h2>Talk to a person</h2>
+  <h2 id="project-contact">Talk to a person</h2>
   <p>${escapeHtml(SUPPORT_HOURS_LOCAL)}. If you have a live file, say what decision it feeds and when it is due — that is enough to start.</p>
   <ul>
     <li><span class="label">Email:</span> <a href="mailto:${SUPPORT_CONTACT_EMAIL}?subject=${encodeURIComponent(card.name)}">${SUPPORT_CONTACT_EMAIL}</a></li>
-    <li><span class="label">Who runs this:</span> <a href="${PROVIDER_SITE_URL}">${PROVIDER_SITE_URL.replace("https://", "")}</a></li>
+    <li><span class="label">Research and implementation:</span> <a href="${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}">Vassiliy Lakhonin, project portfolio and inquiries</a></li>
+    <li><a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">Browse the public project directory</a></li>
   </ul>
 
   <section class="card" aria-labelledby="capability-request-title">

@@ -61,7 +61,7 @@ test('public navigation and llms guide point to the reachable custom-domain flee
   const html = await (await handleRequest(new Request(origin,{headers:{accept:'text/html'}}),env)).text();
   assert.match(html,/href="#review-directory"[^>]*>All profiles/);
   const specialist = await (await handleRequest(new Request(origin,{headers:{accept:'text/html'}}),{AGENT_PROFILE:'kazakhstan'})).text();
-  assert.ok(specialist.includes('href="https://agendamcp.dpdns.org/#review-directory">All profiles'));
+  assert.ok(specialist.includes('href="https://agendamcp.dpdns.org/project-directory">All projects'));
   assert.ok(html.includes('href="https://vizier.agendamcp.dpdns.org/">Vizier authorization'));
   assert.ok(html.includes('href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">Middle Corridor'));
   const guide = await (await handleRequest(new Request(origin+'/llms.txt'),env)).text();
@@ -85,7 +85,7 @@ test('every profile landing links its MCP setup and uses a search sitemap for pu
     assert.ok(page.includes('href="#connect-mcp"'));
     const sitemap = await (await handleRequest(new Request(origin + '/sitemap.xml'), env)).text();
     const publicPaths = gate.profile === 'agenda'
-      ? ['/', '/work-with-vassiliy', '/sample-dossier', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+      ? ['/', '/work-with-vassiliy', '/project-directory', '/trust', '/privacy', '/terms', '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
     assert.equal(sitemap.match(/<loc>/g).length, publicPaths.length);
     for (const path of publicPaths) assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), `${gate.profile} sitemap should include ${path}`);
     assert.doesNotMatch(sitemap, /\.well-known|openapi\.json|llms\.txt/);
