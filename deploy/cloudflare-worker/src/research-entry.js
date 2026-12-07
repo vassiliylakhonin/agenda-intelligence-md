@@ -18,7 +18,7 @@ export default {
       const card=await response.json();
       card.capabilities??={};card.capabilities.extensions??=[];
       card.capabilities.extensions.push({uri:'https://agendamcp.dpdns.org/capabilities/corridor-research',required:false,
-        description:'Experimental bounded Middle Corridor/Caspian research; human review required.',
+        description:'Experimental research on covered Central Asian transport segments; human review required.',
         params:{discovery:'/.well-known/corridor-research.json',...researchDiscovery(env)}});
       delete card.signatures;
       return Response.json(await maybeSignCard(card,env),{status:response.status,headers:response.headers});
