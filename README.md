@@ -87,7 +87,7 @@ AI drafts. Humans decide.
 
 ## What this is
 
-An inspectable check between generated output and the evidence supplied with it:
+Agenda Intelligence MD is a deterministic evidence-packet linter: an inspectable check between generated output and the evidence supplied with it.
 
 ```text
 Claims + source excerpts → deterministic checks → findings → revise → recheck → human review
