@@ -103,6 +103,13 @@ function termsContent(profile, env, origin) {
   </section>`;
 }
 
+const pageDescriptions = {
+  '/trust': 'What Agenda Intelligence checks, what it cannot verify, and where human review remains necessary.',
+  '/privacy': 'How Agenda Intelligence handles supplied evidence, local workspaces, telemetry and payment records.',
+  '/terms': 'Agenda Intelligence service conditions, evaluation access, payments, result recovery and human-delivered work.'
+};
+const headEscape = (value) => String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+
 export function trustPage(path, profile = 'agenda', env = {}, origin = '') {
   const research = profile === 'agenda' && env.RESEARCH_ENABLED === '1';
   const content = path === '/privacy' ? privacyContent(research)
@@ -113,10 +120,12 @@ export function trustPage(path, profile = 'agenda', env = {}, origin = '') {
     `<a href="${url}"${url === path ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Agenda Intelligence</title>
+    <meta name="description" content="${pageDescriptions[path] || pageDescriptions['/trust']}">
+    <link rel="canonical" href="${headEscape((origin || root) + (titles[path] ? path : '/trust'))}">
     <style>
       body{font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17202b;background:#f3f5f9;margin:0}main,nav{max-width:760px;margin:auto;padding:20px 22px}main{padding-bottom:64px}nav{display:flex;flex-wrap:wrap;gap:8px 16px;border-bottom:1px solid #dfe6ee}a{color:#1e5b8c}a[aria-current=page]{font-weight:700}a:focus-visible{outline:3px solid #1e5b8c;outline-offset:3px}h1{line-height:1.2}h2{margin:28px 0 8px;font-size:1.2em}p,dl{margin:0 0 14px}dt{font-weight:700}dd{margin:0 0 14px}code{overflow-wrap:anywhere}.updated{font-size:15px;color:#536173}
     </style></head><body>
-    <nav aria-label="Site"><a href="/">Agenda Intelligence</a>${nav}</nav>
+    <nav aria-label="Site"><a href="/">Agenda Intelligence</a><a href="${root}/project-directory">All projects</a>${nav}</nav>
     <main><h1>${title}</h1><p class="updated">Updated ${updated}. Operator: Vassiliy Lakhonin. <a href="mailto:${SUPPORT_CONTACT_EMAIL}">Contact</a>.</p>${content}</main>
     </body></html>`;
 }

@@ -56,7 +56,7 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   </style>
 </head>
 <body>
-<header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="#contact">Contact</a></nav></header>
+<header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="/project-directory">All projects</a> · <a href="#contact">Contact</a></nav></header>
 <main>
   <p class="location">Independent researcher and tool builder · Almaty, Kazakhstan</p>
   <h1>Vassiliy Lakhonin</h1>

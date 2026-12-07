@@ -43,15 +43,15 @@ See /privacy for processing and retention boundaries. Contact the operator to ag
 `;
 }
 export const SAMPLE_DOSSIER_MD = sampleDossierMd();
-export function sampleDossierHtml(params = {}) {
- return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic evidence-review dossier</title><style>body{font:16px/1.6 system-ui;max-width:850px;margin:40px auto;padding:24px;color:#172033}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}@media print{nav{display:none}@page{size:A4;margin:18mm}}</style><nav><a href="/">Product</a> · <a href="/sample-dossier.md">Markdown</a> · <button onclick="window.print()">Print / Save as PDF</button></nav><pre>${escapeHtml(sampleDossierMd(params))}</pre></html>`;
+export function sampleDossierHtml(params = {}, publicExample = false) {
+ return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic evidence-review dossier</title>${publicExample ? '<meta name="description" content="Synthetic supply-chain evidence dossier showing missing classification, ownership and shipment documents before human review."><link rel="canonical" href="https://agendamcp.dpdns.org/sample-dossier.html">' : '<meta name="robots" content="noindex">'}<style>body{font:16px/1.6 system-ui;max-width:850px;margin:40px auto;padding:24px;color:#172033}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}@media print{nav{display:none}@page{size:A4;margin:18mm}}</style></head><body><nav><a href="/">Product</a> · <a href="/sample-dossier.md">Markdown</a> · <button onclick="window.print()">Print / Save as PDF</button></nav><main><h1>${publicExample ? "Synthetic evidence-review dossier" : "Evidence-review dossier export"}</h1><pre>${escapeHtml(sampleDossierMd(params))}</pre></main></body></html>`;
 }
-function respond(request, params = {}) {
+function respond(request, params = {}, publicExample = false) {
  const url = new URL(request.url);
  const md = url.pathname.endsWith(".md") || url.searchParams.get("format") === "md" || /text\/(markdown|plain)/.test(request.headers.get("accept") || "");
- return new Response(md ? sampleDossierMd(params) : sampleDossierHtml(params), {headers:{"content-type": md ? "text/markdown; charset=utf-8" : "text/html; charset=utf-8", "cache-control":"no-store", "access-control-allow-origin":"*"}});
+ return new Response(md ? sampleDossierMd(params) : sampleDossierHtml(params, publicExample), {headers:{"content-type": md ? "text/markdown; charset=utf-8" : "text/html; charset=utf-8", "cache-control":"no-store", "access-control-allow-origin":"*"}});
 }
-export function handleSampleDossierRequest(request) { return respond(request); }
+export function handleSampleDossierRequest(request) { return respond(request, {}, true); }
 export async function handleDossierExportRequest(request) {
  let params = Object.fromEntries(new URL(request.url).searchParams);
  if (request.method === "POST") {

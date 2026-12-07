@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handleRequest } from '../src/index.js';
+import { handleResearch } from "../src/research-http.js";
+import { PUBLIC_PROJECT_GROUPS } from '../src/web-discovery.js';
+
+const root = 'https://agendamcp.dpdns.org';
+const specialist = 'https://output-verification.agendamcp.dpdns.org';
+const get = (origin, path, method = 'GET') =>
+  handleRequest(new Request(origin + path, {method, headers:{accept:'text/html'}}), origin === specialist ? {AGENT_PROFILE:'agent_output_verification'} : {});
+
+test('project directory has crawlable links and no interactions or scripts to discover them', async () => {
+  const response = await get(root,'/project-directory');
+  assert.equal(response.status,200);
+  assert.match(response.headers.get('content-type'),/^text\/html/);
+  const html = await response.text();
+  assert.ok(html.includes(`rel="canonical" href="${root}/project-directory"`));
+  assert.ok(html.includes('href="/work-with-vassiliy#contact"'));
+  assert.doesNotMatch(html,/<(?:form|script)\b/i);
+  const paths = PUBLIC_PROJECT_GROUPS.flatMap(([,group]) => group.map(([,url]) => url));
+  assert.equal(new Set(paths).size,paths.length);
+  for (const path of paths) assert.ok(html.includes(`href="${path}"`),path);
+  assert.equal(await (await get(root,'/project-directory','HEAD')).text(),'');
+  assert.equal((await get(root,'/project-directory/?a=b')).headers.get('location'),root+'/project-directory?a=b');
+  assert.equal((await get(specialist,'/project-directory')).status,404);
+});
+
+test('search discovery connects public project pages without changing general robots policy', async () => {
+  for(const host of [root,specialist]){
+    const pages= await Promise.all(['/', '/llms.txt','/robots.txt'].map(path=>get(host,path)));
+    const [home,llms,robots]=await Promise.all(pages.map(response=>response.text()));
+    assert.ok(home.includes(root+'/project-directory'));
+    assert.ok(home.includes(root+'/work-with-vassiliy'));
+    assert.ok(llms.includes(root+'/project-directory'));
+    assert.ok(llms.includes(root+'/work-with-vassiliy'));
+    assert.ok(robots.includes('User-agent: OAI-SearchBot\nAllow: /'));
+    assert.ok(robots.includes('User-agent: Claude-SearchBot\nAllow: /'));
+    assert.ok(robots.includes('User-agent: Claude-User\nAllow: /'));
+    assert.ok(robots.includes('Content-Signal: ai-train=no, search=yes, ai-input=yes'));
+  }
+  const xml = await (await get(root,'/sitemap.xml')).text();
+  for(const path of ['/project-directory','/trust','/terms','/privacy']) assert.ok(xml.includes(`<loc>${root}${path}</loc>`));
+  assert.ok(!(await (await get(specialist,'/sitemap.xml')).text()).includes('/project-directory'));
+});
+
+test('indexable document workspaces use their root canonicals, legal pages use their serving host', async () => {
+  for(const path of ['/supplier-desk','/document-archive','/archive-review','/supplier-review']){
+    for(const host of [root,specialist]){
+      const response=await get(host,path);
+      const html=await response.text();
+      assert.equal(response.status,200);
+      assert.ok(html.includes(`rel="canonical" href="${root}${path}"`),path);
+      assert.match(html,/<meta name="description" content="[^"]+/i);
+    }
+  }
+  for(const path of ['/trust','/terms','/privacy']){
+    for(const host of [root,specialist]){
+      const html=await (await get(host,path)).text();
+      assert.ok(html.includes(`rel="canonical" href="${host}${path}"`),path);
+      assert.match(html,/<meta name="description" content="[^"]+/i);
+    }
+  }
+});
+
+
+test('public example and research have their own canonical URLs without indexing user exports', async () => {
+  const research = await handleResearch(new Request(root + '/research'), {RESEARCH_ENABLED:'1'});
+  assert.equal(research.status,200);
+  assert.ok((await research.text()).includes('href="'+root+'/research"'));
+  const example = await get(root,'/sample-dossier.html');
+  assert.ok((await example.text()).includes('href="'+root+'/sample-dossier.html"'));
+  const output = await get(root,'/dossier/export?cargo=caller-data');
+  assert.ok((await output.text()).includes('<meta name="robots" content="noindex">'));
+  const catalog = await (await get(root,'/.well-known/ai-catalog.json')).json();
+  assert.equal(catalog.entries.at(-1).url,root+'/project-directory');
+});

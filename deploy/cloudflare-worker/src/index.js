@@ -1,4 +1,5 @@
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
+import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
 import { mineralPreparationPlan } from './mineral-preparation.js';
 import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFILES} from './remediation.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
@@ -1761,6 +1762,22 @@ function aiCatalog(request, env = {}) {
           "how does Agenda Intelligence MD handle source coverage",
           "does Agenda Intelligence MD verify factual truth",
           "what source categories are required for evidence readiness"
+        ],
+        version: VERSION,
+        updatedAt: DISCOVERY_UPDATED_AT
+      },
+      {
+        identifier: `urn:air:${host}:web:public-project-directory`,
+        displayName: "Agenda Intelligence public project directory",
+        type: "text/html",
+        url: `${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}`,
+        description: "Public, read-only pages for AI citation review, AI agent governance, Middle Corridor research and document evidence workspaces. No submitted input or payment is required to browse.",
+        capabilities: ["public-documentation", "project-discovery"],
+        tags: ["ai-governance", "citation-review", "middle-corridor", "central-asia"],
+        representativeQueries: [
+          "find AI citation checking projects by Vassiliy Lakhonin",
+          "find a Middle Corridor evidence research collaborator",
+          "find public examples of AI agent authorization and human oversight"
         ],
         version: VERSION,
         updatedAt: DISCOVERY_UPDATED_AT
@@ -15436,8 +15453,12 @@ function robotsTxt(request, env = {}) {
     "User-agent: ClaudeBot",
     "Allow: /",
     "",
-    ...(agentProfile(request, env) === "agenda"
-      ? ["User-agent: Claude-SearchBot", "Allow: /", "", "User-agent: Claude-User", "Allow: /", ""] : []),
+    "User-agent: Claude-SearchBot",
+    "Allow: /",
+    "",
+    "User-agent: Claude-User",
+    "Allow: /",
+    "",
     "User-agent: PerplexityBot",
     "Allow: /",
     "",
@@ -15451,7 +15472,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, '/sample-dossier', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -15491,7 +15512,7 @@ const DISCOVERY_REDIRECTS = Object.freeze({
 const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#173f5f"/><path d="M14 45 28 14h9l13 31h-9l-3-8H26l-3 8zm15-16h7l-3-9z" fill="#fff"/></svg>`;
 
 const landingHtml = createLandingRenderer({
-  originFromRequest, publicSiteOrigin, agentProfile, agentCard, escapeHtml, agentCardProtocolVersion, PROVIDER_SITE_URL, GATE_REQUEST_GUIDES,
+  originFromRequest, publicSiteOrigin, agentProfile, agentCard, escapeHtml, agentCardProtocolVersion, GATE_REQUEST_GUIDES,
   fleetDirectoryResponse, inputSchemaForProfile: profile => workerTrialAdapter(profile).inputSchema
 });
 
@@ -17080,8 +17101,12 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   if (request.method === "GET" && (url.pathname === "/llms.txt" || url.pathname === "/.well-known/llms.txt")) {
     const profile = agentProfile(request, env);
     let guide = llmsTextForProfile(profile, originFromRequest(request));
+    guide += `\n\n## Browse public projects without running an evaluation\n- [Public AI evidence, agent governance and Middle Corridor project directory](${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH})\n`;
     if (profile === "agenda") {
-      guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${publicSiteOrigin(request, env)}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n`;
+      guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n`;
+    }
+    else {
+      guide += `- [Vassiliy Lakhonin: research and project inquiries](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH})\n`;
     }
     return new Response(guide, {
       status: 200,
@@ -17294,6 +17319,16 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     return jsonResponse(buildJwks(env.AGENT_CARD_SIGNING_KEY || env.AGENT_CARD_PRIVATE_JWK), 200, {
       "cache-control": "public, max-age=3600",
       ...aiCatalogHeaders(request)
+    });
+  }
+
+  if (deploymentProfile === "agenda" && (request.method === "GET" || request.method === "HEAD") &&
+      (url.pathname === PROJECT_DIRECTORY_PATH || url.pathname === PROJECT_DIRECTORY_PATH + "/")) {
+    const origin = publicSiteOrigin(request, env);
+    if (origin !== url.origin || url.pathname.endsWith("/")) return Response.redirect(origin + PROJECT_DIRECTORY_PATH + url.search, 308);
+    return htmlResponse(request.method === "HEAD" ? null : projectDirectoryHtml({origin, escapeHtml}), 200, {
+      "cache-control": "public, max-age=300",
+      "x-content-type-options": "nosniff"
     });
   }
 
