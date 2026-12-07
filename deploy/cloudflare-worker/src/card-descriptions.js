@@ -1,9 +1,9 @@
 // Task-first card copy. Admission details below are derived from serving config.
 export const CARD_DESCRIPTIONS = Object.freeze({
   "agenda": "Check a strategic-risk memo before handoff. Find missing source references and weak follow-up actions, or turn a question into an evidence plan and specialist review request.",
-  "agent_output_verification": "Find missing citations and mismatched quotes in an AI answer using the source excerpts you supply before a person reviews it for sharing. The saved example shows a quote mismatch and how to fix it. Not a fact check.",
+  "agent_output_verification": "Find missing citations and mismatched quotes in an AI answer using the source excerpts you supply; start with the saved one-claim example, no wallet needed. Send an answer and excerpts to get the line, mismatch and evidence gap to fix before a person reviews the answer for sharing. Not a fact check.",
   "agentic_interaction_trust": "Before accepting an external agent's request, review its claimed identity, action and authority evidence. Get the missing delegation records to request from the tool owner. Not identity verification or authorization.",
-  "kazakhstan": "Before signature or shipment, review this route, cargo and counterparty file. Get missing customs, carrier and counterparty evidence for human review.",
+  "kazakhstan": "Before signature or shipment, send the route, cargo, counterparties and dated records. Get missing customs, carrier and counterparty evidence, with requests a reviewer can follow up. Open the saved Aktau–Baku dossier without a wallet or trial attempt. This is not shipment clearance.",
   "cis_secondary_sanctions": "Prepare a CIS, Caucasus or Central Asia counterparty file before onboarding. Identify gaps in legal-entity, disclosed-ownership and dated screening records for compliance review. Not sanctions clearance.",
   "gulf_maritime_exposure": "Before chartering or fixture, review the vessel, voyage dates and route. Get the missing identity, ownership and P&I records to request for a human maritime review. No live vessel tracking or ownership verification.",
   "market_entry_readiness": "Find the missing documents before signing with a Kazakhstan partner or launching. Supply the project, partner, decision stage and dated records for a brief with suggested evidence owners.",

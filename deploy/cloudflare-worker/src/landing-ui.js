@@ -397,6 +397,7 @@ button:hover { border-color:var(--accent); }
   <p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>`}
   ${profile === 'cis_secondary_sanctions' ? cisTopHtml(env) : ''}
   ${relatedReview ? `<p>${relatedReview}</p>` : ''}
+  ${isKazakhstan ? '<p>Independent research, not an agent result: <a href="https://agendamcp.dpdns.org/research/aktau-port-financing">read the Aktau port financing case</a> · <a href="https://agendamcp.dpdns.org/work-with-vassiliy#contact">discuss a project with Vassiliy</a>.</p>' : ''}
   ${profile === 'corridor_sanctions_assistant' ? corridorAssistantTopHtml() : ''}
   ${profile === 'agentic_interaction_trust' ? interactionTrustTopHtml() : ''}
   ${firstResult ? `<section class="card" aria-label="Example result"><h2>First result · fictional example</h2>${firstResult}</section>` : ''}
