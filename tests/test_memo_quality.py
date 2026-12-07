@@ -52,6 +52,29 @@ def test_golden_memos_pass_schema_and_quality(path: Path):
     assert quality["ok"], quality["errors"]
 
 
+@pytest.mark.parametrize(
+    ("filename", "source", "marker", "expected"),
+    [
+        ("mixed-sanctions-exposure-gap.json", " ", "", False),
+        ("user-provided-procurement-gap.json", "\t\u00a0", "", False),
+        ("user-provided-procurement-gap.json", " ", " [verify].", True),
+        ("user-provided-procurement-gap.json", " S1 RFP extract ", "", True),
+        ("reasoning-only-strategy-memo.json", "\t ", "", False),
+        ("reasoning-only-strategy-memo.json", "S1 RFP extract", "", False),
+    ],
+)
+def test_memo_quality_checks_source_content_by_evidence_mode(filename: str, source: str, marker: str, expected: bool):
+    memo = load_json(FIXTURE_ROOT / "golden" / filename)
+    entry = memo["audit"]["provenance"][0]
+    entry["source"] = source
+    entry["claim"] += marker
+
+    assert validate_memo(memo)["valid"]
+    quality = check_memo_quality(memo)
+    assert quality["ok"] is expected, quality["errors"]
+    assert ("evidence_mode_discipline" in quality["passed"]) is expected, quality["errors"]
+
+
 @pytest.mark.parametrize("path", FAILURE, ids=[p.stem for p in FAILURE])
 def test_bad_memos_pass_schema_but_fail_quality(path: Path):
     memo = load_json(path)
