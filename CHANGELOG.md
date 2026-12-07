@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add opt-in `check-source-freshness`: re-fetches evidence-packet source URLs and reports `source_changed` (claim not rechecked), `fetch_failed` or `no_url` instead of a silent pass. Local CLI only; the packet schema and hosted workers are unchanged.
+- `check-source-freshness` now ignores citation numbers, `[citation needed]` and `[edit]` markers when comparing, and adds `changes` snippets to `source_changed` results (closest page sentence plus words removed and added). Other edits, including date and number formatting, still count as change.
 
 ## 1.27.1 — 2026-12-02
 

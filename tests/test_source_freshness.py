@@ -12,7 +12,9 @@ from pathlib import Path
 
 from agenda_intelligence.source_freshness import (
     check_source_freshness,
+    diff_snippets,
     fetch_url_text,
+    loose_normalize,
     text_sha256,
 )
 
@@ -102,3 +104,50 @@ def test_cli_end_to_end_with_local_server(tmp_path):
         assert "source changed, claim not rechecked" in bad.stdout
     finally:
         server.shutdown()
+
+
+def test_citation_markers_do_not_count_as_change():
+    page = "Intro. Kazakhstan population is 20 million.[12] Outro [citation needed] [ edit | edit source ]"
+    old = "Kazakhstan population is 20 million.[11]"
+    report = check_source_freshness(packet(text=old), fetcher=lambda url: (page, ""))
+    entry = report["sources"][0]
+    assert entry["status"] == "unchanged"
+    assert "markers" in entry["note"]
+    assert "changes" not in entry
+
+
+def test_number_change_still_flagged_with_diff_snippet():
+    page = "Intro. Kazakhstan population is 20.6 million.[12] Outro."
+    old = "Kazakhstan population is 20 million.[11]"
+    report = check_source_freshness(packet(text=old), fetcher=lambda url: (page, ""))
+    entry = report["sources"][0]
+    assert entry["status"] == "source_changed"
+    change = entry["changes"][0]
+    assert change["words_removed"] == ["20"]
+    assert change["words_added"] == ["20.6"]
+    assert "20.6" in change["page_now"]
+
+
+def test_snippet_when_sentence_removed_has_no_page_match():
+    changes = diff_snippets("Zebra quartz vortex alpha.", "Totally different content here about nothing.")
+    assert changes[0]["page_now"] is None
+
+
+def test_non_marker_brackets_kept():
+    assert "sic" in loose_normalize("a [sic] b")
+    assert "12" not in loose_normalize("a[12] b")
+    assert loose_normalize("20.6 million") != loose_normalize("206 million")
+    assert loose_normalize("1,350 people") == loose_normalize("1350 people")
+
+
+def test_numbers_differ_hint():
+    changed = check_source_freshness(
+        packet(text="Population is 20 million."), fetcher=lambda url: ("Population is 20.6 million.", "")
+    )["sources"][0]
+    assert changed["numbers_differ"] is True
+    assert changed["changes"][0]["numbers_added"] == ["20.6"]
+    wording = check_source_freshness(
+        packet(text="Population is 20 million today."), fetcher=lambda url: ("Population is 20 million now.", "")
+    )["sources"][0]
+    assert wording["status"] == "source_changed"
+    assert wording["numbers_differ"] is False

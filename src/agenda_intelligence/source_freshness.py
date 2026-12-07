@@ -11,6 +11,7 @@ Network access happens only when this check is called explicitly.
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import html
 import re
@@ -53,6 +54,91 @@ class _TextExtractor(HTMLParser):
 def normalize_text(text: str) -> str:
     """Collapse whitespace and case so layout-only edits do not count as change."""
     return re.sub(r"\s+", " ", html.unescape(text)).strip().casefold()
+
+
+_MARKER_RE = re.compile(
+    r"\[\s*(?:\d{1,3}|[a-z]\s?\d{0,3}|note\s*\d{1,3}|nb\s*\d{1,3}"
+    r"|citation needed|when\?|who\?|which\?|clarification needed|edit(?:\s*\|\s*edit source)?)\s*\]",
+    re.I,
+)
+
+
+def strip_markers(text: str) -> str:
+    """Drop footnote numbers, [citation needed] and [edit] links, which change without the fact changing."""
+    return _MARKER_RE.sub(" ", text)
+
+
+def loose_normalize(text: str) -> str:
+    """normalize_text without citation or edit markers, and with punctuation reduced to spaces.
+
+    Digit grouping commas and decimal points inside numbers are kept in meaning: "1,350" equals "1350", but
+    "20.6" never equals "206". "%" and "$" are kept.
+    """
+    cleaned = normalize_text(strip_markers(html.unescape(text)))
+    cleaned = re.sub(r"(?<=\d),(?=\d{3}\b)", "", cleaned)
+    cleaned = re.sub(r"(?<!\d)\.|\.(?!\d)", " ", cleaned)
+    cleaned = re.sub(r"[^\w.%$]+", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
+MAX_SNIPPET_CHARS = 240
+MAX_CHANGES = 3
+
+
+def _sentences(text: str) -> list[str]:
+    parts = _SENTENCE_RE.split(re.sub(r"\s+", " ", strip_markers(html.unescape(text))).strip())
+    return [x for x in (loose_normalize(part) for part in parts) if x]
+
+
+def _clip(text: str) -> str:
+    return text if len(text) <= MAX_SNIPPET_CHARS else text[: MAX_SNIPPET_CHARS - 3] + "..."
+
+
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d+(?:\.\d+)?", text))
+
+
+def diff_snippets(supplied: str, fetched: str) -> list[dict]:
+    """For each supplied sentence missing from the page, show the closest page sentence and the word changes."""
+    page_sentences = _sentences(fetched)
+    page_loose = " ".join(page_sentences)
+    changes: list[dict] = []
+    for sentence in _sentences(supplied):
+        if sentence in page_loose:
+            continue
+        scored = sorted(
+            page_sentences,
+            key=lambda c: difflib.SequenceMatcher(None, sentence, c, autojunk=False).quick_ratio(),
+            reverse=True,
+        )[:5]
+        best, best_ratio = "", 0.0
+        for candidate in scored:
+            ratio = difflib.SequenceMatcher(None, sentence, candidate, autojunk=False).ratio()
+            if ratio > best_ratio:
+                best, best_ratio = candidate, ratio
+        entry: dict = {"supplied": _clip(sentence)}
+        if best and best_ratio >= 0.5:
+            a, b = sentence.split(), best.split()
+            removed: list[str] = []
+            added: list[str] = []
+            for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+                if op != "equal":
+                    removed.append(" ".join(a[i1:i2]))
+                    added.append(" ".join(b[j1:j2]))
+            entry["page_now"] = _clip(best)
+            old_nums, new_nums = _numbers(sentence), _numbers(best)
+            entry["numbers_removed"] = sorted(old_nums - new_nums)
+            entry["numbers_added"] = sorted(new_nums - old_nums)
+            entry["words_removed"] = [x for x in removed if x][:10]
+            entry["words_added"] = [x for x in added if x][:10]
+        else:
+            entry["page_now"] = None
+            entry["note"] = "no similar sentence found in the fetched page"
+        changes.append(entry)
+        if len(changes) >= MAX_CHANGES:
+            break
+    return changes
 
 
 def text_sha256(text: str) -> str:
@@ -117,8 +203,19 @@ def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None) -> d
                 entry["error"] = type(exc).__name__
             else:
                 entry["fetched_text_sha256"] = text_sha256(fetched)
-                present = normalize_text(supplied) in normalize_text(fetched)
-                entry["status"] = UNCHANGED if present else SOURCE_CHANGED
+                if normalize_text(supplied) in normalize_text(fetched):
+                    entry["status"] = UNCHANGED
+                elif loose_normalize(supplied) in loose_normalize(fetched):
+                    entry["status"] = UNCHANGED
+                    entry["note"] = (
+                        "differs only in citation or edit markers or punctuation, wording and numbers unchanged"
+                    )
+                else:
+                    entry["status"] = SOURCE_CHANGED
+                    entry["changes"] = diff_snippets(supplied, fetched)
+                    entry["numbers_differ"] = any(
+                        c.get("numbers_removed") or c.get("numbers_added") for c in entry["changes"]
+                    )
         if entry["status"] == SOURCE_CHANGED:
             entry["note"] = "source changed, claim not rechecked"
         elif entry["status"] == FETCH_FAILED:
@@ -135,6 +232,11 @@ def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None) -> d
         "sources": results,
         "limitations": [
             "Unchanged means the supplied text is still present in the fetched page, not that the claim is true.",
+            "Citation numbers, [citation needed], [edit] markers and punctuation are ignored; other edits, "
+            "including date and number formatting, still count as change. "
+            "The snippets show the nearest page sentence, not proof of cause.",
+            "numbers_differ is a triage hint only: false means the closest sentences share the same numbers, "
+            "not that the fact is unchanged (a changed name or attribution has no numbers).",
             "Claims are not rechecked against changed sources; a human must review them.",
             "Pages that render text with JavaScript, need a login, or block automated fetches report fetch_failed "
             "or source_changed and need manual review.",

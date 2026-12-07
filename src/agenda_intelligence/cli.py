@@ -172,6 +172,9 @@ def cmd_check_source_freshness(args):
     else:
         for item in report["sources"]:
             print(f"{item['source_id']}: {item['status']} ({item.get('note', 'supplied text still present')})")
+            for change in item.get("changes", []):
+                print(f"  was: {change['supplied']}")
+                print(f"  now: {change.get('page_now') or '(no similar sentence found)'}")
     if args.strict and not report["all_sources_unchanged"]:
         raise SystemExit(1)
 
