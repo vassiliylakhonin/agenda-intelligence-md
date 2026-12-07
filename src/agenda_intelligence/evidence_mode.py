@@ -10,11 +10,9 @@ module makes that contract enforceable.
 
 Rules
 -----
-* ``reasoning_only``: no ``audit.provenance[]`` entry may carry a
-  ``source`` field. A reasoning-only memo claims no caller-supplied
-  evidence; carrying a source string contradicts the declared mode.
+* ``reasoning_only``: a non-empty ``source`` contradicts the declared mode.
 * ``user_provided`` or ``mixed``: every provenance entry whose
-  ``basis`` is ``"fact"`` must either carry a non-empty ``source``
+  ``basis`` is ``"fact"`` must either carry a non-blank ``source``
   string or end its ``claim`` text with the literal token
   ``[verify]`` (case-sensitive), allowing only trailing punctuation
   or whitespace after the token. These modes must also carry at
@@ -23,9 +21,7 @@ Rules
   are exempt from the per-fact source rule because they are not
   asserted as factual.
 
-Not a schema replacement. Not an MCP tool. Not a CLI subcommand yet.
-Importable Python function used by tests and (later) by the bench
-and rubric pipelines.
+Not a schema replacement. The broader memo-quality guard uses this function.
 """
 
 from __future__ import annotations
@@ -39,6 +35,10 @@ VERIFY_MARKER_AT_END = re.compile(r"\[verify\][\s\.,;:!?\)\]\}\"']*$")
 
 def _has_verify_marker_at_end(claim: Any) -> bool:
     return isinstance(claim, str) and bool(VERIFY_MARKER_AT_END.search(claim))
+
+
+def _has_source(source: Any) -> bool:
+    return isinstance(source, str) and bool(source.strip())
 
 
 def check_evidence_mode_discipline(memo: dict[str, Any]) -> dict[str, Any]:
@@ -75,7 +75,7 @@ def check_evidence_mode_discipline(memo: dict[str, Any]) -> dict[str, Any]:
         for idx, entry in enumerate(provenance):
             if entry.get("basis") != "fact":
                 continue
-            has_source = bool(entry.get("source"))
+            has_source = _has_source(entry.get("source"))
             claim = entry.get("claim", "")
             has_verify = _has_verify_marker_at_end(claim)
             if not (has_source or has_verify):
