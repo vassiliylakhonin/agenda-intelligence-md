@@ -1,0 +1,96 @@
+export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
+
+export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
+  const url = origin + RESEARCH_PORTFOLIO_PATH;
+  const title = "Vassiliy Lakhonin | AI Evidence Review & Middle Corridor Research";
+  const description = "Independent research and implementation from Almaty, Kazakhstan: AI citation audits, AI agent authorization and oversight, and evidence reviews for the Trans-Caspian Middle Corridor.";
+  const identity = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    name: title,
+    url,
+    description,
+    mainEntity: {
+      "@type": "Person",
+      name: "Vassiliy Lakhonin",
+      jobTitle: "Independent researcher and tool builder",
+      url,
+      sameAs: [
+        "https://github.com/vassiliylakhonin",
+        "https://www.linkedin.com/in/vassiliy-lakhonin/"
+      ]
+    }
+  };
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(description)}">
+  <link rel="canonical" href="${escapeHtml(url)}">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="${escapeHtml(title)}">
+  <meta property="og:description" content="${escapeHtml(description)}">
+  <meta property="og:url" content="${escapeHtml(url)}">
+  <link rel="ai-catalog" href="/.well-known/ai-catalog.json">
+  <script type="application/ld+json">${JSON.stringify(identity).replace(/</g, "\\u003c")}</script>
+  <style>
+    :root { color-scheme: light; color: #17202b; background: #f3f5f9; font: 100%/1.62 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header, main, footer { max-width: 51rem; margin: auto; padding-inline: clamp(1rem, 4vw, 2rem); }
+    header, footer { padding-block: 1rem; }
+    a { color: #165584; text-underline-offset: .17em; }
+    a:focus-visible { outline: .15rem solid #165584; outline-offset: .2rem; }
+    h1,h2,h3 { line-height: 1.2; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); margin: .2em 0; }
+    h2 { margin-top: 1.6em; }
+    h3 { margin: 0 0 .35em; }
+    p, ul { margin: .65em 0; }
+    .lead { font-size: 1.18rem; max-width: 40rem; }
+    .card { margin: .8rem 0; padding: clamp(.95rem, 3vw, 1.4rem); background: white; border: 1px solid #dfe6ee; border-radius: .65rem; overflow-wrap: anywhere; }
+    .location { color: #47586a; }
+    .cta { display: inline-block; padding: .55rem .85rem; background: #173f5f; color: #fff; border-radius: .4rem; }
+  </style>
+</head>
+<body>
+<header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="#contact">Contact</a></nav></header>
+<main>
+  <p class="location">Independent researcher and tool builder · Almaty, Kazakhstan</p>
+  <h1>Vassiliy Lakhonin</h1>
+  <p class="lead">I build tools to check AI outputs against their sources, review permissions before AI agents act, and prepare policy and transport evidence for human review.</p>
+  <p><a class="cta" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Discuss a research or implementation project</a></p>
+  <h2>Projects and research</h2>
+  <section class="card" aria-labelledby="evidence">
+    <h3 id="evidence">AI citation checks and evidence review</h3>
+    <p>Agenda Intelligence MD checks whether claims refer to supplied sources, whether quoted text appears in those sources, and whether figures lack support. It helps a reviewer spot what to check before publishing an AI report or relying on an answer from a retrieval-augmented generation (RAG) workflow.</p>
+    <p><a href="https://output-verification.agendamcp.dpdns.org/">Try the AI citation checker</a> · <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Read the open-source code and examples</a></p>
+    <p>These checks do not establish factual truth or authenticate sources.</p>
+  </section>
+  <section class="card" aria-labelledby="agents">
+    <h3 id="agents">AI agent authorization and human oversight</h3>
+    <p>Vizier evaluates proposed tool actions against permissions and policy before execution. A useful pilot starts with one action and a few clear acceptance cases for allowing, blocking, or asking for review. The integrating application still has to enforce the decision.</p>
+    <p><a href="https://github.com/vassiliylakhonin/vizier">Inspect Vizier and its pilot guide</a></p>
+  </section>
+  <section class="card" aria-labelledby="corridor">
+    <h3 id="corridor">Middle Corridor and Central Asia research</h3>
+    <p>I study trade connectivity, transport infrastructure and investment evidence along the Trans-Caspian Middle Corridor. A narrowly scoped review can record which leg, container size, currency, date and services a published freight rate covers, and flag the unknowns that require an operator quote.</p>
+    <p><a href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill">Explore the Central Asia and Caspian research toolkit</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">See a shipment evidence review</a></p>
+  </section>
+  <h2 id="contact">Work with me</h2>
+  <p>For a research commission, short consulting assignment or implementation pilot, send the decision you need to make, the output you want, and your timeline. Start with a redacted summary; agree on a secure transfer method before sharing confidential files. Scope and fees are agreed separately.</p>
+  <ul>
+    <li><a href="mailto:${escapeHtml(contactEmail)}">${escapeHtml(contactEmail)}</a></li>
+    <li><a href="https://github.com/vassiliylakhonin">GitHub portfolio</a></li>
+    <li><a href="https://www.linkedin.com/in/vassiliy-lakhonin/">LinkedIn profile</a></li>
+  </ul>
+  <h2>For AI agent developers</h2>
+  <p>Discover capabilities and input contracts before connecting to the remote MCP server. Discovery does not run a tool or authorize a paid operation.</p>
+  <p><a href="/.well-known/mcp/server-card.json">MCP server card</a> · <a href="/.well-known/ai-catalog.json">AI catalog</a> · <a href="/llms.txt">Integration guide</a></p>
+</main>
+<footer><a href="/trust">Trust and limitations</a> · <a href="/privacy">Privacy</a></footer>
+</body>
+</html>`;
+}

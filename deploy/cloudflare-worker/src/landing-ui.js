@@ -1,3 +1,4 @@
+import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { TRIAL_NEXT_STEPS_SCRIPT } from './trial-next-steps.js';
 import { MINERAL_WORKFLOW_CLIENT_SCRIPT } from './mineral-workflow-client.js';
 import { WORKED_EXAMPLES, FOCUSED_WORKED_EXAMPLES } from "./worked-examples.js";
@@ -290,7 +291,7 @@ button:hover { border-color:var(--accent); }
 </head>
 <body>
 <header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${agendaHome ? 'Agenda Intelligence' : escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site">${agendaHome
-    ? `<a href="#start-here">Review examples</a><a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a>`
+    ? `<a href="#start-here">Review examples</a><a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a><a href="${RESEARCH_PORTFOLIO_PATH}">Research &amp; consulting</a>`
     : '<a href="https://agendamcp.dpdns.org/#review-directory">All profiles</a>'}<a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>
 <main>
   ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}

@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleRequest } from "../src/index.js";
+
+const host = "https://agendamcp.dpdns.org";
+const path = "/work-with-vassiliy";
+const portfolio = host + path;
+const request = (url, headers, method = "GET") => handleRequest(new Request(url, { headers, method }));
+
+test("portfolio HTML is readable without scripts, including default and explicit crawler Accept headers", async () => {
+  for (const headers of [undefined, { accept: "*/*" }, { accept: "text/html" }]) {
+    const response = await request(portfolio, headers);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /^text\/html/);
+    assert.doesNotMatch(response.headers.get("x-robots-tag") ?? "", /noindex/i);
+    const html = await response.text();
+    for (const needle of [`rel="canonical" href="${portfolio}"`, "<h1>Vassiliy Lakhonin</h1>",
+      "AI citation checks and evidence review", "AI agent authorization and human oversight",
+      "Middle Corridor and Central Asia research", 'href="mailto:', "/.well-known/mcp/server-card.json"]) {
+      assert.ok(html.includes(needle), needle);
+    }
+    const json = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
+    assert.equal(json["@type"], "ProfilePage");
+    assert.equal(json.mainEntity.name, "Vassiliy Lakhonin");
+  }
+  const head = await request(portfolio, undefined, "HEAD");
+  assert.equal(head.status, 200);
+  assert.match(head.headers.get("content-type"), /^text\/html/);
+  assert.equal(await head.text(), "");
+});
+
+test("only Agenda publishes the portfolio and both humans and agents can discover it", async () => {
+  const [home, sitemap, llms, robots, legacy, slash] = await Promise.all([
+    request(host + "/", { accept: "text/html" }), request(host + "/sitemap.xml"),
+    request(host + "/llms.txt"), request(host + "/robots.txt"),
+    request("https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev" + path),
+    request(portfolio + "/?source=example")
+  ]);
+  assert.ok((await home.text()).includes(`href="${path}"`));
+  assert.ok((await sitemap.text()).includes(`<loc>${portfolio}</loc>`));
+  assert.ok((await llms.text()).includes(portfolio));
+  const rules = await robots.text();
+  for (const bot of ["OAI-SearchBot", "Claude-SearchBot", "Claude-User", "PerplexityBot"]) {
+    assert.ok(rules.includes(`User-agent: ${bot}\nAllow: /`));
+  }
+  assert.equal(legacy.status, 308);
+  assert.equal(legacy.headers.get("location"), portfolio);
+  assert.equal(slash.status, 308);
+  assert.equal(slash.headers.get("location"), portfolio + "?source=example");
+  const specialist = "https://output-verification.agendamcp.dpdns.org";
+  const specialistEnv = { AGENT_PROFILE: "agent_output_verification" };
+  assert.equal((await handleRequest(new Request(specialist + path), specialistEnv)).status, 404);
+  assert.ok(!(await (await handleRequest(new Request(specialist + "/sitemap.xml"), specialistEnv)).text()).includes(path));
+  assert.match((await request(host + "/", { accept: "application/json" })).headers.get("content-type"), /^application\/json/);
+});
