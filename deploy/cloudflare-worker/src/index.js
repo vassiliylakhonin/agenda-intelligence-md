@@ -1,3 +1,4 @@
+import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
 import { mineralPreparationPlan } from './mineral-preparation.js';
 import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFILES} from './remediation.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
@@ -15435,6 +15436,8 @@ function robotsTxt(request, env = {}) {
     "User-agent: ClaudeBot",
     "Allow: /",
     "",
+    ...(agentProfile(request, env) === "agenda"
+      ? ["User-agent: Claude-SearchBot", "Allow: /", "", "User-agent: Claude-User", "Allow: /", ""] : []),
     "User-agent: PerplexityBot",
     "Allow: /",
     "",
@@ -15448,7 +15451,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', '/sample-dossier', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, '/sample-dossier', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17075,7 +17078,12 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   }
 
   if (request.method === "GET" && (url.pathname === "/llms.txt" || url.pathname === "/.well-known/llms.txt")) {
-    return new Response(llmsTextForProfile(agentProfile(request, env), originFromRequest(request)), {
+    const profile = agentProfile(request, env);
+    let guide = llmsTextForProfile(profile, originFromRequest(request));
+    if (profile === "agenda") {
+      guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${publicSiteOrigin(request, env)}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n`;
+    }
+    return new Response(guide, {
       status: 200,
       headers: {
         "content-type": "text/plain; charset=utf-8",
@@ -17286,6 +17294,20 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     return jsonResponse(buildJwks(env.AGENT_CARD_SIGNING_KEY || env.AGENT_CARD_PRIVATE_JWK), 200, {
       "cache-control": "public, max-age=3600",
       ...aiCatalogHeaders(request)
+    });
+  }
+
+  if (deploymentProfile === "agenda" && (request.method === "GET" || request.method === "HEAD") &&
+      (url.pathname === RESEARCH_PORTFOLIO_PATH || url.pathname === RESEARCH_PORTFOLIO_PATH + "/")) {
+    const origin = publicSiteOrigin(request, env);
+    if (origin !== url.origin || url.pathname.endsWith("/")) {
+      return Response.redirect(origin + RESEARCH_PORTFOLIO_PATH + url.search, 308);
+    }
+    const body = request.method === "HEAD" ? null
+      : researchPortfolioHtml({ origin, escapeHtml, contactEmail: SUPPORT_CONTACT_EMAIL });
+    return htmlResponse(body, 200, {
+      "cache-control": "public, max-age=300",
+      "x-content-type-options": "nosniff"
     });
   }
 
