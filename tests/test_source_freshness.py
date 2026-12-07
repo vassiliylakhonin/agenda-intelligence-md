@@ -151,3 +151,61 @@ def test_numbers_differ_hint():
     )["sources"][0]
     assert wording["status"] == "source_changed"
     assert wording["numbers_differ"] is False
+
+
+def quoted_packet(quote, text, url="https://example.test/a"):
+    return {
+        "sources": [{"source_id": "S1", "url": url, "text": text}],
+        "claims": [{"claim_id": "C1", "text": "c", "quotes": [{"source_id": "S1", "text": quote}]}],
+    }
+
+
+SUPPLIED = "Kazakhstan population is 20 million. The capital is Astana. The port opened in 2012."
+
+
+def test_neighbouring_sentence_edit_does_not_flag_quoted_source():
+    page = "Kazakhstan population is 20 million.[3] The capital city is Astana. The port opened in 2012."
+    entry = check_source_freshness(
+        quoted_packet("Kazakhstan population is 20 million.", SUPPLIED), fetcher=lambda u: (page, "")
+    )["sources"][0]
+    assert entry["status"] == "unchanged"
+    assert entry["scope"] == "quoted_passages"
+    assert entry["rest_of_text_changed"] is True
+    assert entry["quotes_checked"] == 1 and entry["quotes_missing"] == 0
+
+
+def test_quoted_sentence_edit_is_flagged_with_snippet():
+    page = "Kazakhstan population is 20.6 million. The capital is Astana. The port opened in 2012."
+    entry = check_source_freshness(
+        quoted_packet("Kazakhstan population is 20 million.", SUPPLIED), fetcher=lambda u: (page, "")
+    )["sources"][0]
+    assert entry["status"] == "source_changed"
+    assert entry["quotes_missing"] == 1
+    assert entry["numbers_differ"] is True
+    assert entry["note"] == "source changed, claim not rechecked"
+
+
+def test_unquoted_source_falls_back_to_whole_text():
+    page = "Kazakhstan population is 20 million. The capital city is Astana. The port opened in 2012."
+    entry = check_source_freshness(packet(text=SUPPLIED), fetcher=lambda u: (page, ""))["sources"][0]
+    assert entry["status"] == "source_changed"
+    assert entry["scope"] == "supplied_text"
+
+
+def test_whole_text_flag_restores_old_behaviour():
+    page = "Kazakhstan population is 20 million. The capital city is Astana. The port opened in 2012."
+    entry = check_source_freshness(
+        quoted_packet("Kazakhstan population is 20 million.", SUPPLIED), fetcher=lambda u: (page, ""), whole_text=True
+    )["sources"][0]
+    assert entry["status"] == "source_changed"
+    assert entry["scope"] == "supplied_text"
+
+
+def test_quote_for_other_source_is_ignored_and_one_missing_quote_flags():
+    pk = quoted_packet("Kazakhstan population is 20 million.", SUPPLIED)
+    pk["claims"][0]["quotes"].append({"source_id": "S1", "text": "The port opened in 2012."})
+    pk["claims"][0]["quotes"].append({"source_id": "OTHER", "text": "zzz"})
+    page = "Kazakhstan population is 20 million. The port opened in 2013."
+    entry = check_source_freshness(pk, fetcher=lambda u: (page, ""))["sources"][0]
+    assert entry["quotes_checked"] == 2 and entry["quotes_missing"] == 1
+    assert entry["status"] == "source_changed"

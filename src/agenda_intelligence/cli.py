@@ -166,7 +166,7 @@ def cmd_check_source_freshness(args):
         raise SystemExit(f"Invalid JSON: {exc}")
     if not isinstance(packet, dict) or not isinstance(packet.get("sources"), list):
         raise SystemExit("Expected an evidence-packet JSON object with a sources list")
-    report = check_source_freshness(packet)
+    report = check_source_freshness(packet, whole_text=args.whole_text)
     if args.format == "json":
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -1562,6 +1562,11 @@ def main():
     p.add_argument("path", help="Evidence-packet JSON file; sources need a url to be checked")
     p.add_argument("--format", choices=["text", "json"], default="text")
     p.add_argument("--strict", action="store_true", help="Exit 1 unless every source is fetched and unchanged")
+    p.add_argument(
+        "--whole-text",
+        action="store_true",
+        help="Compare each source's whole supplied text instead of only the passages claims quote",
+    )
     p.set_defaults(func=cmd_check_source_freshness)
     # review: local document adapter over the stable evidence-packet contract
     p = sub.add_parser(

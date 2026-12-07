@@ -178,16 +178,43 @@ def fetch_url_text(url: str) -> tuple[str, str]:
     return _visible_text(body, content_type), content_type
 
 
-def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None) -> dict:
+def quotes_by_source(packet: dict) -> dict[str, list[str]]:
+    """Quoted passages each source is cited for, from ``claims[].quotes[]`` (deduplicated, in order)."""
+    found: dict[str, list[str]] = {}
+    for claim in packet.get("claims", []) or []:
+        if not isinstance(claim, dict):
+            continue
+        for quote in claim.get("quotes", []) or []:
+            if not isinstance(quote, dict):
+                continue
+            source_id, text = quote.get("source_id"), quote.get("text")
+            if isinstance(source_id, str) and isinstance(text, str) and text.strip():
+                bucket = found.setdefault(source_id, [])
+                if text not in bucket:
+                    bucket.append(text)
+    return found
+
+
+def _present(needle: str, haystack: str) -> bool:
+    return normalize_text(needle) in normalize_text(haystack) or loose_normalize(needle) in loose_normalize(haystack)
+
+
+def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None, whole_text: bool = False) -> dict:
     """Re-fetch each packet source that has a URL and compare it with its supplied text.
 
     ``unchanged``: the supplied text is still present in the fetched page (or equals it).
     ``source_changed``: the page was fetched and the supplied text is no longer there.
     ``fetch_failed``: the page could not be fetched; nothing is known about change.
     ``no_url``: the source has no URL, so nothing was checked.
+
+    When a claim quotes a source (``claims[].quotes[]``), only those quoted passages are compared with the page
+    (``scope: quoted_passages``). Edits elsewhere in the supplied text no longer count as change; they are reported
+    as ``rest_of_text_changed`` for information. A source nobody quotes, or ``whole_text=True``, compares the whole
+    supplied text (``scope: supplied_text``).
     """
     fetch = fetcher or fetch_url_text
     results = []
+    quotes = {} if whole_text else quotes_by_source(packet)
     for source in packet.get("sources", []) or []:
         source_id = source.get("source_id", "")
         url = source.get("url", "")
@@ -203,19 +230,37 @@ def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None) -> d
                 entry["error"] = type(exc).__name__
             else:
                 entry["fetched_text_sha256"] = text_sha256(fetched)
-                if normalize_text(supplied) in normalize_text(fetched):
-                    entry["status"] = UNCHANGED
-                elif loose_normalize(supplied) in loose_normalize(fetched):
-                    entry["status"] = UNCHANGED
-                    entry["note"] = (
-                        "differs only in citation or edit markers or punctuation, wording and numbers unchanged"
-                    )
+                quoted = quotes.get(source_id, [])
+                if quoted:
+                    entry["scope"] = "quoted_passages"
+                    missing = [q for q in quoted if not _present(q, fetched)]
+                    entry["quotes_checked"] = len(quoted)
+                    entry["quotes_missing"] = len(missing)
+                    if not missing:
+                        entry["status"] = UNCHANGED
+                        entry["rest_of_text_changed"] = not _present(supplied, fetched)
+                        entry["note"] = "quoted passages still present, rest of the supplied text not compared"
+                    else:
+                        entry["status"] = SOURCE_CHANGED
+                        entry["changes"] = diff_snippets("\n".join(missing), fetched)
+                        entry["numbers_differ"] = any(
+                            c.get("numbers_removed") or c.get("numbers_added") for c in entry["changes"]
+                        )
                 else:
-                    entry["status"] = SOURCE_CHANGED
-                    entry["changes"] = diff_snippets(supplied, fetched)
-                    entry["numbers_differ"] = any(
-                        c.get("numbers_removed") or c.get("numbers_added") for c in entry["changes"]
-                    )
+                    entry["scope"] = "supplied_text"
+                    if normalize_text(supplied) in normalize_text(fetched):
+                        entry["status"] = UNCHANGED
+                    elif loose_normalize(supplied) in loose_normalize(fetched):
+                        entry["status"] = UNCHANGED
+                        entry["note"] = (
+                            "differs only in citation or edit markers or punctuation, wording and numbers unchanged"
+                        )
+                    else:
+                        entry["status"] = SOURCE_CHANGED
+                        entry["changes"] = diff_snippets(supplied, fetched)
+                        entry["numbers_differ"] = any(
+                            c.get("numbers_removed") or c.get("numbers_added") for c in entry["changes"]
+                        )
         if entry["status"] == SOURCE_CHANGED:
             entry["note"] = "source changed, claim not rechecked"
         elif entry["status"] == FETCH_FAILED:
@@ -237,6 +282,9 @@ def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None) -> d
             "The snippets show the nearest page sentence, not proof of cause.",
             "numbers_differ is a triage hint only: false means the closest sentences share the same numbers, "
             "not that the fact is unchanged (a changed name or attribution has no numbers).",
+            "When a claim quotes a source, only the quoted passages are compared; an edit to other text in that "
+            "source is not flagged (see rest_of_text_changed). A quote that is a fragment is found anywhere in the "
+            "page.",
             "Claims are not rechecked against changed sources; a human must review them.",
             "Pages that render text with JavaScript, need a login, or block automated fetches report fetch_failed "
             "or source_changed and need manual review.",
