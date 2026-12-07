@@ -1,6 +1,7 @@
-# Middle Corridor & Caspian Research Desk
+# Central Asia Corridor Research Desk
 
-Status: live experimental pilot; end-to-end Russian acceptance verified on 2026-10-27.
+Status: experimental. The original Trans-Caspian pilot was verified end to end in Russian on 2026-10-27.
+The expanded source planner has local fixture coverage; it does not imply live verification across Central Asia.
 
 Open [the research desk](https://agendamcp.dpdns.org/research) or connect to
 [MCP](https://agendamcp.dpdns.org/v1/research/mcp). See the
@@ -51,7 +52,25 @@ shipment, publish a document, contact an operator or initiate a financial action
 
 ## What is collected
 
-The catalog contains TITR Association, World Bank, CAREC Institute, EDB, KTZ Express, Aktau port and Kuryk port. Deterministic query matching selects at most four providers, then a seed and at most one relevant same-host article or attachment. HTTPS hosts and every redirect are checked; no wildcard asset hosts or caller URLs are accepted.
+The discovery document has a reference map of the [six CAREC corridors](https://carecprogram.org/?page_id=20). It is not a list of fully monitored routes. Name a supported segment:
+
+| Segment | Starting evidence |
+| --- | --- |
+| Trans-Caspian / Middle Corridor | TITR and named ports and operators, with CAREC, EDB and World Bank background |
+| Torugart or Irkeshtam road checkpoints | Kyrgyz Customs notices and CAREC performance data; arrivals are not waiting time |
+| China–Kyrgyzstan–Uzbekistan railway | Cabinet and Customs documents; scope and construction stage are not commissioned capacity |
+| M41 in Surkhandarya | Uzbekistan Roads Committee and World Bank appraisal and project documents |
+
+Deterministic matching selects at most four source records, sharing slots across recognized segments for comparisons. Older general Trans-Caspian queries retain the original pool. A request for a CAREC number or all corridors without a supported segment, or for M41 without specifying the supported Surkhandarya section, receives `corridor_reference_only_name_a_supported_segment` without starting a research job. Named profile URLs are maintained explicitly; older notices are not evidence of a recent change. The existing checks on HTTPS hosts, redirects and caller-supplied URLs still apply.
+
+### Release checklist for coverage changes
+
+| Surface | Verify before announcing expanded coverage |
+| --- | --- |
+| GitHub and packaged catalog | Keep the source catalog and its Python mirror identical. Check named segments in both languages, mixed requests, and reference-only rejections. |
+| Existing Agenda root Worker | If separately approved for release, verify `/research`, `/.well-known/corridor-research.json` and `research_brief` on the stable `/v1/research/mcp` URL. Check read-only discovery first; live owner tests must be labeled and stay within the approved allowance. Standalone shipment and sanctions tools are not part of this release. |
+| Research Desk, site and external directories | Link the coverage map only after the serving origin is confirmed. Keep unchanged tools on their existing IDs; do not claim that directory caches have refreshed without checking. The privately prepared Monitor edition is not released as part of the Worker rollout. |
+| Private telemetry and Vault | Check the aggregate reports after normal collection. Known steps: `corridor_research_sources_ready` (at least one readable record, not full coverage), `corridor_research_sources_missing`, `corridor_research_draft_prepared`, `corridor_research_reference_only`. Events carry a bounded `research_coverage_profile` and no caller identifier, question, document URL or job ID. They are unlinked operational observations, not unique clients, evidence quality, or conversion. Missing collection or instrumentation is not a measured zero. |
 
 HTML/plain text is limited to 512,000 bytes. PDF/DOCX is limited to 5 MiB. The existing PDF.js dependency runs with bytes only, no rendering, document scripting or external resources; at most 12 pages from documents up to 500 pages and 18,000 text characters are read. The historical Aktau report selects pages 1 and 37 of 125. DOCX reuses the bounded body-text extractor; headers, images, signatures and rendered pagination are not extracted. No OCR is performed.
 

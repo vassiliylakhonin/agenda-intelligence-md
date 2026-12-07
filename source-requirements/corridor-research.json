@@ -1,6 +1,144 @@
 {
   "schema_version": "1.0",
-  "purpose": "Bounded public primary-source research for Middle Corridor and Caspian questions",
+  "purpose": "Covered Central Asian corridors and project segments: bounded primary-source research, not universal operational coverage",
+  "coverage": {
+    "reference": "https://carecprogram.org/?page_id=20",
+    "note": "CAREC numbers form a reference map, not full source coverage. Profiles are selected by named segments, not by corridor number.",
+    "corridors": [
+      {
+        "id": 1,
+        "label": "Europe–East Asia",
+        "coverage": "reference_only"
+      },
+      {
+        "id": 2,
+        "label": "Europe–Mediterranean–East Asia",
+        "coverage": "reference_only"
+      },
+      {
+        "id": 3,
+        "label": "Russian Federation–Middle East and South Asia",
+        "coverage": "reference_only"
+      },
+      {
+        "id": 4,
+        "label": "Russian Federation–East Asia",
+        "coverage": "reference_only"
+      },
+      {
+        "id": 5,
+        "label": "East Asia–Middle East and South Asia",
+        "coverage": "reference_only"
+      },
+      {
+        "id": 6,
+        "label": "Europe–Middle East and South Asia",
+        "coverage": "reference_only"
+      }
+    ],
+    "profiles": [
+      {
+        "id": "trans-caspian",
+        "label": "Trans-Caspian / Middle Corridor",
+        "aliases": [
+          "aktau",
+          "актау",
+          "kuryk",
+          "курык",
+          "caspian",
+          "каспий",
+          "каспийский",
+          "каспийское",
+          "каспийского",
+          "тмтм",
+          "titr",
+          "tctc",
+          "middle corridor",
+          "trans caspian",
+          "средний коридор",
+          "среднего коридора",
+          "срединный коридор",
+          "poti",
+          "поти",
+          "alat",
+          "алят",
+          "алат",
+          "baku",
+          "баку"
+        ],
+        "source_ids": [
+          "titr",
+          "world-bank",
+          "carec",
+          "edb",
+          "ktze",
+          "aktau-port",
+          "kuryk-port"
+        ],
+        "selection": "keyword"
+      },
+      {
+        "id": "china-kyrgyzstan-road",
+        "label": "China–Kyrgyzstan road checkpoints",
+        "aliases": [
+          "torugart",
+          "торугарт",
+          "irkezhtam",
+          "irkeshtam",
+          "иркештам",
+          "эркештам",
+          "china kyrgyzstan border",
+          "кыргызско китайская граница"
+        ],
+        "source_ids": [
+          "kg-customs-crossings",
+          "kg-customs-torugart",
+          "kg-customs-irkeshtam",
+          "carec-cpmm"
+        ]
+      },
+      {
+        "id": "china-kyrgyzstan-uzbekistan-rail",
+        "label": "China–Kyrgyzstan–Uzbekistan railway",
+        "aliases": [
+          "cku",
+          "кку",
+          "china kyrgyzstan uzbekistan",
+          "китай кыргызстан узбекистан",
+          "китай кыргызстан узбекистана"
+        ],
+        "source_ids": [
+          "kg-cabinet-cku",
+          "kg-customs-cku",
+          "carec",
+          "edb"
+        ]
+      },
+      {
+        "id": "southern-uzbekistan-m41",
+        "label": "Southern Uzbekistan / M41 in Surkhandarya",
+        "aliases": [
+          "p509487",
+          "surkhandarya",
+          "surkhandaryo",
+          "сурхандарья",
+          "сурхандарье",
+          "сурхандарьинской",
+          "сурхандарьинская",
+          "southern uzbekistan",
+          "south uzbekistan",
+          "южный узбекистан",
+          "сурхандарьинская область"
+        ],
+        "source_ids": [
+          "uz-roads-m41",
+          "world-bank-m41",
+          "world-bank-m41-appraisal",
+          "carec-cpmm"
+        ]
+      }
+    ]
+  },
   "sources": [
     {
       "id": "titr",
@@ -118,6 +256,97 @@
       ],
       "discover": true,
       "attribution": "Port Kuryk; copyrighted public documents; short attributed quotations only"
+    },
+    {
+      "id": "kg-customs-crossings",
+      "name": "Kyrgyz Customs: bilateral border committee",
+      "host": "customs.gov.kg",
+      "seeds": [
+        "https://customs.gov.kg/site/ru/master/customskg/news/kyrgyzstan-i-kitaj-ukrepljajut-sotrudnichestvo-v-sfere-upravlenija-punktami-propuska"
+      ],
+      "attribution": "Kyrgyz Customs; public institutional material; short attributed quotations only"
+    },
+    {
+      "id": "kg-customs-torugart",
+      "name": "Kyrgyz Customs: Torugart reported operations",
+      "host": "customs.gov.kg",
+      "seeds": [
+        "https://customs.gov.kg/site/ru/master/customskg/news/mbk-torugart-tkr-punktunun-ishinin-natyjzhaluugun-zhogorulatuunu-ulantuuda"
+      ],
+      "attribution": "Kyrgyz Customs; public institutional material; short attributed quotations only"
+    },
+    {
+      "id": "kg-cabinet-cku",
+      "name": "Kyrgyz Cabinet: CKU railway project",
+      "host": "www.gov.kg",
+      "seeds": [
+        "https://www.gov.kg/ru/post/s/26794-minkab-bascysy-adylbek-kasymaliev-zogorku-keneste-realduu-sektordogu-abal-tuurasynda-bayandama-zasady"
+      ],
+      "attribution": "Kyrgyz Cabinet; public institutional material; short attributed quotations only"
+    },
+    {
+      "id": "kg-customs-cku",
+      "name": "Kyrgyz Customs: CKU railway coordination",
+      "host": "customs.gov.kg",
+      "seeds": [
+        "https://customs.gov.kg/site/ru/master/customskg/news/mbkda-kytajkyrgyzstanzbekstan-temir-zholun-kuruuda-bazhy-koshtoosu-bojuncha-maseleler-talkuulandy"
+      ],
+      "attribution": "Kyrgyz Customs; public institutional material; short attributed quotations only"
+    },
+    {
+      "id": "uz-roads-m41",
+      "name": "Uzbekistan Roads Committee: M41 supervision procurement",
+      "host": "gov.uz",
+      "seeds": [
+        "https://gov.uz/en/uzavtoyul/sections/view/153765"
+      ],
+      "attribution": "Uzbekistan Roads Committee; public institutional material; short attributed quotations only"
+    },
+    {
+      "id": "world-bank-m41",
+      "name": "World Bank: Surkhandarya connectivity project",
+      "host": "www.worldbank.org",
+      "seeds": [
+        "https://www.worldbank.org/en/news/press-release/2026/03/23/uzbekistan-to-modernize-transport-infrastructure-and-reform-the-sector-with-support-from-the-world-bank"
+      ],
+      "attribution": "World Bank; public institutional material; short attributed quotations only"
+    },
+    {
+      "id": "world-bank-m41-appraisal",
+      "name": "World Bank: Surkhandarya M41 appraisal",
+      "host": "documents1.worldbank.org",
+      "seeds": [
+        "https://documents1.worldbank.org/curated/en/099030226130029633/pdf/BOSIB-b1fa93e6-37fd-4954-839b-b7e115f0958e.pdf"
+      ],
+      "attribution": "World Bank; public institutional material; short attributed quotations only",
+      "documents": [
+        {
+          "url": "https://documents1.worldbank.org/curated/en/099030226130029633/pdf/BOSIB-b1fa93e6-37fd-4954-839b-b7e115f0958e.pdf",
+          "title": "P509487 Project Appraisal Document: M41 widening scope",
+          "pages": [
+            15,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carec-cpmm",
+      "name": "CAREC Corridor Performance Measurement and Monitoring",
+      "host": "cpmm.carecprogram.org",
+      "seeds": [
+        "https://cpmm.carecprogram.org/data/"
+      ],
+      "attribution": "CAREC Program; public institutional material; short attributed quotations only"
+    },
+    {
+      "id": "kg-customs-irkeshtam",
+      "name": "Kyrgyz Customs: Irkeshtam and Torugart border coordination",
+      "host": "customs.gov.kg",
+      "seeds": [
+        "https://customs.gov.kg/site/ru/master/customskg/news/rmchd-kyrgyzstan-menen-kytajdyn-ortosundagy-chek-ara-bazhy-kyzmattashtygyn-nktr-maseleleri-talkuulandy"
+      ],
+      "attribution": "Kyrgyz Customs; public institutional material; short attributed quotations only"
     }
   ],
   "category": "corridor-research",

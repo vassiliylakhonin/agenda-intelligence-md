@@ -4,6 +4,7 @@ import catalog from '../../../source-requirements/corridor-research.json' with {
 
 const encoder=new TextEncoder();
 export const SOURCE_CATALOG=catalog.sources;
+export const CORRIDOR_COVERAGE=catalog.coverage;
 export const normalise=text=>String(text).normalize('NFKC').replace(/\s+/gu,' ').trim();
 export async function digest(text) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256',(text instanceof Uint8Array?text:encoder.encode(text))))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -140,14 +141,52 @@ export function sourceIntegrityNotes(text) {
 function topicScore(topics,terms) {
   return topics.reduce((n,topic)=>n+(terms.some(term=>term.includes(topic)||topic.includes(term))?1:0),0);
 }
+function coverageWords(text) {
+  return ' '+text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
+}
+export function researchCoverage(input) {
+  const value=coverageWords(input.question+' '+(input.decision_context??''));
+  const profiles=CORRIDOR_COVERAGE.profiles.filter(profile=>profile.aliases.some(alias=>value.includes(coverageWords(alias))));
+  const networkOnly=profiles.length===0&&/(?: (?:carec|царэс)(?: (?:corridors?|коридор|коридоры))? [1-6] | (?:corridor|коридор) [1-6] (?:carec|царэс) | (?:all|six) (?:carec )?corridors | (?:все|шесть) (?:транспортных )?(?:коридоры|коридоров) )/u.test(value);
+  const unspecifiedM41=/ [mм] ?41 /u.test(value)&&!profiles.some(p=>p.id==='southern-uzbekistan-m41');
+  const referenceOnly=networkOnly||unspecifiedM41;
+  return {profiles,referenceOnly};
+}
+function rankSources(sources,terms) {
+  return sources.map((source,index)=>({source,index,rank:topicScore(source.topics??[],terms)
+    +Math.min(2,Math.max(0,...(source.documents??[]).map(doc=>topicScore(doc.topics??[],terms))))}))
+    .sort((a,b)=>b.rank-a.rank||a.index-b.index).map(({source})=>source);
+}
 export function selectSourcePlan(input) {
   const terms=queryTerms(input.question+' '+(input.decision_context??''));
-  const ranked=SOURCE_CATALOG.map((source,index)=>({source,index,rank:topicScore(source.topics??[],terms)
-    +Math.min(2,Math.max(0,...(source.documents??[]).map(doc=>topicScore(doc.topics,terms))))}));
-  return ranked.sort((a,b)=>b.rank-a.rank||a.index-b.index).slice(0,4).map(({source})=>{
-    const document=(source.documents??[]).map(doc=>({doc,rank:topicScore(doc.topics,terms)})).sort((a,b)=>b.rank-a.rank).find(d=>d.rank>0)?.doc;
-    const seed=document?.url??(source.id==='titr'&&!terms.some(t=>t.includes('tariff'))?source.seeds.at(-1):source.seeds[0]);
-    return {source,seed,document};
+  const {profiles,referenceOnly}=researchCoverage(input);
+  if(referenceOnly)return [];
+  // General prompts keep the existing source pool. A named segment uses only its
+  // curated sources; a comparison gets at least one slot per recognised segment.
+  const byId=new Map(SOURCE_CATALOG.map(source=>[source.id,source]));
+  const groups=(profiles.length?profiles:[CORRIDOR_COVERAGE.profiles[0]]).map(profile=>{
+    const sources=profile.source_ids.map(id=>byId.get(id)).filter(Boolean);
+    if(profile.selection!=='keyword')return sources;
+    const ranked=rankSources(sources,terms);
+    if(profiles.length===1||profiles.length===0)return ranked;
+    // Rail vocabulary in another segment must not displace an explicitly named
+    // port when the comparison only has one source slot for the Caspian segment.
+    const namedPorts=new Set(['aktau','kuryk'].filter(port=>terms.includes(port)).map(port=>port+'-port'));
+    return [...ranked.filter(source=>namedPorts.has(source.id)),...ranked.filter(source=>!namedPorts.has(source.id))];
+  });
+  const selected=new Map();
+  for(let slot=0;slot<Math.max(...groups.map(group=>group.length))&&selected.size<4;slot++){
+    for(const group of groups){
+      const source=group[slot];
+      if(source)selected.set(source.id,source);
+      if(selected.size===4)break;
+    }
+  }
+  return [...selected.values()].map(source=>{
+    const document=(source.documents??[]).map(doc=>({doc,rank:topicScore(doc.topics??[],terms)})).sort((a,b)=>b.rank-a.rank).find(d=>d.rank>0)?.doc;
+    const exactDocument=document??(source.documents?.length===1&&source.documents[0].url===source.seeds[0]?source.documents[0]:null);
+    const seed=exactDocument?.url??(source.id==='titr'&&!terms.some(t=>t.includes('tariff'))?source.seeds.at(-1):source.seeds[0]);
+    return {source,seed,document:exactDocument??undefined};
   });
 }
 async function fetchPage(url,source,fetcher) {

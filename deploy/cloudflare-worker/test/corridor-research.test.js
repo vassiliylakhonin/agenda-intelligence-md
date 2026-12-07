@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import Ajv from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import {createResearch,readResearch,executeResearch,researchPrompt,validateResearchAnalysis,normaliseResearchEvidence,modelAnalysisSchema,RESEARCH_MODEL,MAX_PROMPT_BYTES,researchReviewNotes} from '../src/corridor-research.js';
-import {collectSources,approvedUrl,htmlText,discoverLinks,parseDocument,sourceEvidenceCandidates,selectSourcePlan,digest,SOURCE_CATALOG} from '../src/research-sources.js';
+import {createResearch,readResearch,executeResearch,researchPrompt,validateResearchAnalysis,normaliseResearchEvidence,modelAnalysisSchema,RESEARCH_MODEL,MAX_PROMPT_BYTES,researchReviewNotes,researchDiscovery} from '../src/corridor-research.js';
+import {collectSources,approvedUrl,htmlText,discoverLinks,parseDocument,sourceEvidenceCandidates,selectSourcePlan,digest,SOURCE_CATALOG,CORRIDOR_COVERAGE} from '../src/research-sources.js';
 import {handleResearch} from '../src/research-http.js';
 import responseSchema from '../../../schemas/v1/corridor-research-response.schema.json' with {type:'json'};
 import {RESEARCH_CLIENT} from '../src/research-page.js';
@@ -259,14 +259,85 @@ test('actual browser client keeps private identity and retry key after a lost re
   assert.notEqual(JSON.parse(posts()[1].body).request_id,JSON.parse(posts()[2].body).request_id);
 });
 
-test('query planning bounds seven providers to four and selects operator documents without accepting a user URL',()=>{
+test('the legacy Trans-Caspian plan still selects at most four sources and supports operator documents',()=>{
   const annual=selectSourcePlan({question:'Актау годовой отчет 2023 объем грузов'});
-  assert.equal(SOURCE_CATALOG.length,7);assert.equal(annual.length,4);
+  assert.equal(annual.length,4);
   assert.equal(annual[0].source.id,'aktau-port');assert.deepEqual(annual[0].document.pages,[1,37]);
   const project=selectSourcePlan({question:'Aktau hub phase trial project status'});
   assert.equal(project[0].source.id,'ktze');assert.ok(project[0].seed.includes('8ab0fd9f'));
   const tariff=selectSourcePlan({question:'Курык тариф'});assert.equal(tariff[0].source.id,'kuryk-port');
   assert.equal(approvedUrl('https://cdn.portkuryk.kz/a.pdf',tariff[0].source),null);
+});
+test('discovery maps all six CAREC corridors as reference only and profile sources resolve to approved hosts',()=>{
+  assert.deepEqual(researchDiscovery({}).coverage.corridors.map(c=>[c.id,c.coverage]),[1,2,3,4,5,6].map(id=>[id,'reference_only']));
+  const byId=new Map(SOURCE_CATALOG.map(source=>[source.id,source]));
+  assert.equal(byId.size,SOURCE_CATALOG.length);
+  for(const profile of CORRIDOR_COVERAGE.profiles){
+    for(const id of profile.source_ids)assert.ok(byId.has(id),id);
+  }
+  for(const source of SOURCE_CATALOG){
+    for(const url of [...source.seeds,...(source.documents??[]).map(d=>d.url)])assert.equal(approvedUrl(url,source),url);
+  }
+});
+test('named road, railway and M41 questions select different scoped evidence pools in English and Russian',()=>{
+  const ids=question=>selectSourcePlan({question}).map(x=>x.source.id);
+  for(const question of ['What changed at Torugart?','Что изменилось на переходах Торугарт и Иркештам?']){
+    assert.deepEqual(ids(question),['kg-customs-crossings','kg-customs-torugart','kg-customs-irkeshtam','carec-cpmm']);
+  }
+  for(const question of ['China–Kyrgyzstan–Uzbekistan railway construction','Железная дорога Китай — Кыргызстан — Узбекистан']){
+    assert.deepEqual(ids(question),['kg-cabinet-cku','kg-customs-cku','carec','edb']);
+  }
+  const m41=selectSourcePlan({question:'Что с трассой М-41 в Сурхандарье?'});
+  assert.deepEqual(m41.map(x=>x.source.id),['uz-roads-m41','world-bank-m41','world-bank-m41-appraisal','carec-cpmm']);
+  assert.deepEqual(m41[2].document.pages,[15,22]);
+  assert.deepEqual(ids('What changed on the route?'),['titr','world-bank','carec','edb']);
+  assert.deepEqual(ids('What changed near M410?'),['titr','world-bank','carec','edb']);
+  assert.deepEqual(ids('Compare Aktau, Torugart, CKU railway and M41 in Surkhandarya'),['aktau-port','kg-customs-crossings','kg-cabinet-cku','uz-roads-m41']);
+});
+test('reference-only network requests do not open a job or consume allowance',async()=>{
+  const f=fixture();
+  for(const question of ['What changed on CAREC Corridor 4?','Что известно про коридор 5 ЦАРЭС?','Summarize all six CAREC corridors','What changed on the M41 in Tajikistan?']){
+    assert.deepEqual(selectSourcePlan({question}),[]);
+    await assert.rejects(createResearch(f.env,{question},token,'scope-reference-only',{now}),
+      error=>error.status===422&&error.code==='corridor_reference_only_name_a_supported_segment');
+  }
+  assert.equal(f.sqlite.prepare('SELECT count(*) AS total FROM research_jobs').get().total,0);
+  assert.equal(f.workflows.size,0);assert.equal(f.modelCalls,0);
+});
+test('a scoped roads lookup never attempts a legacy Caspian provider or caller URL',async()=>{
+  const visited=[];
+  const result=await collectSources({question:'Torugart https://example.invalid/mirror',lookback_days:30},{now,fetcher:async url=>{
+    visited.push(new URL(url).hostname);
+    return new Response(sourceHtml(url),{headers:{'content-type':'text/html'}});
+  }});
+  assert.equal(result.failures.length,0);
+  assert.deepEqual([...new Set(visited)].sort(),['cpmm.carecprogram.org','customs.gov.kg']);
+});
+test('research stage telemetry records bounded labels, not queries, IDs or source URLs',async t=>{
+  const logged=[];
+  t.mock.method(console,'log',value=>logged.push(value));
+  const f=fixture(),privateMarker='private-text-must-not-log';
+  await assert.rejects(createResearch(f.env,{question:'CAREC Corridor 4'},token,'coverage-test-ref',{now}));
+  const updated={...input,question:'What changed at Torugart? '+privateMarker};
+  const failed=await createResearch(f.env,updated,token,'coverage-missing',{now});
+  await executeResearch(f.env,failed.research_id,{now:()=>now,fetcher:async()=>new Response('',{status:404})});
+  const drafted=await createResearch(f.env,input,token,'coverage-drafted',{now});
+  await executeResearch(f.env,drafted.research_id,{now:()=>now,fetcher});
+  await executeResearch(f.env,drafted.research_id,{now:()=>now,fetcher});
+  const events=logged.filter(x=>x.event==='agenda_intelligence_a2a_funnel');
+  assert.deepEqual(events.map(e=>[e.step,e.research_coverage_profile]),[
+    ['corridor_research_reference_only','reference_only'],
+    ['corridor_research_sources_missing','china-kyrgyzstan-road'],
+    ['corridor_research_sources_ready','trans-caspian'],
+    ['corridor_research_draft_prepared','trans-caspian']
+  ]);
+  const keys=['event','event_version','timestamp','step','research_coverage_profile','request_kind','caller_kind','traffic_class','host','path','method'];
+  for(const event of events){
+    assert.deepEqual(Object.keys(event).sort(),keys.slice().sort());
+    assert.equal(event.caller_kind,'unknown');
+    assert.equal(event.event_version,11);
+    assert.ok(!JSON.stringify(event).includes(privateMarker));
+  }
 });
 test('operator dates and article bodies exclude unrelated latest news and preserve unknown report publication',()=>{
   const parsed=parseDocument('<nav>KTZ</nav><h1>Results 2025</h1><time>February 18, 2026</time><p>Trial operation in December.</p><h2>Latest news</h2><time>October 16, 2026</time>','https://www.ktze.kz/en/news/test');

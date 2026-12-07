@@ -87,6 +87,11 @@ The product runtime defaults to `live_retrieval: false`. Specific vertical-worke
 | KTZ Express (`www.ktze.kz`) | Copyrighted public pages; ADR 0041 short-quotation exception | Separate `server_research` interface | **Configured** | Relevant news or named 2025 results; distinguish project phase, event and publication |
 | Aktau port (`portaktau.kz`) | Copyrighted public documents; ADR 0041 short-quotation exception | Separate `server_research` interface | **Configured** | Tariff DOCX or selected pages of annual report 2023; upload date is not observation date |
 | Kuryk port (`portkuryk.kz`) | Copyrighted public documents; ADR 0041 short-quotation exception | Separate `server_research` interface | **Configured** | One relevant tariff attachment; preserve conditions and extraction limitations |
+| Kyrgyz Customs (`customs.gov.kg`) | Public institutional material; ADR 0041 short-quotation exception | Separate `server_research` interface | **Cataloged; release verification pending** | Named border and railway notices; arrivals, operating hours and construction remain separate |
+| Kyrgyz Cabinet (`www.gov.kg`) | Public institutional material; ADR 0041 short-quotation exception | Separate `server_research` interface | **Cataloged; release verification pending** | Explicitly listed public update on the China–Kyrgyzstan–Uzbekistan railway |
+| Uzbekistan Roads Committee (`gov.uz`) | Public institutional material; ADR 0041 short-quotation exception | Separate `server_research` interface | **Cataloged; release verification pending** | Named M41 supervision procurement notice, not an award or completion |
+| World Bank documents (`documents1.worldbank.org`) | Public institutional material; document-specific reuse terms | Separate `server_research` interface | **Cataloged; release verification pending** | Bounded pages of the P509487 appraisal for the Surkhandarya section of M41 |
+| CAREC CPMM (`cpmm.carecprogram.org`) | Public institutional material; ADR 0041 short-quotation exception | Separate `server_research` interface | **Cataloged; release verification pending** | Historical performance data, not live waits or shipment conditions |
 
 Adding a new upstream requires a CHANGELOG entry and a row in this table. A new ADR is required only when the new upstream changes the license model, attribution model, or rate-limit shape materially.
 
@@ -99,8 +104,7 @@ Ownership-enrichment upstreams (currently GLEIF, per ADR 0022) run **alongside**
 ### Requirements for live-retrieval-enabled profiles
 
 The separate bounded server-research interface is specified in [ADR 0041](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/adr/0041-bounded-server-research.md)
-and [its source catalog](source-requirements/corridor-research.json). It consults TITR Association,
-World Bank, CAREC Institute, Eurasian Development Bank, KTZ Express, Aktau port and Kuryk port. At most four providers are selected per question. Public HTML/plain text and bounded PDF/DOCX documents are supported; PDF pages omitted by the page/text budget are not read.
+and [its source catalog](source-requirements/corridor-research.json). The catalog declares which source records support each named segment. Reference maps alone do not establish coverage. At most four sources are selected per question. Public HTML/plain text and bounded PDF/DOCX documents are supported; PDF pages omitted by the page/text budget are not read.
 These are public institutional/operator documents with source-specific reuse terms, not an openly
 licensed bulk dataset. This is an explicit ADR 0041 exception to the bulk-data license assumption:
 preserve attribution, cap delivered quotations at 25 words per source, retain bounded private
