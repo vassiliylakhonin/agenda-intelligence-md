@@ -169,7 +169,7 @@ def test_neighbouring_sentence_edit_does_not_flag_quoted_source():
         quoted_packet("Kazakhstan population is 20 million.", SUPPLIED), fetcher=lambda u: (page, "")
     )["sources"][0]
     assert entry["status"] == "unchanged"
-    assert entry["scope"] == "quoted_passages"
+    assert entry["scope"] == "quoted_sentences"
     assert entry["rest_of_text_changed"] is True
     assert entry["quotes_checked"] == 1 and entry["quotes_missing"] == 0
 
@@ -209,3 +209,14 @@ def test_quote_for_other_source_is_ignored_and_one_missing_quote_flags():
     entry = check_source_freshness(pk, fetcher=lambda u: (page, ""))["sources"][0]
     assert entry["quotes_checked"] == 2 and entry["quotes_missing"] == 1
     assert entry["status"] == "source_changed"
+
+
+def test_fragment_quote_compares_its_whole_sentence():
+    page = "Kazakhstan population is 20 million. The capital city is Astana. The port opened in 2012."
+    # quote "capital" fragment sits in a sentence that changed: must be flagged, not passed on the fragment
+    entry = check_source_freshness(quoted_packet("The capital", SUPPLIED), fetcher=lambda u: (page, ""))["sources"][0]
+    assert entry["status"] == "source_changed"
+    assert entry["sentences_checked"] == 1
+    ok = check_source_freshness(quoted_packet("Kazakhstan population", SUPPLIED), fetcher=lambda u: (page, ""))
+    assert ok["sources"][0]["status"] == "unchanged"
+    assert ok["sources"][0]["rest_of_text_changed"] is True

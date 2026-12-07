@@ -195,6 +195,17 @@ def quotes_by_source(packet: dict) -> dict[str, list[str]]:
     return found
 
 
+def quoted_sentences(supplied: str, quote: str) -> list[str]:
+    """The supplied-text sentence(s) a quote sits in; the quote itself when it is not in the supplied text.
+
+    A claim usually quotes a fragment, and the fact can sit in the words around it, so the unit compared is the
+    whole sentence.
+    """
+    needle = loose_normalize(quote)
+    found = [sentence for sentence in _sentences(supplied) if needle and needle in sentence]
+    return found or [needle or normalize_text(quote)]
+
+
 def _present(needle: str, haystack: str) -> bool:
     return normalize_text(needle) in normalize_text(haystack) or loose_normalize(needle) in loose_normalize(haystack)
 
@@ -207,10 +218,11 @@ def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None, whol
     ``fetch_failed``: the page could not be fetched; nothing is known about change.
     ``no_url``: the source has no URL, so nothing was checked.
 
-    When a claim quotes a source (``claims[].quotes[]``), only those quoted passages are compared with the page
-    (``scope: quoted_passages``). Edits elsewhere in the supplied text no longer count as change; they are reported
-    as ``rest_of_text_changed`` for information. A source nobody quotes, or ``whole_text=True``, compares the whole
-    supplied text (``scope: supplied_text``).
+    When a claim quotes a source (``claims[].quotes[]``), only the supplied-text sentences holding
+    those quotes are compared with the page (``scope: quoted_sentences``). Edits elsewhere in the
+    supplied text no longer count as change; they are reported as ``rest_of_text_changed`` for
+    information. A source nobody quotes, or ``whole_text=True``, compares the whole supplied text
+    (``scope: supplied_text``).
     """
     fetch = fetcher or fetch_url_text
     results = []
@@ -232,14 +244,20 @@ def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None, whol
                 entry["fetched_text_sha256"] = text_sha256(fetched)
                 quoted = quotes.get(source_id, [])
                 if quoted:
-                    entry["scope"] = "quoted_passages"
-                    missing = [q for q in quoted if not _present(q, fetched)]
+                    entry["scope"] = "quoted_sentences"
+                    units = []
+                    for quote in quoted:
+                        for unit in quoted_sentences(supplied, quote):
+                            if unit not in units:
+                                units.append(unit)
+                    missing = [u for u in units if not _present(u, fetched)]
                     entry["quotes_checked"] = len(quoted)
+                    entry["sentences_checked"] = len(units)
                     entry["quotes_missing"] = len(missing)
                     if not missing:
                         entry["status"] = UNCHANGED
                         entry["rest_of_text_changed"] = not _present(supplied, fetched)
-                        entry["note"] = "quoted passages still present, rest of the supplied text not compared"
+                        entry["note"] = "quoted sentences still present, rest of the supplied text not compared"
                     else:
                         entry["status"] = SOURCE_CHANGED
                         entry["changes"] = diff_snippets("\n".join(missing), fetched)
@@ -282,9 +300,8 @@ def check_source_freshness(packet: dict, *, fetcher: Fetcher | None = None, whol
             "The snippets show the nearest page sentence, not proof of cause.",
             "numbers_differ is a triage hint only: false means the closest sentences share the same numbers, "
             "not that the fact is unchanged (a changed name or attribution has no numbers).",
-            "When a claim quotes a source, only the quoted passages are compared; an edit to other text in that "
-            "source is not flagged (see rest_of_text_changed). A quote that is a fragment is found anywhere in the "
-            "page.",
+            "When a claim quotes a source, only the sentences holding the quotes are compared; an edit to other "
+            "sentences of that source is not flagged (see rest_of_text_changed).",
             "Claims are not rechecked against changed sources; a human must review them.",
             "Pages that render text with JavaScript, need a login, or block automated fetches report fetch_failed "
             "or source_changed and need manual review.",
