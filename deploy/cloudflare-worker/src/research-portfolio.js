@@ -77,6 +77,7 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   <section class="card" aria-labelledby="corridor">
     <h3 id="corridor">Middle Corridor and Central Asia research</h3>
     <p>I study trade connectivity, transport infrastructure and investment evidence along the Trans-Caspian Middle Corridor. A narrowly scoped review can record which leg, container size, currency, date and services a published freight rate covers, and flag the unknowns that require an operator quote.</p>
+    <p><a href="/research/aktau-port-financing">Read the Aktau Port financing case</a>: public EBRD records, conditional funding arithmetic and a due-diligence checklist.</p>
     <p><a href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill">Explore the Central Asia and Caspian research toolkit</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">See a shipment evidence review</a></p>
   </section>
   <h2 id="contact">Work with me</h2>
