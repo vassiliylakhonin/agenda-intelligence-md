@@ -3,7 +3,7 @@ export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
   const title = "Vassiliy Lakhonin | AI Evidence Review & Middle Corridor Research";
-  const description = "Independent research and implementation from Almaty, Kazakhstan: AI citation audits, AI agent authorization and oversight, and evidence reviews for the Trans-Caspian Middle Corridor.";
+  const description = "Independent Central Asia research from Almaty, Kazakhstan: decision memos on Middle Corridor trade, market entry and sanctions exposure, plus tools for AI evidence review and agent authorization.";
   const identity = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -56,12 +56,19 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   </style>
 </head>
 <body>
-<header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="/project-directory">All projects</a> · <a href="#contact">Contact</a></nav></header>
+<header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="/project-directory">All projects</a> · <a href="#central-asia-research">Central Asia research desk</a> · <a href="#contact">Contact</a></nav></header>
 <main>
   <p class="location">Independent researcher and tool builder · Almaty, Kazakhstan</p>
   <h1>Vassiliy Lakhonin</h1>
   <p class="lead">I build tools to check AI outputs against their sources, review permissions before AI agents act, and prepare policy and transport evidence for human review.</p>
   <p><a class="cta" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Discuss a research or implementation project</a></p>
+  <section class="card" aria-labelledby="central-asia-research">
+    <h2 id="central-asia-research">Central Asia Research Desk</h2>
+    <p>Independent research from Almaty for one decision at a time: Middle Corridor shipments and infrastructure, market entry in Kazakhstan and Central Asia, or sanctions-exposure evidence for a qualified reviewer. Start with a question, not an upload.</p>
+    <p><strong>For AI agents:</strong> use the <a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/?source=research-desk#worked-example">free question router and saved example</a> or read its <a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/.well-known/agent-card.json">A2A Agent Card</a> first. It returns a suggested specialist, missing inputs, and a draft request. It does not submit the request, commission a memo, give clearance or authorize a paid evaluation.</p>
+    <p><strong>For a researched memo:</strong> share the decision, geography, deadline, and public sources or a redacted description of the evidence. A scoped memo can compare options, cite dated sources, record open questions, and say what evidence could change the judgment. Scope and fees are agreed with a human before work begins. This is not legal advice or sanctions clearance.</p>
+    <p><a href="/research/aktau-port-financing">Read a public Aktau financing case</a> · <a href="#contact">Discuss a research assignment</a></p>
+  </section>
   <h2>Projects and research</h2>
   <section class="card" aria-labelledby="evidence">
     <h3 id="evidence">AI citation checks and evidence review</h3>
