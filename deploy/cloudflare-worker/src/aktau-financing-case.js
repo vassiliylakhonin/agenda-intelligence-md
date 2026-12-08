@@ -1,5 +1,6 @@
+import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
-import { PROJECT_DIRECTORY_PATH, webPageHead } from './web-discovery.js';
+import { webPageHead } from './web-discovery.js';
 
 export const AKTAU_FINANCING_CASE_PATH = '/research/aktau-port-financing';
 const PROJECT = 'https://www.ebrd.com/home/work-with-us/projects/psd/53786.html';
@@ -31,8 +32,8 @@ a:focus-visible{outline:3px solid #155680;outline-offset:3px}h1,h2{line-height:1
 caption{text-align:left;font-weight:700;padding:.72rem}th,td{vertical-align:top;text-align:left;padding:.65rem .72rem;border-top:1px solid #d4e0ea}thead th{background:#edf4f8}
 td:nth-child(2){font-variant-numeric:tabular-nums;min-width:8rem}.case-contact{padding:1rem 1.2rem;background:white;border:1px solid #d4e0ea;border-radius:.55rem;margin-top:1.5rem}
 .case-contact h2{margin-top:0}.button{display:inline-block;background:#164864;color:white;border-radius:.4rem;padding:.5rem .8rem}.quiet{color:#40596b}
-</style></head><body>
-<header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="${PROJECT_DIRECTORY_PATH}">Projects</a> · <a href="${RESEARCH_PORTFOLIO_PATH}">Vassiliy Lakhonin</a></nav></header>
+${agendaNavCss}</style></head><body>
+${agendaNavHtml('projects', true)}
 <main><article>
 <p class="kicker">Middle Corridor infrastructure · Public-source research case</p>
 <h1>${TITLE}</h1>
