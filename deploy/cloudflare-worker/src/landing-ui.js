@@ -1,3 +1,4 @@
+import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH } from './web-discovery.js';
 import { TRIAL_NEXT_STEPS_SCRIPT } from './trial-next-steps.js';
@@ -288,16 +289,16 @@ button:hover { border-color:var(--accent); }
 #profile-console button { padding:8px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer;margin:8px 4px 8px 0; }
 #profile-run { background:var(--accent);color:#fff;border-color:var(--accent); }
 #profile-run:hover { background:var(--accent-hover); }
+${agendaHome ? agendaNavCss : ''}
 </style>
 </head>
 <body>
-<header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${agendaHome ? 'Agenda Intelligence' : escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site">${agendaHome
-    ? `<a href="#start-here">Review examples</a><a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a><a href="${RESEARCH_PORTFOLIO_PATH}">Research &amp; consulting</a>`
-    : `<a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">All projects</a>`}<a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>
+${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site"><a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">All projects</a><a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>`}
 <main>
   ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
   <h1>${agendaHome ? 'Find missing evidence before you sign, ship, or publish' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
+  ${agendaHome ? `<nav aria-label="On this page"><a href="#start-here">Review examples</a> · <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a> · <a href="${origin}/trust">Trust &amp; limitations</a> · <a href="${origin}/privacy">Privacy</a> · <a href="${origin}/terms">Terms</a></nav>` : ''}
 
   ${isKazakhstan ? `<section id="shipment-evidence-review" aria-label="One shipment file, not a corridor forecast">
     <p><strong>One shipment file, not a corridor forecast.</strong> Bring this route, this cargo and these counterparties. Get missing-document categories, evidence-readiness triage and suggested next actions for a human reviewer, not a decision to sign or ship.</p>

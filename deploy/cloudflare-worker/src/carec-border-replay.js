@@ -1,3 +1,4 @@
+import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 export const CAREC_REPLAY_PATH = '/research/kazakhstan-china-border-crossing-times';
 const deck = 'https://carecprogram.org/uploads/25th-CCC-S2a-CI-CPMM-2026-Rev.pdf';
 export const replay = {
@@ -77,7 +78,7 @@ th,td{padding:.44rem .6rem;border-bottom:1px solid #d8e6e1}thead th{background:#
 .route-brief p{margin:.6rem 0}.route-brief caption{text-align:left;font-weight:600}
 .route-brief ul{padding-left:1.35rem}.route-brief li{margin:.35rem 0}
 .note{border-left:.25rem solid #b6792b;padding-left:1rem}.small{font-size:.9rem;color:#435a59}
-</style></head><body><header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="/work-with-vassiliy#central-asia-research">Central Asia Research Desk</a></nav></header>
+${agendaNavCss}</style></head><body>${agendaNavHtml('projects', true)}
 <main><article><p class="eyebrow">Independent research · CAREC Corridor 1b</p>
 <h1>Kazakhstan–China border crossing times: what the CAREC numbers show</h1>
 <p class="byline">Vassiliy Lakhonin · 8 December 2026 · Observations from 2022–2024</p>

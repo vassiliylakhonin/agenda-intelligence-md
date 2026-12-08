@@ -1,3 +1,4 @@
+import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT } from "./portfolio-analytics.js";
 
@@ -49,10 +50,8 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
     a:focus-visible { outline: .15rem solid #185743; outline-offset: .2rem; }
     .skip { position: absolute; left: 1rem; top: 1rem; background: #fff; padding: .5rem 1rem; transform: translateY(-200%); }
     .skip:focus { transform: none; }
-    nav, .links { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; align-items: center; }
-    header { padding-block: 1.05rem; border-bottom: 1px solid #cbd1c7; }
-    nav .brand { margin-inline-end: auto; color: inherit; font-weight: 700; text-decoration: none; }
-    nav a, .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    .links { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; align-items: center; }
+    .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
     p { margin: .6rem 0 1rem; }
     h1,h2,h3 { line-height: 1.12; margin: 0 0 .7em; }
     h1 { font-size: 1rem; font-weight: 650; }
@@ -78,15 +77,13 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
       h2 { margin-bottom: .55em; }
     }
     @media (max-width: 31rem) {
-      nav { gap: .1rem 1rem; }
-      nav .brand { flex-basis: 100%; }
       .links { column-gap: 1rem; }
     }
-  </style>
+  ${agendaNavCss}</style>
 </head>
 <body>
 <a class="skip" href="#main-content">Skip to content</a>
-<header><nav aria-label="Site"><a class="brand" href="/">Agenda Intelligence</a><a href="#central-asia-research">Research</a><a href="#freight-handoff-review">Freight</a><a href="/project-directory">All projects</a><a data-portfolio-action="contact_section" href="#contact">Contact</a></nav></header>
+${agendaNavHtml('services')}
 <main id="main-content">
   <div class="hero">
     <h1>Vassiliy Lakhonin</h1>
@@ -97,6 +94,7 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
       <a class="cta" data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Email me about a project</a>
       <a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">See the Aktau port case</a>
     </div>
+    <nav class="links" aria-label="On this page"><a href="#central-asia-research">Research</a><a href="#freight-handoff-review">Freight</a><a data-portfolio-action="contact_section" href="#contact">Contact</a></nav>
   </div>
 
   <section class="section split" aria-labelledby="central-asia-research">
