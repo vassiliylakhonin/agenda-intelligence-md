@@ -42,7 +42,7 @@ test('actual landing presents scoped services and free handoff; Minerals leads w
     }
     if(profile==='critical_minerals_due_diligence') {
       assert.ok(html.indexOf('id="mineral-workflow"')<html.indexOf('id="profile-summary"'));
-      assert.match(html,/Document request draft — review before sending/);
+      assert.match(html,/Evidence request draft — review before sending/);
     }
   }
 });

@@ -151,8 +151,23 @@ export function reviewMineralDossier(request) {
     dossier.lot_lineage_review = reviewMineralLotLink(request.lot_lineage, dossier.source_reviews);
     if (dossier.lot_lineage_review.status === 'needs_evidence') {
       dossier.evidence_workflow.documentary_next_step = 'collect_evidence';
-      dossier.owner_actions.push({source_type:'lot_lineage', owner:'supplier / dossier owner',
-        priority:'before_decision', action:'Resolve the lot references in dossier_review.lot_lineage_review.'});
+      const lot = dossier.lot_lineage_review;
+      const container = lot.shipment_container_id;
+      const loading = request.lot_lineage.dte_container_handoff?.loading?.credential?.credentialSubject?.[0];
+      const actions = {
+        container_loading_record_missing: () => `Request the loading record for container ${container} from the supplier.`,
+        container_loading_wrong_container: () => `The loading record refers to container ${loading?.parentID || 'an unspecified ID'}, but the shipment lists ${container}. Ask the supplier to check both IDs and provide the loading record for ${container}.`
+      };
+      for (const issue of lot.issues) {
+        if (Object.hasOwn(actions, issue.code)) {
+          dossier.owner_actions.push({source_type:'lot_lineage', owner:'supplier / dossier owner',
+            priority:'before_decision', action:actions[issue.code]()});
+        }
+      }
+      if (lot.issues.some(issue => !Object.hasOwn(actions, issue.code))) {
+        dossier.owner_actions.push({source_type:'lot_lineage', owner:'supplier / dossier owner',
+          priority:'before_decision', action:'Resolve the lot references in dossier_review.lot_lineage_review.'});
+      }
     }
   }
   return dossier;

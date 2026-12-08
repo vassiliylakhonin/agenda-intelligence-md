@@ -176,3 +176,14 @@ def test_dte_container_handoff_resolves_original_event_fields(mode):
     assert review["origin_verified"] is False
     assert [row["code"] for row in review["issues"]] == ([issue] if issue else [])
     assert response["operational_decision"]["decision"] == ("request_evidence" if issue else "require_approval")
+    actions = [
+        row["action"] for row in response["dossier_review"]["owner_actions"] if row["source_type"] == "lot_lineage"
+    ]
+    container = lineage["shipment"]["lot_id"]
+    if mode == "absent":
+        assert actions == [f"Request the loading record for container {container} from the supplier."]
+    elif mode == "wrong":
+        assert "refers to container urn:example:wrong" in actions[0]
+        assert f"the shipment lists {container}" in actions[0]
+    else:
+        assert not actions
