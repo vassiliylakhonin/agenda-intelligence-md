@@ -67,3 +67,43 @@ test('one root portfolio loads a nonblocking script; specialist cannot emit port
     assert.equal(other.status,404);
   }
 });
+
+test('copper example records its view and download click separately; no events when opted out',()=>{
+  const run=(gpc=false)=>{
+    const sent=[], listens={};
+    vm.runInNewContext(portfolioScript,{
+      URL,URLSearchParams,navigator:{globalPrivacyControl:gpc},window:{},location:{hash:'',search:'?src=github&phone=not-recorded'},
+      document:{body:{dataset:{portfolioPage:'copper'}},referrer:'',visibilityState:'visible',addEventListener:(k,f)=>{listens[k]=f;}},
+      fetch:(url,init)=>{sent.push(JSON.parse(init.body)); return Promise.resolve();}
+    });
+    const click=()=>listens.click?.({isTrusted:true,target:{closest:()=>({dataset:{portfolioAction:'copper_download_click'}})}});
+    click();click();
+    return sent;
+  };
+  assert.deepEqual(run(),[
+    {action:'copper_case_view',source:'github',entry:'copper'},{action:'copper_download_click',source:'github',entry:'copper'}]);
+  assert.deepEqual(run(true),[]);
+});
+
+test('copper sample serves one download and links the public case; telemetry routes remain first-party', async()=>{
+  const {COPPER_CASE_PATH,COPPER_DOSSIER_PATH,copperCaseHtml}=await import('../src/copper-evidence-case.js');
+  const page=await handleRequest(new Request(origin+COPPER_CASE_PATH));
+  const html=await page.text();
+  assert.equal(page.status,200);
+  const portfolio=await handleRequest(new Request(origin+'/work-with-vassiliy'));
+  assert.ok((await portfolio.text()).includes('href="'+COPPER_CASE_PATH+'"'));
+  assert.equal((html.match(/data-portfolio-action="copper_download_click"/g)||[]).length,1);
+  assert.match(html,/Neither dossier authorizes a purchase or a shipment/);
+  assert.doesNotMatch(copperCaseHtml({origin,escapeHtml:x=>x,telemetry:false}),/analytics\.js/);
+  const dl=await handleRequest(new Request(origin+COPPER_DOSSIER_PATH));
+  assert.match(dl.headers.get('content-disposition'),/^attachment/);
+  assert.equal(dl.headers.get('x-robots-tag'),'noindex');
+  assert.deepEqual((await dl.json()).cases.map(x=>[x.schema,x.decision,x.authorization_granted]),
+    [['pass','require_approval',false],['pass','request_evidence',false]]);
+  const count=[];
+  for(const action of ['copper_case_view','copper_download_click']){
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify({action,source:'github',entry:'copper'})),origin,x=>count.push(x))).status,204);
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify({action,source:'github',entry:'page'})),origin,()=>assert.fail())).status,400);
+  }
+  assert.equal(count.length,2);
+});
