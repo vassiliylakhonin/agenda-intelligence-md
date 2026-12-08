@@ -53,3 +53,17 @@ test("only Agenda publishes the portfolio and both humans and agents can discove
   assert.ok(!(await (await handleRequest(new Request(specialist + "/sitemap.xml"), specialistEnv)).text()).includes(path));
   assert.match((await request(host + "/", { accept: "application/json" })).headers.get("content-type"), /^application\/json/);
 });
+
+test("freight offer links both examples and scopes a paid review without collecting uploads", async () => {
+  const response = await request(portfolio);
+  const html = await response.text();
+  const section = html.match(/<section[^>]*aria-labelledby="freight-handoff-review">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  for (const needle of ['id="freight-handoff-review"', 'one anonymized before-and-after pair',
+    'redacted summary, without attachments', 'before-and-after values', 'paid, independent review',
+    'secure transfer method', 'not a certificate', '/research/ecmr-d25a-handoff',
+    '/tree/main/examples/cim-smgs-handoff', '?subject=Freight%20document%20handoff%20review']) {
+    assert.ok(section.includes(needle), needle);
+  }
+  assert.doesNotMatch(section, /<(form|input|script)\b/i);
+});

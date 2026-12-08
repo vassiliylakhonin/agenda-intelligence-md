@@ -2,8 +2,8 @@ export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
 
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
-  const title = "Vassiliy Lakhonin | AI Evidence Review & Middle Corridor Research";
-  const description = "Independent Central Asia research from Almaty, Kazakhstan: decision memos on Middle Corridor trade, market entry and sanctions exposure, plus tools for AI evidence review and agent authorization.";
+  const title = "Vassiliy Lakhonin | Central Asia Transport Research & Freight Data Review";
+  const description = "Independent Central Asia research from Almaty, Kazakhstan. Transport and trade research, freight document handoff reviews, and open-source tools for checking evidence and agent permissions.";
   const identity = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -69,6 +69,17 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
     <p><strong>For a researched memo:</strong> share the decision, geography, deadline, and public sources or a redacted description of the evidence. A scoped memo can compare options, cite dated sources, record open questions, and say what evidence could change the judgment. Scope and fees are agreed with a human before work begins. This is not legal advice or sanctions clearance.</p>
     <p><a href="/research/aktau-port-financing">Read a public Aktau financing case</a> · <a href="#contact">Discuss a research assignment</a></p>
   </section>
+  <section class="card" aria-labelledby="freight-handoff-review">
+    <h2 id="freight-handoff-review">Freight document handoff review</h2>
+    <p><strong>For logistics and integration teams:</strong> I compare one anonymized before-and-after pair of freight documents to check whether agreed information survived a system handoff.</p>
+    <ul>
+      <li><strong>To scope it:</strong> tell me the source and destination formats or versions, what changed systems, and which fields matter. Start with a redacted summary, without attachments.</li>
+      <li><strong>What you receive:</strong> a discrepancy table with the field or line, the before-and-after values, and a short explanation of what changed or could not be verified.</li>
+    </ul>
+    <p>This is a paid, independent review. We agree on scope, fee, and a secure transfer method before you send files. It is not a certificate of compliance or operator compatibility.</p>
+    <p><a href="/research/ecmr-d25a-handoff">Road example: eCMR D25A</a> · <a href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff">Rail example: CIM/SMGS</a></p>
+    <p><a class="cta" href="mailto:${escapeHtml(contactEmail)}?subject=Freight%20document%20handoff%20review">Ask about a one-pair review</a></p>
+  </section>
   <h2>Projects and research</h2>
   <section class="card" aria-labelledby="evidence">
     <h3 id="evidence">AI citation checks and evidence review</h3>
@@ -84,7 +95,6 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   <section class="card" aria-labelledby="corridor">
     <h3 id="corridor">Middle Corridor and Central Asia research</h3>
     <p>I study trade connectivity, transport infrastructure and investment evidence along the Trans-Caspian Middle Corridor. A narrowly scoped review can record which leg, container size, currency, date and services a published freight rate covers, and flag the unknowns that require an operator quote.</p>
-    <p><a href="/research/ecmr-d25a-handoff">eCMR D25A handoff replay</a>: test 18 synthetic freight document pairs and see which changes valid XML misses.</p>
     <p><a href="/research/kazakhstan-china-border-crossing-times">Kazakhstan–China border crossing times</a>: an independent CAREC data replay, with chart, source caveats and reproducible figures.</p>
     <p><a href="/research/aktau-port-financing">Read the Aktau Port financing case</a>: public EBRD records, conditional funding arithmetic and a due-diligence checklist.</p>
     <p><a href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill">Explore the Central Asia and Caspian research toolkit</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">See a shipment evidence review</a></p>
