@@ -561,6 +561,38 @@ export interface CriticalMineralsDueDiligenceRequest {
     blockers?: string[];
     /** Explicit review date (YYYY-MM-DD) for deterministic future-date and expiry checks. No implicit wall clock. */
     assessment_date?: string;
+    /** Optional single-step lot link check over caller-supplied records. This is a normalized projection inspired by UNTP 0.8.0 DTE / EPCIS 2.0, not validation of credentials or material origin. */
+    lot_lineage?: {
+      shipment: {
+        lot_id: string;
+        source_ref: string;
+      };
+      transformation: {
+        input_lot_ids: string[];
+        output_lot_ids: string[];
+        source_ref: string;
+      };
+      origins: Array<{
+        lot_id: string;
+        source_ref: string;
+      }>;
+    };
+  };
+  /** Optional single-step lot link check over caller-supplied records. This is a normalized projection inspired by UNTP 0.8.0 DTE / EPCIS 2.0, not validation of credentials or material origin. */
+  lot_lineage?: {
+    shipment: {
+      lot_id: string;
+      source_ref: string;
+    };
+    transformation: {
+      input_lot_ids: string[];
+      output_lot_ids: string[];
+      source_ref: string;
+    };
+    origins: Array<{
+      lot_id: string;
+      source_ref: string;
+    }>;
   };
 }
 
@@ -699,6 +731,16 @@ export interface CriticalMineralsDueDiligenceResponse {
       };
       human_review_required: true;
       authorization_granted: false;
+    };
+    lot_lineage_review?: {
+      profile: "mineral-lot-link.v1";
+      status: "linked_as_supplied" | "needs_evidence";
+      shipment_lot_id: string;
+      issues: Array<{
+        code: string;
+        reference: string;
+      }>;
+      origin_verified: false;
     };
   };
   next_action?: "block" | "review" | "insufficient";

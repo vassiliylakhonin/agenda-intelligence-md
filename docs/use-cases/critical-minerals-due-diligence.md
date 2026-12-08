@@ -125,3 +125,22 @@ you then edit evidence and explicitly submit. The same MCP, A2A, HTTP and local
 service entry points accept the additive contract. Preparation uses no allowance;
 a trial rerun consumes another attempt. Full documentary coverage remains a human
 approval task. The enclosing operational decision retains any upstream block.
+
+## Optional lot-link review
+
+For one shipment following one transformation, submit `lot_lineage` with the
+shipment lot ID, transformation input/output lot IDs, and origin lot IDs. Each
+record points to a source in the dossier, e.g. `supplied_sources[0]`. Use exact
+IDs. The [synthetic copper example](../../examples/critical-minerals-due-diligence/lot-lineage/pair.json)
+is exercised through the Worker MCP trial and the Python service. Changing only
+the transformation's output ID causes `shipment_output_link_missing` and
+routes the case back for evidence, without changing the documentary score.
+
+The input is a small projection of the linkage used by [UNTP DTE 0.8.0 / EPCIS
+2.0](https://untp.unece.org/docs/specification/traceability-event/), not an UNTP
+credential or conformance check. `linked_as_supplied` means that identifiers
+join and referenced dossier records are reviewable. It does not verify the
+excerpt's factual claim, issuer, signature, physical origin, quantities, or
+chain-of-custody accounting. If the optional field is absent, the existing
+workflow and score are unchanged. A prior submission can include the field,
+but the dossier revision comparison continues to compare document coverage only.

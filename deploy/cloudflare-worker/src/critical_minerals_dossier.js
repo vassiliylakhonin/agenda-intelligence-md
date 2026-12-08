@@ -1,4 +1,5 @@
 // Availability and declared-scope review only: this module never authenticates documents.
+import { reviewMineralLotLink } from './mineral_lot_link.js';
 import { MINERALS_TAXONOMY } from './critical_minerals_taxonomy.js';
 const TIERS = {
   pre_offtake_agreement: 'required_before_offtake', pre_investment_decision: 'required_before_investment',
@@ -70,6 +71,7 @@ export function mineralReadiness(request, dossier) {
   const missing = required.filter(item => !supplied.includes(item));
   const blockers = (request.blockers || []).map(item => text(item)).filter(Boolean);
   const gaps = [...missing.map(s => `Missing reviewable source: ${s.replace(/_/gu, ' ')}`), ...blockers];
+  if (dossier.lot_lineage_review?.status === 'needs_evidence') gaps.push('Resolve the lot references in dossier_review.lot_lineage_review.');
   const score = Math.floor(((required.length - missing.length) * 100) / required.length);
   const complete = !gaps.length;
   const triage = complete ? 'ready_for_human_review' : !supplied.length ? 'insufficient_information' :
@@ -145,6 +147,14 @@ export function reviewMineralDossier(request) {
   const dossier = reviewMineralSources(request);
   const baseline = request.previous_submission;
   dossier.evidence_workflow = mineralEvidenceWorkflow(request, dossier, baseline ? [baseline, reviewMineralSources(baseline)] : null);
+  if (request.lot_lineage !== undefined) {
+    dossier.lot_lineage_review = reviewMineralLotLink(request.lot_lineage, dossier.source_reviews);
+    if (dossier.lot_lineage_review.status === 'needs_evidence') {
+      dossier.evidence_workflow.documentary_next_step = 'collect_evidence';
+      dossier.owner_actions.push({source_type:'lot_lineage', owner:'supplier / dossier owner',
+        priority:'before_decision', action:'Resolve the lot references in dossier_review.lot_lineage_review.'});
+    }
+  }
   return dossier;
 }
 
@@ -157,10 +167,15 @@ export function mineralBaselineErrors(value, schema, path = 'previous_submission
   if (!validType) return [`${path} must be ${schema.type}`];
   if (schema.enum && !schema.enum.includes(value)) errors.push(`${path} has an unsupported value`);
   if (schema.type === 'string') {
+    if (schema.maxLength && [...value].length > schema.maxLength) errors.push(`${path} is too long`);
     if (schema.minLength && [...value].length < schema.minLength) errors.push(`${path} is required`);
     if (schema.pattern && !new RegExp(schema.pattern, 'u').test(value)) errors.push(`${path} has an invalid format`);
   }
-  if (schema.type === 'array') value.forEach((item,i) => errors.push(...mineralBaselineErrors(item, schema.items, `${path}[${i}]`)));
+  if (schema.type === 'array') {
+    if (schema.minItems && value.length < schema.minItems) errors.push(`${path} has too few items`);
+    if (schema.maxItems && value.length > schema.maxItems) return [`${path} has too many items`];
+    value.forEach((item,i) => errors.push(...mineralBaselineErrors(item, schema.items, `${path}[${i}]`)));
+  }
   if (schema.type === 'object') {
     for (const key of schema.required || []) if (!Object.hasOwn(value,key)) errors.push(`${path}.${key} is required`);
     for (const key of Object.keys(value)) {

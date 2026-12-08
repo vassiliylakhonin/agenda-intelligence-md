@@ -90,3 +90,30 @@ test('decision change, backwards dates, expired evidence and blocker removal can
     assert.ok(flow.revision.changed_scope_fields.includes('decision_stage'));
   });
 });
+
+test('MCP lot link distinguishes same-dossier control from broken shipment reference', async () => {
+  const input = dossier();
+  input.lot_lineage = JSON.parse(readFileSync(new URL(
+    '../../../examples/critical-minerals-due-diligence/lot-lineage/pair.json', import.meta.url), 'utf8'));
+  const env = environment();
+  const linked = (await rpc(env,'free_trial',input)).result.structuredContent.evaluation;
+  assert.equal(linked.dossier_review.lot_lineage_review.status,'linked_as_supplied');
+  assert.equal(linked.dossier_review.lot_lineage_review.origin_verified,false);
+  input.lot_lineage.transformation.output_lot_ids = ['urn:example:other-lot'];
+  const broken = (await rpc(env,'free_trial',input)).result.structuredContent.evaluation;
+  assert.equal(broken.dossier_review.lot_lineage_review.issues[0].code,'shipment_output_link_missing');
+  assert.equal(broken.operational_decision.decision,'request_evidence');
+  assert.equal(broken.dossier_review.evidence_workflow.documentary_next_step,'collect_evidence');
+  assert.equal(broken.decision_readiness_score,linked.decision_readiness_score);
+});
+
+test('lot links report wrong-case, absent and duplicate records without certifying origin', async () => {
+  const {reviewMineralLotLink} = await import('../src/mineral_lot_link.js');
+  const lineage = {shipment:{lot_id:'LOT-A',source_ref:'supplied_sources[0]'},
+    transformation:{input_lot_ids:['ORE-A'],output_lot_ids:['lot-a'],source_ref:'supplied_sources[1]'},
+    origins:[{lot_id:'ORE-B',source_ref:'supplied_sources[0]'},{lot_id:'ORE-B',source_ref:'supplied_sources[0]'}]};
+  const result = reviewMineralLotLink(lineage,[{source_ref:'supplied_sources[0]',status:'eligible_for_review'}]);
+  assert.deepEqual(result.issues.map(row=>row.code),['record_not_reviewable','shipment_output_link_missing',
+    'duplicate_origin_lot','input_origin_link_missing','origin_not_used_in_transformation']);
+  assert.equal(result.origin_verified,false);
+});

@@ -132,3 +132,21 @@ def test_previous_submission_is_a_request_not_an_untrusted_previous_verdict(prev
     request = dossier()
     request["previous_submission"] = previous
     assert critical_minerals_due_diligence(request)["valid"] is False
+
+
+def test_lot_lineage_changes_routing_without_raising_documentary_score():
+    request = dossier()
+    request["lot_lineage"] = json.loads(
+        (ROOT / "examples/critical-minerals-due-diligence/lot-lineage/pair.json").read_text()
+    )
+    linked, _ = evaluate(request)
+    verdict = linked["dossier_review"]["lot_lineage_review"]
+    assert verdict["status"] == "linked_as_supplied"
+    assert verdict["origin_verified"] is False
+
+    request["lot_lineage"]["transformation"]["output_lot_ids"] = ["urn:example:other-lot"]
+    broken, flow = evaluate(request)
+    assert broken["dossier_review"]["lot_lineage_review"]["issues"][0]["code"] == "shipment_output_link_missing"
+    assert broken["operational_decision"]["decision"] == "request_evidence"
+    assert flow["documentary_next_step"] == "collect_evidence"
+    assert broken["decision_readiness_score"] == linked["decision_readiness_score"]

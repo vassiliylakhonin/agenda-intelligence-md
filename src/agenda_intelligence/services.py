@@ -5070,6 +5070,8 @@ def _critical_minerals_readiness_and_triage(
     missing = [source for source in required if source not in eligible]
     blocking = [f"Missing reviewable source: {source.replace('_', ' ')}" for source in missing]
     blocking += [value.strip() for value in request_json.get("blockers", []) if value.strip()]
+    if dossier.get("lot_lineage_review", {}).get("status") == "needs_evidence":
+        blocking.append("Resolve the lot references in dossier_review.lot_lineage_review.")
     score = ((len(required) - len(missing)) * 100) // len(required)
     complete = not blocking
     label = (
