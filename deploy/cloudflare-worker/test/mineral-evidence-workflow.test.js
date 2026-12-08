@@ -144,3 +144,80 @@ test('MCP reads first-party-shaped DTE payloads and declines missing or differen
     assert.equal(result.operational_decision.decision, issue ? 'request_evidence' : 'require_approval');
   }
 });
+
+test('buyer screen separates linkage from a DLP stop and gives specific evidence requests', async () => {
+  const {runInNewContext} = await import('node:vm');
+  const {MINERAL_WORKFLOW_CLIENT_SCRIPT} = await import('../src/mineral-workflow-client.js');
+  const original = JSON.parse(readFileSync(new URL(
+    '../../../examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json', import.meta.url), 'utf8'));
+  const container = original.shipment.lot_id;
+  const different = 'urn:example:other-container';
+  const outcomes = {};
+  const el = {innerHTML:'',hidden:true};
+  const escape = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const page = {document:{getElementById:id => id === 'mineral-workflow' ? el : null}, safeHtml:escape};
+  runInNewContext(MINERAL_WORKFLOW_CLIENT_SCRIPT, page);
+  for (const scenario of ['linked','absent','wrong','stopped']) {
+    const input = dossier();
+    input.lot_lineage = structuredClone(original);
+    if (scenario === 'absent') delete input.lot_lineage.dte_container_handoff.loading;
+    if (scenario === 'wrong') input.lot_lineage.dte_container_handoff.loading.credential.credentialSubject[0].parentID = different;
+    const env = environment();
+    if (scenario === 'stopped') {
+      delete env.VIZIER_DISABLED;
+      env.VIZIER = {fetch:async url => {
+        assert.ok(url.endsWith('/v1/dlp/scan'));
+        return Response.json({clean:false, findings:[{detector:'synthetic-test'}]});
+      }};
+    }
+    const result = await rpc(env,'free_trial',input);
+    const response = result.result?.structuredContent;
+    assert.ok(response?.evaluation, scenario + ': ' + JSON.stringify(result));
+    assert.equal(response.evaluation.authorization_granted,false);
+    assert.equal(response.evaluation.dossier_review.lot_lineage_review.origin_verified,false);
+    if (scenario === 'wrong') {
+      // Independently exercise escaping of untrusted review text in the browser.
+      response.evaluation.dossier_review.owner_actions.find(row => row.source_type === 'lot_lineage')
+        .action += ' </textarea><img src=x>';
+    }
+    page.renderMineralWorkflow(response, input);
+    assert.equal(el.hidden,false);
+    assert.match(el.innerHTML,/<h4>Dossier decision<\/h4>/);
+    assert.match(el.innerHTML,/<h4>Shipment-to-lot link<\/h4>/);
+    outcomes[scenario] = el.innerHTML;
+  }
+  assert.match(outcomes.linked,/Human approval required.*Linked in the supplied records/);
+  assert.doesNotMatch(outcomes.linked,/<textarea/);
+  assert.ok(outcomes.absent.includes('Request the loading record for container ' + container));
+  assert.ok(outcomes.wrong.includes('refers to container ' + escape(different)));
+  assert.ok(outcomes.wrong.includes('the shipment lists ' + container));
+  assert.doesNotMatch(outcomes.wrong,/<img/);
+  assert.match(outcomes.wrong,/&lt;img src=x&gt;/);
+  assert.match(outcomes.stopped,/Stopped.*sensitive-data check.*Linked in the supplied records/);
+  assert.doesNotMatch(outcomes.stopped,/<textarea|Prepare updated dossier|synthetic-test/);
+});
+
+test('MCP compares event instants without rounding or guessing the time zone', async () => {
+  const cases = JSON.parse(readFileSync(new URL('../../../tests/fixtures/mineral-handoff-time.json', import.meta.url), 'utf8'));
+  const original = JSON.parse(readFileSync(new URL(
+    '../../../examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json', import.meta.url), 'utf8'));
+  for (const row of cases) {
+    const input = dossier();
+    input.lot_lineage = structuredClone(original);
+    const handoff = input.lot_lineage.dte_container_handoff;
+    for (const [event, time] of [[handoff.departure.credentialSubject[0], row.departure],
+      [handoff.loading.credential.credentialSubject[0], row.loading]]) {
+      delete event.eventTimeZoneOffset;
+      Object.assign(event, time);
+    }
+    const result = await rpc(environment(),'free_trial',input);
+    const review = result.result?.structuredContent?.evaluation;
+    assert.ok(review, row.name + ': ' + JSON.stringify(result));
+    assert.deepEqual(review.dossier_review.lot_lineage_review.issues.map(item => item.code),
+      row.linked ? [] : ['container_loading_time_not_established'], row.name);
+    assert.equal(review.operational_decision.decision, row.linked ? 'require_approval' : 'request_evidence', row.name);
+    assert.equal(review.authorization_granted, false, row.name);
+    if (!row.linked) assert.match(review.dossier_review.owner_actions.find(x => x.source_type === 'lot_lineage').action,
+      /consistent time-zone information/, row.name);
+  }
+});

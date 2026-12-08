@@ -2,19 +2,52 @@
 export const MINERAL_WORKFLOW_CLIENT_SCRIPT = String.raw`
 var agendaMineralSubmission = null;
 function renderMineralWorkflow(review, submitted) {
+  review = review.evaluation || review;
   var panel = document.getElementById('mineral-workflow');
-  var flow = review.dossier_review && review.dossier_review.evidence_workflow;
+  var dossier = review.dossier_review;
+  var flow = dossier && dossier.evidence_workflow;
   if (!panel || !flow) return;
   agendaMineralSubmission = JSON.parse(JSON.stringify(submitted));
   delete agendaMineralSubmission.previous_submission;
   panel.hidden = false;
   var html = '<h3>Evidence before this action</h3><p>' + safeHtml(flow.decision.question) +
     ' — ' + safeHtml(flow.decision.project_name) + ' (' + safeHtml(flow.decision.stage) + ')</p>';
-  html += '<p>Documentary next step: ' + safeHtml(flow.documentary_next_step) +
-    '. Human review remains required. Check the returned operational decision for screening blocks.</p>';
-  html += '<p><strong>Next: request ' + flow.evidence_requests.length + ' missing or incomplete document types from their owners.</strong> Copy the draft below, check its scope, and send it through your approved channel.</p>';
-  var requestDraft = flow.evidence_requests.map(function(item) { return item.owner + ' — ' + item.source_type + '\n' + item.request_text; }).join('\n\n');
-  html += '<label for="mineral-request-draft">Document request draft — review before sending</label><textarea id="mineral-request-draft" readonly rows="8">' + safeHtml(requestDraft) + '</textarea>';
+  var decision = review.operational_decision || {};
+  var reasons = {
+    dlp_secret_leak_detected: 'The sensitive-data check flagged this dossier. Pause and send it only through your approved security review process.',
+    sanctions_violation_ofac_50: 'The name screen flagged a potential match. Pause for human compliance review; this is not a confirmed match.',
+    upstream_screening_incomplete: 'A screening check did not complete. Resolve it before taking any action.',
+    dossier_ready_for_human_review: 'The dossier can go to a human reviewer. No purchase or shipment is authorized.',
+    critical_evidence_gaps: 'Request the missing evidence before a decision.'
+  };
+  var labels = {stop: 'Stopped', request_evidence: 'Evidence required', require_approval: 'Human approval required'};
+  var stop = decision.decision === 'stop';
+  html += '<h4>Dossier decision</h4><p><strong>' +
+    safeHtml(Object.hasOwn(labels, decision.decision) ? labels[decision.decision] : 'Review required') +
+    '.</strong> ' + safeHtml(Object.hasOwn(reasons, decision.reason_code) ? reasons[decision.reason_code] :
+      (stop ? 'Pause and ask a human reviewer to check the screening result.' : 'Human review is required before any action.')) + '</p>';
+  var lot = dossier.lot_lineage_review;
+  var lotActions = (dossier.owner_actions || []).filter(function(item) { return item.source_type === 'lot_lineage'; });
+  if (lot) {
+    var linked = lot.status === 'linked_as_supplied';
+    html += '<h4>Shipment-to-lot link</h4><p><strong>' +
+      (linked ? 'Linked in the supplied records' : 'Link not established') +
+      '.</strong> This check does not verify origin or authorize a transaction.</p>';
+    if (lotActions.length && !stop) html += '<ul>' + lotActions.map(function(item) {
+      return '<li>' + safeHtml(item.action) + '</li>';
+    }).join('') + '</ul>';
+  }
+  if (stop) {
+    html += '<p>Supplier request draft is withheld while the dossier is stopped. Do not forward this result before human review.</p>';
+    panel.innerHTML = html;
+    return;
+  }
+  var requestDraft = lotActions.map(function(item) { return item.owner + ' — shipment-to-lot link\n' + item.action; })
+    .concat(flow.evidence_requests.map(function(item) { return item.owner + ' — ' + item.source_type + '\n' + item.request_text; })).join('\n\n');
+  if (requestDraft) {
+    html += '<p>Review the draft below before sending it through your approved channel.</p>' +
+      '<label for="mineral-request-draft">Evidence request draft — review before sending</label><textarea id="mineral-request-draft" readonly rows="8">' + safeHtml(requestDraft) + '</textarea>';
+  }
   flow.evidence_requests.forEach(function(item) {
     html += '<details><summary>' + safeHtml(item.source_type) + ' — ' + safeHtml(item.owner) + '</summary><p>' +
       safeHtml(item.request_text) + '</p><p>Records: ' + safeHtml(item.source_refs.join(', ') || 'not supplied') +

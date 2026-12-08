@@ -302,12 +302,36 @@ def review_mineral_dossier(request: dict, taxonomy: dict) -> dict:
         dossier["lot_lineage_review"] = review_mineral_lot_link(request["lot_lineage"], dossier["source_reviews"])
         if dossier["lot_lineage_review"]["status"] == "needs_evidence":
             dossier["evidence_workflow"]["documentary_next_step"] = "collect_evidence"
-            dossier["owner_actions"].append(
+            lot = dossier["lot_lineage_review"]
+            container = lot.get("shipment_container_id")
+            actions = []
+            fallback = False
+            for issue in lot["issues"]:
+                if issue["code"] == "container_loading_time_not_established":
+                    actions.append(
+                        f"Ask the supplier for dated loading and departure records for container {container}, "
+                        "with consistent time-zone information showing that loading came first."
+                    )
+                elif issue["code"] == "container_loading_record_missing":
+                    actions.append(f"Request the loading record for container {container} from the supplier.")
+                elif issue["code"] == "container_loading_wrong_container":
+                    loading = request["lot_lineage"]["dte_container_handoff"]["loading"]
+                    actual = loading["credential"]["credentialSubject"][0].get("parentID") or "an unspecified ID"
+                    actions.append(
+                        f"The loading record refers to container {actual}, but the shipment lists {container}. "
+                        f"Ask the supplier to check both IDs and provide the loading record for {container}."
+                    )
+                else:
+                    fallback = True
+            if fallback:
+                actions.append("Resolve the lot references in dossier_review.lot_lineage_review.")
+            dossier["owner_actions"].extend(
                 {
                     "source_type": "lot_lineage",
                     "owner": "supplier / dossier owner",
                     "priority": "before_decision",
-                    "action": "Resolve the lot references in dossier_review.lot_lineage_review.",
+                    "action": action,
                 }
+                for action in actions
             )
     return dossier
