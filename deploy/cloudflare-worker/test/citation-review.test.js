@@ -389,3 +389,22 @@ test('one click runs the fictional review once and preserves a separate draft',a
   assert.match(ui.elements['raw-status'].textContent,/Your draft is still in the form/);
   assert.equal(calls().length,1);
 }));
+
+
+test('saved answer review describes checks actually reported for numeric context on or off',async()=>quiet(async()=>{
+  const ui=await browser();
+  ui.elements['raw-answer'].value='Capacity is 900 [s1]';
+  ui.elements['raw-source'].value='Capacity is 120.';
+  for (const enabled of [false,true]) {
+    ui.elements['raw-numeric'].checked=enabled;
+    await ui.context.runRawReview({preventDefault(){}});
+    const saved=JSON.parse(ui.context.getOutputReviewRecord('answer_citations'));
+    const {validation_scope,findings}=saved.response.evaluation;
+    assert.equal(validation_scope,enabled ? 'citation_quote_and_numeric_context' : 'citation_and_quote_structure_only');
+    assert.equal(saved.input.numeric_context_check===true,enabled);
+    assert.equal(findings.some(f=>f.code==='number_absent_from_cited_sources'),enabled);
+    assert.equal(saved.scope.includes('heuristic numeric context'),enabled);
+    assert.equal(saved.scope.includes('occurrence only'),!enabled);
+    assert.match(saved.scope,/factual truth and source authenticity are not assessed.*Human review is required/);
+  }
+}));

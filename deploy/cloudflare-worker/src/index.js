@@ -15490,7 +15490,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, COPPER_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17122,6 +17122,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     guide += `\n\n## Browse public projects without running an evaluation\n- [Public AI evidence, agent governance and Middle Corridor project directory](${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH})\n`;
     if (profile === "agenda") {
       guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n- [Aktau Port Modernisation: EBRD financing reconciliation](${AGENDA_PUBLIC_ORIGIN}${AKTAU_FINANCING_CASE_PATH}) — public-source case, calculation and diligence gaps.\n`;
+      guide += `- [Copper shipment evidence: a synthetic teaching case](${AGENDA_PUBLIC_ORIGIN}${COPPER_CASE_PATH}) — publication does not authorize any shipment or purchase.\n`;
     }
     else {
       guide += `- [Vassiliy Lakhonin: research and project inquiries](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH})\n`;
@@ -17384,7 +17385,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   if ([COPPER_CASE_PATH, COPPER_DOSSIER_PATH].includes(url.pathname)) {
     if (deploymentProfile !== "agenda" || url.origin !== publicSiteOrigin(request, env)) return new Response(null, {status:404});
     if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
-    const headers = {"cache-control":"public, max-age=300", "x-content-type-options":"nosniff", "x-robots-tag":"noindex"};
+    const headers = {"cache-control":"public, max-age=300", "x-content-type-options":"nosniff"};
     const head = request.method === "HEAD";
     if (url.pathname === COPPER_DOSSIER_PATH) return new Response(head ? null : JSON.stringify(copperDossier, null, 2), {headers:{
       ...headers,"content-type":"application/json; charset=utf-8","content-disposition":"attachment; filename=copper-shipment-example.json","x-robots-tag":"noindex"}});
