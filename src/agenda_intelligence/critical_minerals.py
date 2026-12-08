@@ -1,9 +1,9 @@
 """Deterministic mineral dossier review; supplied records are never authenticated here."""
 
 import re
+from datetime import date
 
 from .mineral_lot_link import review_mineral_lot_link
-from datetime import date
 
 STAGE_TIERS = {
     "pre_offtake_agreement": "required_before_offtake",
