@@ -7,7 +7,7 @@ const req=(path,method='GET')=>handleRequest(new Request(origin+path,{method}),{
 test('eCMR page has explicit provenance, replay link and claim limits',async()=>{
   const r=await req(ECMR_CASE_PATH); assert.equal(r.status,200);
   const html=await r.text();
-  for(const s of ['canonical','Vassiliy Lakhonin','100.D25A','18 synthetic handoffs','does not establish legal compliance','examples/ecmr-d25a-handoff','/work-with-vassiliy#freight-handoff-review']) assert.ok(html.includes(s),s);
+  for(const s of ['canonical','Vassiliy Lakhonin','100.D25A','20 synthetic handoffs','does not establish legal compliance','examples/ecmr-d25a-handoff','/work-with-vassiliy#freight-handoff-review']) assert.ok(html.includes(s),s);
   const head=await req(ECMR_CASE_PATH,'HEAD');assert.equal(head.status,200);assert.equal(await head.text(),'');
   const redirect=await req(ECMR_CASE_PATH+'/?s=example');assert.equal(redirect.status,308);assert.equal(redirect.headers.get('location'),origin+ECMR_CASE_PATH+'?s=example');
 });
@@ -15,4 +15,12 @@ test('eCMR page is in portfolio, directory and sitemap',async()=>{
  for(const path of ['/work-with-vassiliy','/project-directory','/sitemap.xml']) {
    const r=await req(path);assert.equal(r.status,200);assert.ok((await r.text()).includes(ECMR_CASE_PATH));
  }
+});
+
+test('eCMR public example explains why valid XML can still need line matching review', async () => {
+ const html=await (await req(ECMR_CASE_PATH)).text();
+ const section=html.match(/<section id="line-matching"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(section);
+ for(const s of ['equal weights and package counts', 'Both files pass', 'agreed stable line key', 'could not be matched reliably', 'fixtures/equal_mass_reordered_renumbered', 'results.json']) assert.ok(section.includes(s),s);
+ assert.match(html, /<dt>11<\/dt>/);
 });
