@@ -1,3 +1,4 @@
+import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT } from "./portfolio-analytics.js";
 
 export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
@@ -88,6 +89,7 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
     <p>Agenda Intelligence MD checks whether claims refer to supplied sources, whether quoted text appears in those sources, and whether figures lack support. It helps a reviewer spot what to check before publishing an AI report or relying on an answer from a retrieval-augmented generation (RAG) workflow.</p>
     <p><a href="https://output-verification.agendamcp.dpdns.org/">Try the AI citation checker</a> · <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Read the open-source code and examples</a></p>
     <p>These checks do not establish factual truth or authenticate sources.</p>
+    <p><a href="${COPPER_CASE_PATH}">Copper shipment evidence: a buyer-side teaching case</a></p>
   </section>
   <section class="card" aria-labelledby="agents">
     <h3 id="agents">AI agent authorization and human oversight</h3>

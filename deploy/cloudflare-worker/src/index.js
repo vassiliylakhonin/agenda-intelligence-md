@@ -1,3 +1,4 @@
+import {COPPER_CASE_PATH, COPPER_DOSSIER_PATH, copperCaseHtml, copperDossier} from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT, PORTFOLIO_EVENT, portfolioScript, recordPortfolioEvent } from "./portfolio-analytics.js";
 import { ECMR_CASE_PATH, ecmrCaseHtml } from './ecmr-d25a-case.js';
 import { CAREC_REPLAY_PATH, carecReplayHtml, replayResult as carecReplayResult } from './carec-border-replay.js';
@@ -17378,6 +17379,16 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       "cache-control": "public, max-age=300",
       "x-content-type-options": "nosniff"
     });
+  }
+
+  if ([COPPER_CASE_PATH, COPPER_DOSSIER_PATH].includes(url.pathname)) {
+    if (deploymentProfile !== "agenda" || url.origin !== publicSiteOrigin(request, env)) return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const headers = {"cache-control":"public, max-age=300", "x-content-type-options":"nosniff", "x-robots-tag":"noindex"};
+    const head = request.method === "HEAD";
+    if (url.pathname === COPPER_DOSSIER_PATH) return new Response(head ? null : JSON.stringify(copperDossier, null, 2), {headers:{
+      ...headers,"content-type":"application/json; charset=utf-8","content-disposition":"attachment; filename=copper-shipment-example.json","x-robots-tag":"noindex"}});
+    return htmlResponse(head ? null : copperCaseHtml({origin:url.origin,escapeHtml}), 200, headers);
   }
 
   if (url.pathname === PORTFOLIO_SCRIPT || url.pathname === PORTFOLIO_EVENT) {

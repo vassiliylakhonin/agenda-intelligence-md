@@ -1,0 +1,64 @@
+import { PORTFOLIO_SCRIPT } from './portfolio-analytics.js';
+
+export const COPPER_CASE_PATH = '/research/copper-shipment-evidence';
+export const COPPER_DOSSIER_PATH = COPPER_CASE_PATH + '.json';
+const artefacts = 'https://untp.unece.org/artefacts/samples/v0.8.0/dte/DigitalTraceabilityEvent_';
+const evidence = {
+  refinery: 'anodes_refined_into_cathode',
+  loading: 'cathode_loaded_into_container',
+  departure: 'container_leaves_refinery'
+};
+const sources = Object.fromEntries(Object.entries(evidence).map(([k,v]) => [k, artefacts + v + '_instance.json']));
+
+export const copperDossier = {
+  title:'Copper shipment evidence: buyer-side training dossier',
+  scope:'Training example adapted from UNECE UNTP DTE v0.8.0. Not a real shipment, authenticated evidence, XML importer or compliance decision.',
+  sources,
+  shared:{batch:'2025-Q1-0812',container:'SFCU3054383',quantity:2000,unit:'KGM',
+    departure:{eventTime:'2025-03-22T23:00:00+09:00',eventTimeZoneOffset:'+09:00'}},
+  transformation:'The example refinery produces the declared cathode batch. The loading record, not the departure record, names the batch inside the container.',
+  adaptation:'Published times were expressed in UTC. The eventTime values here express those same instants at +09:00. For the negative control, only the separate loading offset is changed.',
+  cases:[
+    {id:'A',loading:{eventTime:'2025-03-21T15:00:00+09:00',eventTimeZoneOffset:'+09:00'},schema:'pass',
+      link:'linked_as_supplied',decision:'require_approval',authorization_granted:false},
+    {id:'B',loading:{eventTime:'2025-03-21T15:00:00+09:00',eventTimeZoneOffset:'-05:00'},schema:'pass',
+      link:'needs_evidence',issue:'container_loading_time_not_established',decision:'request_evidence',
+      next_action:'Request dated loading and departure records for SFCU3054383 with consistent time-zone information showing that loading came first.',authorization_granted:false}
+  ],
+  verification:'Offline MCP replay of both adapted UNECE scenarios. A separate free production smoke run with synthetic inputs confirmed the same two decision routes.',
+  deployment:'https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/runs/48079562732'
+};
+
+export function copperCaseHtml({origin,escapeHtml,telemetry=true}) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copper shipment evidence | Vassiliy Lakhonin</title><meta name="description" content="A worked example of what a buyer should request when copper loading records disagree.">
+<link rel="canonical" href="${escapeHtml(origin+COPPER_CASE_PATH)}">
+<style>
+:root{font:100%/1.6 system-ui,sans-serif;color:#142c3a;background:#f4f7f5}*{box-sizing:border-box}
+body{margin:0}main,footer{max-width:54rem;margin:auto;padding:clamp(1rem,5vw,3rem)}
+h1{font-size:clamp(2rem,7vw,3.65rem);line-height:1.06;margin:.15em 0 .4em;max-width:17ch}
+h2{line-height:1.2}p{max-width:70ch}.label{font-size:.82rem;letter-spacing:.11em;font-weight:750;text-transform:uppercase;color:#3f5658}
+.action{background:#e7f3ee;border-left:5px solid #116559;padding:.85rem 1.2rem;max-width:none}.action p{margin:.25rem 0}
+.cta{display:inline-block;background:#07574f;color:white;border-radius:.35rem;padding:.7rem 1rem;font-weight:700}
+a{color:#06564e;text-underline-offset:.2em}a:focus-visible,summary:focus-visible{outline:3px solid #b46026;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}
+.card{background:white;border:1px solid #cedbd6;border-radius:.6rem;padding:1rem 1.2rem;overflow-wrap:anywhere}.card h3{margin-top:0}
+code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-top:.8rem;margin-top:1.4rem}
+.small,footer{font-size:.9rem;color:#3b5659}footer{padding-block:1rem}
+</style>${telemetry?`<script src="${PORTFOLIO_SCRIPT}" defer></script>`:''}</head><body data-portfolio-page="copper"><main>
+<p class="label">Vassiliy Lakhonin · Teaching example</p><h1>A matching container ID is not enough</h1>
+<p>Two training dossiers link 2,000 kg of copper cathodes from lot <strong>2025-Q1-0812</strong> to container <strong>SFCU3054383</strong>. In one, two fields in the loading record disagree about the time zone.</p>
+<section class="action" aria-label="Action for the buyer"><p><strong>Ask for dated loading and departure records for SFCU3054383.</strong></p><p>The supplier needs to reconcile the conflicting offsets before the buyer can rely on the sequence. Neither dossier authorizes a purchase or a shipment.</p></section>
+<p><a class="cta" href="${COPPER_DOSSIER_PATH}" download="copper-shipment-example.json" data-portfolio-action="copper_download_click">Download the example dossier <span aria-hidden="true">↓</span></a></p>
+<h2>What changed between the two dossiers?</h2>
+<div class="grid">
+<section class="card"><h3>A · Link established as supplied</h3><p>Loading time: <code>21 Mar 2025, 15:00 +09:00</code>. Separate offset: <code>+09:00</code>.</p><p>Departure: <code>22 Mar 2025, 23:00 +09:00</code>. The timestamps establish that loading came first. <strong>Send for human approval.</strong></p></section>
+<section class="card"><h3>B · Evidence still needed</h3><p>Same loading time and container, but the separate loading offset says <code>−05:00</code>. That is the only changed field. <strong>Ask for corrected records.</strong></p></section>
+</div>
+<p class="small">Both requests passed the JSON schema. This demonstration checks documentary linkage, not origin, authenticity, legal status or permission to buy.</p>
+<details><summary>Source records and technical notes</summary><ul>
+<li><a href="${sources.refinery}">Refinery output</a>, <a href="${sources.loading}">loading</a> and <a href="${sources.departure}">departure</a> from UNECE UNTP DTE v0.8.0.</li>
+<li>The source UTC timestamps are shown at equivalent +09:00 times. Case B is a deliberately altered control. Offline MCP replays passed; a separate <a href="${copperDossier.deployment}">production smoke</a> used synthetic inputs.</li>
+<li><a href="https://github.com/loamCode/GDST/blob/a390845fe46253c8471b50eb9d7fb0995cac91de/Examples/GuidanceDocExample">Independent GDST example</a>: checked after mapping its XML fields. Direct XML import is not claimed.</li>
+</ul></details></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed.</footer></body></html>`;
+}
