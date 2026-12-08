@@ -1,3 +1,5 @@
+import { PORTFOLIO_SCRIPT } from "./portfolio-analytics.js";
+
 export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
 
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
@@ -56,18 +58,18 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   </style>
 </head>
 <body>
-<header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="/project-directory">All projects</a> · <a href="#central-asia-research">Central Asia research desk</a> · <a href="#contact">Contact</a></nav></header>
+<header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="/project-directory">All projects</a> · <a href="#central-asia-research">Central Asia research desk</a> · <a data-portfolio-action="contact_section" href="#contact">Contact</a></nav></header>
 <main>
   <p class="location">Independent researcher and tool builder · Almaty, Kazakhstan</p>
   <h1>Vassiliy Lakhonin</h1>
   <p class="lead">I build tools to check AI outputs against their sources, review permissions before AI agents act, and prepare policy and transport evidence for human review.</p>
-  <p><a class="cta" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Discuss a research or implementation project</a></p>
+  <p><a class="cta" data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Discuss a research or implementation project</a></p>
   <section class="card" aria-labelledby="central-asia-research">
     <h2 id="central-asia-research">Central Asia Research Desk</h2>
     <p>Independent research from Almaty for one decision at a time: Middle Corridor shipments and infrastructure, market entry in Kazakhstan and Central Asia, or sanctions-exposure evidence for a qualified reviewer. Start with a question, not an upload.</p>
-    <p><strong>For AI agents:</strong> use the <a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/?source=research-desk&amp;example=1#worked-example">free question router and saved example</a> or read its <a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/.well-known/agent-card.json">A2A Agent Card</a> first. It returns a suggested specialist, missing inputs, and a draft request. It does not submit the request, commission a memo, give clearance or authorize a paid evaluation.</p>
+    <p><strong>For AI agents:</strong> use the <a data-portfolio-action="corridor_demo" href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/?source=research-desk&amp;example=1#worked-example">free question router and saved example</a> or read its <a data-portfolio-action="corridor_card" href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/.well-known/agent-card.json">A2A Agent Card</a> first. It returns a suggested specialist, missing inputs, and a draft request. It does not submit the request, commission a memo, give clearance or authorize a paid evaluation.</p>
     <p><strong>For a researched memo:</strong> share the decision, geography, deadline, and public sources or a redacted description of the evidence. A scoped memo can compare options, cite dated sources, record open questions, and say what evidence could change the judgment. Scope and fees are agreed with a human before work begins. This is not legal advice or sanctions clearance.</p>
-    <p><a href="/research/aktau-port-financing">Read a public Aktau financing case</a> · <a href="#contact">Discuss a research assignment</a></p>
+    <p><a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">Read a public Aktau financing case</a> · <a data-portfolio-action="contact_section" href="#contact">Discuss a research assignment</a></p>
   </section>
   <section class="card" aria-labelledby="freight-handoff-review">
     <h2 id="freight-handoff-review">Freight document handoff review</h2>
@@ -77,8 +79,8 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
       <li><strong>What you receive:</strong> a discrepancy table with the field or line, the before-and-after values, and a short explanation of what changed or could not be verified.</li>
     </ul>
     <p>This is a paid, independent review. We agree on scope, fee, and a secure transfer method before you send files. It is not a certificate of compliance or operator compatibility.</p>
-    <p><a href="/research/ecmr-d25a-handoff">Road example: eCMR D25A</a> · <a href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff">Rail example: CIM/SMGS</a></p>
-    <p><a class="cta" href="mailto:${escapeHtml(contactEmail)}?subject=Freight%20document%20handoff%20review">Ask about a one-pair review</a></p>
+    <p><a data-portfolio-action="ecmr_case" href="/research/ecmr-d25a-handoff">Road example: eCMR D25A</a> · <a data-portfolio-action="cim_smgs_case" href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff">Rail example: CIM/SMGS</a></p>
+    <p><a class="cta" data-portfolio-action="email_freight" href="mailto:${escapeHtml(contactEmail)}?subject=Freight%20document%20handoff%20review">Ask about a one-pair review</a></p>
   </section>
   <h2>Projects and research</h2>
   <section class="card" aria-labelledby="evidence">
@@ -95,14 +97,14 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   <section class="card" aria-labelledby="corridor">
     <h3 id="corridor">Middle Corridor and Central Asia research</h3>
     <p>I study trade connectivity, transport infrastructure and investment evidence along the Trans-Caspian Middle Corridor. A narrowly scoped review can record which leg, container size, currency, date and services a published freight rate covers, and flag the unknowns that require an operator quote.</p>
-    <p><a href="/research/kazakhstan-china-border-crossing-times">Kazakhstan–China border crossing times</a>: an independent CAREC data replay, with chart, source caveats and reproducible figures.</p>
-    <p><a href="/research/aktau-port-financing">Read the Aktau Port financing case</a>: public EBRD records, conditional funding arithmetic and a due-diligence checklist.</p>
+    <p><a data-portfolio-action="carec_case" href="/research/kazakhstan-china-border-crossing-times">Kazakhstan–China border crossing times</a>: an independent CAREC data replay, with chart, source caveats and reproducible figures.</p>
+    <p><a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">Read the Aktau Port financing case</a>: public EBRD records, conditional funding arithmetic and a due-diligence checklist.</p>
     <p><a href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill">Explore the Central Asia and Caspian research toolkit</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">See a shipment evidence review</a></p>
   </section>
   <h2 id="contact">Work with me</h2>
   <p>For a research commission, short consulting assignment or implementation pilot, send the decision you need to make, the output you want, and your timeline. Start with a redacted summary; agree on a secure transfer method before sharing confidential files. Scope and fees are agreed separately.</p>
   <ul>
-    <li><a href="mailto:${escapeHtml(contactEmail)}">${escapeHtml(contactEmail)}</a></li>
+    <li><a data-portfolio-action="email_contact" href="mailto:${escapeHtml(contactEmail)}">${escapeHtml(contactEmail)}</a></li>
     <li><a href="https://github.com/vassiliylakhonin">GitHub portfolio</a></li>
     <li><a href="https://www.linkedin.com/in/vassiliy-lakhonin/">LinkedIn profile</a></li>
   </ul>
@@ -111,6 +113,7 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   <p><a href="/.well-known/mcp/server-card.json">MCP server card</a> · <a href="/.well-known/ai-catalog.json">AI catalog</a> · <a href="/llms.txt">Integration guide</a></p>
 </main>
 <footer><a href="/trust">Trust and limitations</a> · <a href="/privacy">Privacy</a></footer>
+<script src="${PORTFOLIO_SCRIPT}" defer></script>
 </body>
 </html>`;
 }

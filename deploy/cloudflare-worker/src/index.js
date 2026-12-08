@@ -1,3 +1,4 @@
+import { PORTFOLIO_SCRIPT, PORTFOLIO_EVENT, portfolioScript, recordPortfolioEvent } from "./portfolio-analytics.js";
 import { ECMR_CASE_PATH, ecmrCaseHtml } from './ecmr-d25a-case.js';
 import { CAREC_REPLAY_PATH, carecReplayHtml, replayResult as carecReplayResult } from './carec-border-replay.js';
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
@@ -17373,6 +17374,14 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       "cache-control": "public, max-age=300",
       "x-content-type-options": "nosniff"
     });
+  }
+
+  if (url.pathname === PORTFOLIO_SCRIPT || url.pathname === PORTFOLIO_EVENT) {
+    if (deploymentProfile !== "agenda" || url.origin !== publicSiteOrigin(request, env)) return new Response(null, {status:404});
+    if (url.pathname === PORTFOLIO_EVENT) return recordPortfolioEvent(request, url.origin);
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    return new Response(request.method === "HEAD" ? null : portfolioScript, {headers:{
+      "content-type":"text/javascript; charset=utf-8", "cache-control":"public, max-age=300", "x-content-type-options":"nosniff"}});
   }
 
   if (deploymentProfile === "agenda" && (request.method === "GET" || request.method === "HEAD") &&
