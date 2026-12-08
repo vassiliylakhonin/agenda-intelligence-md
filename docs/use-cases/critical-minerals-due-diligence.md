@@ -144,3 +144,27 @@ excerpt's factual claim, issuer, signature, physical origin, quantities, or
 chain-of-custody accounting. If the optional field is absent, the existing
 workflow and score are unchanged. A prior submission can include the field,
 but the dossier revision comparison continues to compare document coverage only.
+
+### Replay on the official UNTP copper samples
+
+The [UNTP 0.8.0 DTE Make and Move examples](https://untp.unece.org/docs/specification/traceability-event/#choosing-an-event)
+use two different identifiers: a container instance in the transport event and
+a batch in the transformation. Keep them separate; the loading aggregation is
+the bridge. To replay, save the eight official DTE sample JSON files linked by
+those examples (mine departure, mine packing, refinery arrival, unpacking,
+smelting, refining, cathode loading and container departure) under their original
+names in one folder. Run from the repository root:
+
+```sh
+node examples/critical-minerals-due-diligence/lot-lineage/replay-untp-copper.mjs /path/to/samples
+```
+
+The source events match the inbound despatch reference and the 30,000 kg of
+concentrate at packing, unpacking and smelting. The refinery output is 10,000 kg
+of the cathode batch, of which the loading event places 2,000 kg in the departing
+container. In the last-step projection the lot reviewer returns
+`linked_as_supplied`; substituting the unjoined container ID returns
+`shipment_output_link_missing`. The replay assembles the projection offline and
+marks source references as controls. The public Worker does not yet ingest or
+join original DTE credentials. A missing aggregation record means evidence is
+incomplete, not that the declared source is false.
