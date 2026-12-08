@@ -126,7 +126,8 @@ jobs:
 
   minimum-python:
     name: Python 3.9 core package smoke
-    runs-on: ubuntu-latest
+    # setup-python has 3.9 builds for 24.04, not for 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout repository
