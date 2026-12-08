@@ -96,9 +96,18 @@ async function validateOutputRecoveryInput() {
   return rawRecoveryController.validateInput();
 }
 function rememberOutputReview(kind, input, response) {
+  var scope = 'Supplied claim and evidence structure; see the result for individual checks.';
+  if (kind === 'answer_citations') {
+    var validationScope = response?.evaluation?.validation_scope;
+    scope = validationScope === 'citation_quote_and_numeric_context'
+      ? 'Citation structure, quote occurrence and heuristic numeric context checks on the supplied excerpts.'
+      : validationScope === 'citation_and_quote_structure_only'
+        ? 'Citation structure and quote occurrence only.'
+        : 'Checks on the supplied answer and excerpts; see the result for the recorded scope.';
+  }
   outputReviewRecords[kind] = JSON.parse(JSON.stringify({schema_version:'output-review-record.v1',
     review_kind:kind, completed_at:new Date().toISOString(), input:input, response:response,
-    scope:'Citation structure and quote occurrence only. Meaning, factual truth and source authenticity are not assessed. Human review is required.'}));
+    scope:scope + ' Meaning, factual truth and source authenticity are not assessed. Human review is required.'}));
   var button=document.getElementById(kind==='answer_citations' ? 'raw-save' : 'profile-save-review');
   if (button) button.hidden=false;
 }

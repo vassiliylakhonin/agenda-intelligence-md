@@ -85,7 +85,7 @@ test('every profile landing links its MCP setup and uses a search sitemap for pu
     assert.ok(page.includes('href="#connect-mcp"'));
     const sitemap = await (await handleRequest(new Request(origin + '/sitemap.xml'), env)).text();
     const publicPaths = gate.profile === 'agenda'
-      ? ['/', '/work-with-vassiliy', '/project-directory', '/research/aktau-port-financing', '/research/kazakhstan-china-border-crossing-times', '/research/ecmr-d25a-handoff', '/trust', '/privacy', '/terms', '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+      ? ['/', '/work-with-vassiliy', '/project-directory', '/research/aktau-port-financing', '/research/kazakhstan-china-border-crossing-times', '/research/ecmr-d25a-handoff', '/research/copper-shipment-evidence', '/trust', '/privacy', '/terms', '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
     assert.equal(sitemap.match(/<loc>/g).length, publicPaths.length);
     for (const path of publicPaths) assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), `${gate.profile} sitemap should include ${path}`);
     assert.doesNotMatch(sitemap, /\.well-known|openapi\.json|llms\.txt/);

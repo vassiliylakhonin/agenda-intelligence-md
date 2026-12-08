@@ -1,3 +1,4 @@
+import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 
 export const AGENDA_PUBLIC_ORIGIN = 'https://agendamcp.dpdns.org';
@@ -14,6 +15,7 @@ export const PUBLIC_PROJECT_GROUPS = [
   ['Central Asia, transport and trade evidence', [
     ['Middle Corridor shipment documents', 'https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/', 'Review which documents are missing from a shipment file, including the Aktau–Baku route.'],
     ['eCMR D25A handoff replay', '/research/ecmr-d25a-handoff', 'See a reproducible comparison of 20 synthetic sender and receiver XML pairs against UN/CEFACT D25A.'],
+    ['Copper shipment evidence', COPPER_CASE_PATH, 'Open a synthetic case about comparing loading and departure times; no purchase or shipment is authorized.'],
     ['Kazakhstan–China border crossing times', '/research/kazakhstan-china-border-crossing-times', 'Reproduce CAREC crossing-time changes for Nur Zholy, Horgos and Altynkol from published sources.'],
     ['Aktau Port financing: EBRD loan and grant reconciliation', '/research/aktau-port-financing', 'Compare public financing ceilings with disclosed project cost and see which signed records are still needed.'],
     ['Middle Corridor infrastructure and investment evidence', 'https://corridor.agendamcp.dpdns.org/start', 'Read a bankability example and see how individual claims are linked to their sources.'],

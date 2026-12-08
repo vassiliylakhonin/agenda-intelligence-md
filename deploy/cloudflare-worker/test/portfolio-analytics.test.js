@@ -109,3 +109,22 @@ test('copper sample serves one download and links the public case; telemetry rou
   }
   assert.equal(count.length,2);
 });
+
+
+test('the public copper HTML is discoverable without indexing the dossier download', async()=>{
+  const {COPPER_CASE_PATH,COPPER_DOSSIER_PATH}=await import('../src/copper-evidence-case.js');
+  const get=(path,method='GET')=>handleRequest(new Request(origin+path,{method}));
+  for(const method of ['GET','HEAD']){
+    const page=await get(COPPER_CASE_PATH,method);
+    assert.equal(page.status,200);
+    assert.doesNotMatch(page.headers.get('x-robots-tag')??'',/noindex/i);
+    const download=await get(COPPER_DOSSIER_PATH,method);
+    assert.equal(download.headers.get('x-robots-tag'),'noindex');
+  }
+  const [directory,guide,sitemap]=await Promise.all(['/project-directory','/llms.txt','/sitemap.xml']
+    .map(async path=>{const response=await get(path);assert.equal(response.status,200);return response.text();}));
+  assert.ok(directory.includes('href="'+COPPER_CASE_PATH+'"'));
+  assert.ok(guide.includes(']('+origin+COPPER_CASE_PATH+')'));
+  assert.ok(sitemap.includes('<loc>'+origin+COPPER_CASE_PATH+'</loc>'));
+  for(const text of [directory,guide,sitemap]) assert.ok(!text.includes(COPPER_DOSSIER_PATH));
+});
