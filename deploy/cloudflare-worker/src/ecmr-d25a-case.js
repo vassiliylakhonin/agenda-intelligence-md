@@ -1,0 +1,27 @@
+export const ECMR_CASE_PATH = '/research/ecmr-d25a-handoff';
+const REPO = 'https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill';
+const DEMO = REPO + '/tree/main/examples/ecmr-d25a-handoff';
+const RELEASE = 'https://unece.org/trade/documents/2026/06/ecmr-d25a';
+export function ecmrCaseHtml(origin, escapeHtml) {
+  const url = origin + ECMR_CASE_PATH;
+  const title = 'eCMR D25A: when valid XML loses a carrier | Vassiliy Lakhonin';
+  const desc = 'Independent electronic road consignment note QA demo: 18 synthetic sender/receiver pairs tested against UN/CEFACT D25A XSDs.';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc)}"><link rel="canonical" href="${escapeHtml(url)}">
+<meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(desc)}"><meta property="og:url" content="${escapeHtml(url)}">
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article',headline:title,description:desc,url,author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}})}</script>
+<style>:root{color:#18282e;background:#eef4f2;font:100%/1.65 system-ui,sans-serif}body{margin:0}main,header,footer{max-width:52rem;margin:auto;padding:1rem clamp(1rem,5vw,3rem)}a{color:#005c56;text-underline-offset:.18em}a:focus-visible{outline:2px solid #005c56;outline-offset:3px}h1{font-size:clamp(2rem,6vw,3.42rem);line-height:1.08;margin:.15em 0}.kicker{font-size:.82rem;letter-spacing:.07em;font-weight:700;text-transform:uppercase;color:#2e635a}.byline{color:#475f59}.panel{border:1px solid #cbddd6;background:white;border-radius:.65rem;padding:1rem clamp(.9rem,3vw,1.5rem)}dl{display:grid;grid-template-columns:3rem 1fr;gap:.35rem .8rem}dt{font-weight:800;font-size:1.17rem}dd{margin:0}code{overflow-wrap:anywhere}</style></head>
+<body><header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="/work-with-vassiliy#central-asia-research">Central Asia Research Desk</a></nav></header>
+<main><article><p class="kicker">Independent technical example · Electronic freight documents</p><h1>eCMR D25A: when valid XML loses a carrier</h1>
+<p class="byline">Vassiliy Lakhonin · Synthetic Kazakhstan–Uzbekistan example</p>
+<p>The sender includes a carrier. The receiver’s XML omits that party, yet both files pass the <a href="${RELEASE}">UN/CEFACT eCMR D25A</a> schema. For this handoff’s agreed comparison, the missing value needs a human review. XML validation alone cannot tell whether one system preserved another’s data.</p>
+<section class="panel"><h2>18 synthetic handoffs</h2><dl>
+<dt>9</dt><dd>Passed XML validation, but the sender-to-receiver comparison flagged a change, missing value, or ambiguous match.</dd>
+<dt>5</dt><dd>Unchanged or equivalent in the fields tested; passed both checks.</dd>
+<dt>4</dt><dd>Rejected by the XML parser or schema. One used <code>TNE</code>; the tested weight field’s code list allows <code>KGM</code>.</dd>
+</dl><p><a href="${DEMO}">Reproduce the replay: code, XML pairs and per-case results</a>.</p></section>
+<h2>Evidence and limits</h2><p>Both sides were tested against 28 unmodified XSDs from the locally supplied schema bundle. Its entry point, <code>eCMR_100pD25A.xsd</code>, declares version <code>100.D25A</code>. The repo records the exact bundle fingerprint and does not redistribute it.</p>
+<p>Only selected roles, location codes, reference and cargo fields were compared. The experiment does not establish legal compliance, approval by UNECE, deployment, compatibility with any GIZ/Expertise France implementation, field error rates or time savings.</p>
+<h2>What would make this a field pilot?</h2><p>Start with an operator’s exact profile and a consented anonymized before/after pair. Then use held-out pairs to compare against the operator’s existing checks. Proceed only if it finds material missed changes or reduces full review time without dropping important checks.</p>
+</article></main><footer><a href="/work-with-vassiliy#contact">Discuss a scoped freight-data review</a> · <a href="/project-directory">More independent examples</a></footer></body></html>`;
+}
