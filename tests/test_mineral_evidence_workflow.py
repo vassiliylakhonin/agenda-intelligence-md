@@ -132,3 +132,47 @@ def test_previous_submission_is_a_request_not_an_untrusted_previous_verdict(prev
     request = dossier()
     request["previous_submission"] = previous
     assert critical_minerals_due_diligence(request)["valid"] is False
+
+
+def test_lot_lineage_changes_routing_without_raising_documentary_score():
+    request = dossier()
+    request["lot_lineage"] = json.loads(
+        (ROOT / "examples/critical-minerals-due-diligence/lot-lineage/pair.json").read_text()
+    )
+    linked, _ = evaluate(request)
+    verdict = linked["dossier_review"]["lot_lineage_review"]
+    assert verdict["status"] == "linked_as_supplied"
+    assert verdict["origin_verified"] is False
+
+    request["lot_lineage"]["transformation"]["output_lot_ids"] = ["urn:example:other-lot"]
+    broken, flow = evaluate(request)
+    assert broken["dossier_review"]["lot_lineage_review"]["issues"][0]["code"] == "shipment_output_link_missing"
+    assert broken["operational_decision"]["decision"] == "request_evidence"
+    assert flow["documentary_next_step"] == "collect_evidence"
+    assert broken["decision_readiness_score"] == linked["decision_readiness_score"]
+
+
+@pytest.mark.parametrize("mode", ["linked", "absent", "wrong"])
+def test_dte_container_handoff_resolves_original_event_fields(mode):
+    request = dossier()
+    lineage = json.loads(
+        (ROOT / "examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json").read_text()
+    )
+    request["lot_lineage"] = lineage
+    handoff = lineage["dte_container_handoff"]
+    if mode == "absent":
+        del handoff["loading"]
+    if mode == "wrong":
+        handoff["loading"]["credential"]["credentialSubject"][0]["parentID"] = "urn:example:wrong"
+    response, _ = evaluate(request)
+    review = response["dossier_review"]["lot_lineage_review"]
+    issue = {
+        "linked": None,
+        "absent": "container_loading_record_missing",
+        "wrong": "container_loading_wrong_container",
+    }[mode]
+    assert review["shipment_container_id"] == lineage["shipment"]["lot_id"]
+    assert review["shipment_lot_id"] == (None if issue else lineage["transformation"]["output_lot_ids"][0])
+    assert review["origin_verified"] is False
+    assert [row["code"] for row in review["issues"]] == ([issue] if issue else [])
+    assert response["operational_decision"]["decision"] == ("request_evidence" if issue else "require_approval")

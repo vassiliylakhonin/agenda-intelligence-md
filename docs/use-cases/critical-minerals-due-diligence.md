@@ -125,3 +125,63 @@ you then edit evidence and explicitly submit. The same MCP, A2A, HTTP and local
 service entry points accept the additive contract. Preparation uses no allowance;
 a trial rerun consumes another attempt. Full documentary coverage remains a human
 approval task. The enclosing operational decision retains any upstream block.
+
+## Optional lot-link review
+
+For one shipment following one transformation, submit `lot_lineage` with the
+shipment lot ID, transformation input/output lot IDs, and origin lot IDs. Each
+record points to a source in the dossier, e.g. `supplied_sources[0]`. Use exact
+IDs. The [synthetic copper example](../../examples/critical-minerals-due-diligence/lot-lineage/pair.json)
+is exercised through the Worker MCP trial and the Python service. Changing only
+the transformation's output ID causes `shipment_output_link_missing` and
+routes the case back for evidence, without changing the documentary score.
+
+The input is a small projection of the linkage used by [UNTP DTE 0.8.0 / EPCIS
+2.0](https://untp.unece.org/docs/specification/traceability-event/), not an UNTP
+credential or conformance check. `linked_as_supplied` means that identifiers
+join and referenced dossier records are reviewable. It does not verify the
+excerpt's factual claim, issuer, signature, physical origin, quantities, or
+chain-of-custody accounting. If the optional field is absent, the existing
+workflow and score are unchanged. A prior submission can include the field,
+but the dossier revision comparison continues to compare document coverage only.
+
+### Replay on the official UNTP copper samples
+
+The [UNTP 0.8.0 DTE Make and Move examples](https://untp.unece.org/docs/specification/traceability-event/#choosing-an-event)
+use two different identifiers: a container instance in the transport event and
+a batch in the transformation. Keep them separate; the loading aggregation is
+the bridge. To replay, save the eight official DTE sample JSON files linked by
+those examples (mine departure, mine packing, refinery arrival, unpacking,
+smelting, refining, cathode loading and container departure) under their original
+names in one folder. Run from the repository root:
+
+```sh
+node examples/critical-minerals-due-diligence/lot-lineage/replay-untp-copper.mjs /path/to/samples
+```
+
+The source events match the inbound despatch reference and the 30,000 kg of
+concentrate at packing, unpacking and smelting. The refinery output is 10,000 kg
+of the cathode batch, of which the loading event places 2,000 kg in the departing
+container. In the last-step projection the lot reviewer returns
+`linked_as_supplied`; substituting the unjoined container ID returns
+`shipment_output_link_missing`. The replay assembles the projection offline and
+marks source references as controls. The offline replay does not
+authenticate original DTE credentials. A missing aggregation record means evidence is
+incomplete, not that the declared source is false.
+
+### Container handoff in the Worker
+
+For a single-batch load, put the container ID in `lot_lineage.shipment.lot_id`
+and include `lot_lineage.dte_container_handoff.departure` as the supplied UNTP
+DTE credential. Provide the original loading credential and an independent
+reviewable dossier reference under `dte_container_handoff.loading`. The Worker
+uses the departure's `epcList`, the loading's `parentID` and its
+`childQuantityList[0].epcClass` to derive the shipped batch. It also requires
+the same read point and strictly earlier loading in UTC seconds. If the
+loading is missing or belongs to a different container, it reports distinct
+issues and returns no resolved batch ID. See the [synthetic request field](../../examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json).
+
+The check only handles one supplied loading event with one quantity-class
+entry. It does not prove that this is the latest or only real-world loading,
+check subsequent unloading, verify credential signatures, or reconcile mass
+balance. Inputs without the new field still use explicit lot IDs.

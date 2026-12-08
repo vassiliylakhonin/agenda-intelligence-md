@@ -3,6 +3,8 @@
 import re
 from datetime import date
 
+from .mineral_lot_link import review_mineral_lot_link
+
 STAGE_TIERS = {
     "pre_offtake_agreement": "required_before_offtake",
     "pre_investment_decision": "required_before_investment",
@@ -296,4 +298,16 @@ def review_mineral_dossier(request: dict, taxonomy: dict) -> dict:
     baseline = request.get("previous_submission")
     previous = (baseline, _review_mineral_dossier(baseline, taxonomy)) if baseline is not None else None
     dossier["evidence_workflow"] = _mineral_evidence_workflow(request, dossier, previous, taxonomy)
+    if "lot_lineage" in request:
+        dossier["lot_lineage_review"] = review_mineral_lot_link(request["lot_lineage"], dossier["source_reviews"])
+        if dossier["lot_lineage_review"]["status"] == "needs_evidence":
+            dossier["evidence_workflow"]["documentary_next_step"] = "collect_evidence"
+            dossier["owner_actions"].append(
+                {
+                    "source_type": "lot_lineage",
+                    "owner": "supplier / dossier owner",
+                    "priority": "before_decision",
+                    "action": "Resolve the lot references in dossier_review.lot_lineage_review.",
+                }
+            )
     return dossier

@@ -8555,6 +8555,10 @@ function criticalMineralsErrors(request) {
     if (request[field] !== undefined && (!Array.isArray(request[field]) || request[field].some(source => !source || typeof source !== "object" || typeof source.source_type !== "string"))) errors.push(`${field} must contain source objects with source_type`);
   }
   if (request.blockers !== undefined && (!Array.isArray(request.blockers) || request.blockers.some(value => typeof value !== "string"))) errors.push("blockers must contain strings");
+  if (Object.hasOwn(request, "lot_lineage")) {
+    errors.push(...mineralBaselineErrors(request.lot_lineage,
+      PUBLIC_SCHEMAS["schemas/v1/critical-minerals-due-diligence-request.schema.json"].properties.lot_lineage, "lot_lineage"));
+  }
   if (Object.hasOwn(request, "previous_submission")) {
     errors.push(...mineralBaselineErrors(request.previous_submission,
       PUBLIC_SCHEMAS["schemas/v1/critical-minerals-due-diligence-request.schema.json"].properties.previous_submission));

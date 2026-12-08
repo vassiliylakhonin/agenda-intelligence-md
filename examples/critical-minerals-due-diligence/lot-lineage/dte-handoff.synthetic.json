@@ -1,0 +1,22 @@
+{
+  "shipment": {"lot_id":"urn:example:copper:container-01","source_ref":"supplied_sources[1]"},
+  "transformation": {
+    "input_lot_ids":["urn:example:copper:input-01"],
+    "output_lot_ids":["urn:example:copper:output-01"],
+    "source_ref":"supplied_sources[2]"
+  },
+  "origins":[{"lot_id":"urn:example:copper:input-01","source_ref":"supplied_sources[0]"}],
+  "dte_container_handoff": {
+    "departure":{"credentialSubject":[{
+      "type":"ObjectEvent","action":"OBSERVE","bizStep":"departing",
+      "eventTime":"2025-03-22T14:00:00Z","readPoint":{"id":"urn:example:site:01"},
+      "epcList":["urn:example:copper:container-01"]
+    }]},
+    "loading":{"source_ref":"supplied_sources[3]","credential":{"credentialSubject":[{
+      "type":"AggregationEvent","action":"ADD","bizStep":"loading",
+      "eventTime":"2025-03-21T06:00:00Z","readPoint":{"id":"urn:example:site:01"},
+      "parentID":"urn:example:copper:container-01",
+      "childQuantityList":[{"epcClass":"urn:example:copper:output-01","quantity":2000,"uom":"KGM"}]
+    }]}}
+  }
+}

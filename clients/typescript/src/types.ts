@@ -561,6 +561,142 @@ export interface CriticalMineralsDueDiligenceRequest {
     blockers?: string[];
     /** Explicit review date (YYYY-MM-DD) for deterministic future-date and expiry checks. No implicit wall clock. */
     assessment_date?: string;
+    /** Optional single-step lot link check over caller-supplied records. This is a normalized projection inspired by UNTP 0.8.0 DTE / EPCIS 2.0, not validation of credentials or material origin. */
+    lot_lineage?: {
+      shipment: {
+        lot_id: string;
+        source_ref: string;
+      };
+      transformation: {
+        input_lot_ids: string[];
+        output_lot_ids: string[];
+        source_ref: string;
+      };
+      origins: Array<{
+        lot_id: string;
+        source_ref: string;
+      }>;
+      /** Optional UNTP DTE 0.8 container mode: shipment.lot_id is the declared container ID. Resolve one batch from the departure and optional loading credential supplied by the caller. */
+      dte_container_handoff?: {
+        departure: {
+          credentialSubject: Array<{
+            type?: string;
+            action?: string;
+            bizStep?: string;
+            eventTime?: string;
+            readPoint?: {
+              id: string;
+              [key: string]: unknown;
+            };
+            epcList?: string[];
+            parentID?: string;
+            childEPCs?: string[];
+            childQuantityList?: Array<{
+              epcClass: string;
+              quantity: number;
+              uom: string;
+              [key: string]: unknown;
+            }>;
+            [key: string]: unknown;
+          }>;
+          [key: string]: unknown;
+        };
+        loading?: {
+          source_ref: string;
+          credential: {
+            credentialSubject: Array<{
+              type?: string;
+              action?: string;
+              bizStep?: string;
+              eventTime?: string;
+              readPoint?: {
+                id: string;
+                [key: string]: unknown;
+              };
+              epcList?: string[];
+              parentID?: string;
+              childEPCs?: string[];
+              childQuantityList?: Array<{
+                epcClass: string;
+                quantity: number;
+                uom: string;
+                [key: string]: unknown;
+              }>;
+              [key: string]: unknown;
+            }>;
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  /** Optional single-step lot link check over caller-supplied records. This is a normalized projection inspired by UNTP 0.8.0 DTE / EPCIS 2.0, not validation of credentials or material origin. */
+  lot_lineage?: {
+    shipment: {
+      lot_id: string;
+      source_ref: string;
+    };
+    transformation: {
+      input_lot_ids: string[];
+      output_lot_ids: string[];
+      source_ref: string;
+    };
+    origins: Array<{
+      lot_id: string;
+      source_ref: string;
+    }>;
+    /** Optional UNTP DTE 0.8 container mode: shipment.lot_id is the declared container ID. Resolve one batch from the departure and optional loading credential supplied by the caller. */
+    dte_container_handoff?: {
+      departure: {
+        credentialSubject: Array<{
+          type?: string;
+          action?: string;
+          bizStep?: string;
+          eventTime?: string;
+          readPoint?: {
+            id: string;
+            [key: string]: unknown;
+          };
+          epcList?: string[];
+          parentID?: string;
+          childEPCs?: string[];
+          childQuantityList?: Array<{
+            epcClass: string;
+            quantity: number;
+            uom: string;
+            [key: string]: unknown;
+          }>;
+          [key: string]: unknown;
+        }>;
+        [key: string]: unknown;
+      };
+      loading?: {
+        source_ref: string;
+        credential: {
+          credentialSubject: Array<{
+            type?: string;
+            action?: string;
+            bizStep?: string;
+            eventTime?: string;
+            readPoint?: {
+              id: string;
+              [key: string]: unknown;
+            };
+            epcList?: string[];
+            parentID?: string;
+            childEPCs?: string[];
+            childQuantityList?: Array<{
+              epcClass: string;
+              quantity: number;
+              uom: string;
+              [key: string]: unknown;
+            }>;
+            [key: string]: unknown;
+          }>;
+          [key: string]: unknown;
+        };
+      };
+    };
   };
 }
 
@@ -699,6 +835,17 @@ export interface CriticalMineralsDueDiligenceResponse {
       };
       human_review_required: true;
       authorization_granted: false;
+    };
+    lot_lineage_review?: {
+      profile: "mineral-lot-link.v1";
+      status: "linked_as_supplied" | "needs_evidence";
+      shipment_lot_id: string | null;
+      issues: Array<{
+        code: string;
+        reference: string;
+      }>;
+      origin_verified: false;
+      shipment_container_id?: string;
     };
   };
   next_action?: "block" | "review" | "insufficient";

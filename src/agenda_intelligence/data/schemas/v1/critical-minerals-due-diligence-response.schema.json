@@ -580,6 +580,65 @@
             }
           },
           "description": "Documentary preparation only. The enclosing operational_decision controls upstream blocks and screening failures. Templates have blank evidence fields: fill them from authorized documents, never invent content."
+        },
+        "lot_lineage_review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile",
+            "status",
+            "shipment_lot_id",
+            "issues",
+            "origin_verified"
+          ],
+          "properties": {
+            "profile": {
+              "const": "mineral-lot-link.v1"
+            },
+            "status": {
+              "enum": [
+                "linked_as_supplied",
+                "needs_evidence"
+              ]
+            },
+            "shipment_lot_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^\\S+$"
+            },
+            "issues": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "reference"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "reference": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "origin_verified": {
+              "const": false
+            },
+            "shipment_container_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^\\S+$"
+            }
+          }
         }
       }
     },

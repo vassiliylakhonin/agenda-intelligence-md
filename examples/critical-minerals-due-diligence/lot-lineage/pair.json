@@ -1,0 +1,9 @@
+{
+  "shipment": {"lot_id":"urn:example:kz-copper:concentrate-01","source_ref":"supplied_sources[1]"},
+  "transformation": {
+    "input_lot_ids":["urn:example:kz-copper:ore-01"],
+    "output_lot_ids":["urn:example:kz-copper:concentrate-01"],
+    "source_ref":"supplied_sources[2]"
+  },
+  "origins":[{"lot_id":"urn:example:kz-copper:ore-01","source_ref":"supplied_sources[0]"}]
+}
