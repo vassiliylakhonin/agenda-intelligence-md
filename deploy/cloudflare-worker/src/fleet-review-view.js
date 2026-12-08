@@ -20,5 +20,11 @@ export function corridorPlanHtml(response,escape){
  const insurer=Array.isArray(response.desk_checklist.insurer)?response.desk_checklist.insurer:[];
  const route=response.route_plan.filter(x=>x&&typeof x.name==='string'&&typeof x.why==='string');
  const hint=response.hs_hint;
- return '<section aria-label="Orientation and specialist plan"><h3>Orientation only — not a clearance</h3><p><strong>Bank / compliance:</strong> '+bank.map(escape).join('; ')+'</p><p><strong>Insurer:</strong> '+insurer.map(escape).join('; ')+'</p><h3>Suggested specialist reviews</h3>'+(route.length?'<ol>'+route.map(x=>'<li>'+escape(x.name)+': '+escape(x.why)+'</li>').join('')+'</ol>':'<p>Clarify the subject and decision to select a specialist.</p>')+(hint?'<p>HS '+escape(hint.hs6)+': '+(hint.match_in_snapshot?'match':'no match')+' in the dated reference snapshot. '+escape(hint.notice)+'</p>':'')+'<p><strong>Next:</strong> '+escape(response.next_one_thing||'Review the selected gate requirements.')+'</p><p>'+escape(response.handoff_notice||'')+'</p></section>';
+ const freight=response.engagement?.freight_handoff_review;
+ const freightUrl='https://agendamcp.dpdns.org/work-with-vassiliy#freight-handoff-review';
+ const referral=freight?.mode==='person_led_referral' && freight.service_url===freightUrl
+   && freight.accepts_files===false && freight.performs_comparison===false
+   ? '<h3>Freight document handoff review</h3><p>'+escape(freight.offer)+'</p><p>'+escape(freight.next_step)
+     +'</p><p><a href="'+freightUrl+'">Ask about a one-pair review</a></p>' : '';
+ return '<section aria-label="Orientation and specialist plan"><h3>Orientation only — not a clearance</h3><p><strong>Bank / compliance:</strong> '+bank.map(escape).join('; ')+'</p><p><strong>Insurer:</strong> '+insurer.map(escape).join('; ')+'</p><h3>Suggested specialist reviews</h3>'+(route.length?'<ol>'+route.map(x=>'<li>'+escape(x.name)+': '+escape(x.why)+'</li>').join('')+'</ol>':referral?'':'<p>Clarify the subject and decision to select a specialist.</p>')+referral+(hint?'<p>HS '+escape(hint.hs6)+': '+(hint.match_in_snapshot?'match':'no match')+' in the dated reference snapshot. '+escape(hint.notice)+'</p>':'')+'<p><strong>Next:</strong> '+escape(response.next_one_thing||'Review the selected gate requirements.')+'</p><p>'+escape(response.handoff_notice||'')+'</p></section>';
 }

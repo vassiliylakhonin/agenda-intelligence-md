@@ -204,6 +204,7 @@ import {
   VERSION,
   profileDiscovery
 } from "./profiles.js";
+import { FREIGHT_HANDOFF_REFERRAL, freightHandoffIntent, isFreightHandoffOnly } from "./freight-handoff-orientation.js";
 import { generateBankabilityScreen, extractBankabilityParameters, validateBankabilityRequest } from "./corridor_bankability.js";
 import {
   generateX402PaymentResponse,
@@ -3289,6 +3290,7 @@ function corridorAssistantNextInput(route) {
 
 function corridorAssistantMessageText(response = null, vizierAssistant = null) {
   const selected = response?.selected_route;
+  const freight = response?.engagement?.freight_handoff_review;
   const parts = [
     "# Corridor & Sanctions Risk Assistant",
     "",
@@ -3299,13 +3301,15 @@ function corridorAssistantMessageText(response = null, vizierAssistant = null) {
     "- Insurance: review cargo, route, carrier and cover information with the relevant underwriter.",
     "",
     "## Selected route",
-    selected ? `- **${selected.name}**: ${selected.a2a}` : "- No confident single route; specify the decision and subject.",
-    selected ? `- Next: ${response.next_gate_input}` : "- Available gates: " + CORRIDOR_ASSISTANT_GATES.map((gate) => gate.name).join(", "),
+    selected ? `- **${selected.name}**: ${selected.a2a}` : freight ? "- Person-led freight document review; no automatic comparison." : "- No confident single route; specify the decision and subject.",
+    selected ? `- Next: ${response.next_gate_input}` : freight ? `- [Ask about a one-pair review](${freight.service_url}). ${freight.next_step}` : "- Available gates: " + CORRIDOR_ASSISTANT_GATES.map((gate) => gate.name).join(", "),
     "",
     "## If you need person-led work",
     `Email a one-line description of the route or counterparty and the next decision or review to ${SUPPORT_CONTACT_EMAIL} (${SUPPORT_HOURS_LOCAL}).`,
     "I confirm fit, scope, fee, and timing before work starts."
   ];
+
+  if (selected && freight) parts.push("", `[Separate freight document review](${freight.service_url}). ${freight.next_step}`);
 
   if (vizierAssistant?.status === "degraded") parts.push("", "Configured upstream screening is unavailable or incomplete; re-run before commercial action.");
 
@@ -3345,8 +3349,10 @@ async function a2aResultForCorridorSanctionsAssistant(params, request, env = {})
   if (!text.trim() && params.capability !== "corridor_sanctions_assistant") {
     return emptyRequestResult("corridor_sanctions_assistant", request);
   }
+  const freightIntent = freightHandoffIntent(text);
+  const freightOnly = isFreightHandoffOnly(text);
   let vizierAssistant = null;
-  if (text.trim() && isAssistantVizierEnabled(env)) {
+  if (!freightOnly && text.trim() && isAssistantVizierEnabled(env)) {
     vizierAssistant = await verifyAssistantWithVizier(env, text, params);
   }
 
@@ -3382,14 +3388,14 @@ async function a2aResultForCorridorSanctionsAssistant(params, request, env = {})
   const dualUseMatch = text.match(
     /\b(?:8542|8541|8471|8504|8517|8525|8526|9013|9014|9031)\b|\b(?:hs\s*code|dual[- ]use|microelectronics?|semiconductors?|chips?|integrated circuits?|processors?|controllers?|fpga)\b/i
   );
-  if (dualUseMatch) {
+  if (!freightOnly && dualUseMatch) {
     dualUseGuidance =
       "Your inquiry needs product-classification and diversion review; CHPL membership and applicable restrictions are not established from keywords. " +
       "Use the 'screen_dual_use_hs_code' MCP tool for immediate HS classification triage, or submit an evidence pack to the dedicated gate: " +
       "https://dual-use-technology-export.agendamcp.dpdns.org.";
   }
 
-  const selectedRoute = corridorAssistantSelectRoute(text);
+  const selectedRoute = freightOnly ? null : corridorAssistantSelectRoute(text);
   const planRules = [
     [/sanction|ofac|ownership|counterpart|банк|bank|торгов|trading|контрагент|санкц|бенефициар/iu, "cis_secondary_sanctions", "Counterparty or banking review may be relevant."],
     [/dual[- ]use|microelectronics|semiconductor|export control|\bhs\s*(?:code\s*)?\d|электрон|экспортн|двойн/iu, "dual_use_technology_export", "The question mentions export-control or goods classification."],
@@ -3398,14 +3404,14 @@ async function a2aResultForCorridorSanctionsAssistant(params, request, env = {})
     [/market.entry|entry into kazakhstan|kazakhstan market|distribution in kazakhstan|выход на рынок|дистрибуц/iu, "kazakhstan_market_entry_readiness", "The question mentions market entry."],
     [/(?:agent|wallet|агент|кошел)[\s\S]{0,100}(?:pay|payment|transfer|плат|перевод)|(?:pay|payment|transfer|плат|перевод)[\s\S]{0,100}(?:agent|wallet|агент|кошел)/iu, "agent_financial_guard", "The question mentions an agent or wallet payment."]
   ];
-  const routePlan = planRules.filter(([pattern]) => pattern.test(text)).map(([,profile,why]) => {
+  const routePlan = freightOnly ? [] : planRules.filter(([pattern]) => pattern.test(text)).map(([,profile,why]) => {
     const gate = CORRIDOR_ASSISTANT_GATES.find(item => item.profile === profile) || fleetDirectoryResponse().gates.find(item => item.profile === profile);
     return gate ? {profile, name:gate.name || gate.tool_name, a2a:gate.a2a || gate.canonical_endpoint, why} : null;
   }).filter(Boolean);
   const dlpFlagged = vizierAssistant?.dlp_screening?.clean === false && (vizierAssistant.dlp_screening.findings || []).length > 0;
   const adapterProfile = selectedRoute?.profile === "middle_corridor_deal_risk" ? "kazakhstan" : selectedRoute?.profile === "kazakhstan_market_entry_readiness" ? "market_entry_readiness" : selectedRoute?.profile;
-  const draft = selectedRoute && !dlpFlagged ? prepareHandoff({text:sanitizedText.slice(0,500)}, workerTrialAdapter(adapterProfile).inputSchema) : null;
-  const hsMatch = !dlpFlagged && sanitizedText.match(/\bhs(?:\s*code)?\s*[:#-]?\s*(\d{4}(?:\.\d{2}|\d{2})(?:\d{0,4})?)\b/i);
+  const draft = selectedRoute && !dlpFlagged && !freightIntent ? prepareHandoff({text:sanitizedText.slice(0,500)}, workerTrialAdapter(adapterProfile).inputSchema) : null;
+  const hsMatch = !freightOnly && !dlpFlagged && sanitizedText.match(/\bhs(?:\s*code)?\s*[:#-]?\s*(\d{4}(?:\.\d{2}|\d{2})(?:\d{0,4})?)\b/i);
   const hsInfo = hsMatch ? lookupChplTier(hsMatch[1]) : null;
   const response = {
     kind: "orientation_and_routing",
@@ -3415,25 +3421,26 @@ async function a2aResultForCorridorSanctionsAssistant(params, request, env = {})
     route_plan: routePlan,
     desk_checklist: {bank_compliance:["Counterparty and ownership evidence", "Transaction purpose and current screening"], insurer:["Route, cargo, carrier and cover details"]},
     handoff_draft: draft ? {...draft, target_profile:selectedRoute.profile, complete:false} : null,
-    handoff_notice: dlpFlagged ? "Sensitive material was flagged; review and redact before preparing a handoff." : "Draft only: complete and validate target fields before a separate submission; no data is sent automatically.",
-    next_one_thing: dlpFlagged ? "Review and redact the flagged material before preparing a handoff." : draft?.required_fields_to_complete?.length ? `Complete ${draft.required_fields_to_complete[0]}, then validate the specialist request.` : selectedRoute ? "Review the draft and validate the specialist request before any submission." : "Clarify the subject and decision before selecting a specialist.",
+    handoff_notice: dlpFlagged ? "Sensitive material was flagged; review and redact before preparing a handoff." : freightIntent ? "No file upload or automatic comparison. Do not paste document contents into the router." : "Draft only: complete and validate target fields before a separate submission; no data is sent automatically.",
+    next_one_thing: dlpFlagged ? "Review and redact the flagged material before preparing a handoff." : freightOnly ? FREIGHT_HANDOFF_REFERRAL.next_step : freightIntent ? "Review the specialist route separately; submit no document contents through this tool." : draft?.required_fields_to_complete?.length ? `Complete ${draft.required_fields_to_complete[0]}, then validate the specialist request.` : selectedRoute ? "Review the draft and validate the specialist request before any submission." : "Clarify the subject and decision before selecting a specialist.",
     hs_hint: hsInfo ? {hs6:hsInfo.hs6,match_in_snapshot:hsInfo.isHighPriority,snapshot_date:hsInfo.snapshot_date,source_url:hsInfo.source_url,notice:"A reference match is a review lead, not classification or clearance. The separate full HS screen has its own admission and price."} : null,
     selected_route: selectedRoute,
-    next_gate_input: selectedRoute ? corridorAssistantNextInput(selectedRoute) : "Clarify the route, counterparty or vessel and the decision pending.",
+    next_gate_input: selectedRoute ? corridorAssistantNextInput(selectedRoute) : freightOnly ? null : "Clarify the route, counterparty or vessel and the decision pending.",
     message:
       "Corridor & sanctions orientation: routing to the structured gates and person-led work. " +
       "This orientation prepares dossier requests; configured upstream screening does not establish clearance." +
       sanctionsNotice +
       securityNotice,
-    caller_text: sanitizedText ? sanitizedText.slice(0, 500) : "",
+    caller_text: !freightIntent && sanitizedText ? sanitizedText.slice(0, 500) : "",
     gates: !text.trim()
       ? fleetDirectoryResponse().gates.map(gate => ({ name: gate.tool_name, use_when: gate.description,
           a2a: gate.canonical_endpoint, profile: gate.profile, required_fields: gate.required_fields }))
-      : selectedRoute ? [{ ...selectedRoute }] : CORRIDOR_ASSISTANT_GATES.map((gate) => ({ ...gate })),
+      : selectedRoute ? [{ ...selectedRoute }] : freightOnly ? [] : CORRIDOR_ASSISTANT_GATES.map((gate) => ({ ...gate })),
     engagement: {
       offer: "Person-led review of a current deal or counterparty, scoped and quoted before work starts.",
       contact_email: SUPPORT_CONTACT_EMAIL,
       support_hours: SUPPORT_HOURS_LOCAL,
+      ...(freightIntent && !dlpFlagged ? { freight_handoff_review: FREIGHT_HANDOFF_REFERRAL } : {}),
       next_step:
         "Email a one-line description (route or counterparty + the next decision or review). Fit, scope, fee, and timing are confirmed before work starts."
     },
@@ -3647,7 +3654,8 @@ function applyCorridorSanctionsAssistantProfile(card, request) {
     "Route a Kazakhstan shipment, Central Asian export file or Caucasus trade counterparty to the matching evidence review. " +
     "Bring a one-line description of the cargo, transit countries or trading entity and the pending decision. " +
     "Get the specialist gate and a checklist of dated records to request before trade-finance or sanctions review. " +
-    "The assistant provides orientation and routing. Specialist gates handle structured review, and people make commercial decisions.";
+    "The assistant provides orientation and routing. Specialist gates handle structured review, and people make commercial decisions. " +
+    "For comparing eCMR or CIM/SMGS versions, it can point to a person-led paid freight document review. No document upload or automatic comparison.";
   card.provider.legalEntity.sameAs = discovery.provider_same_as;
   card.skills = [
     {
@@ -3660,7 +3668,8 @@ function applyCorridorSanctionsAssistantProfile(card, request) {
       examples: [
         "I'm shipping steel Kazakhstan->EU via the Middle Corridor next month — what will the bank ask for?",
         "Counterparty is a trading house in Georgia — where do I check secondary-sanctions exposure?",
-        "Route a Kyrgyzstan re-export file for trade-sanctions review and list the end-use records to gather."
+        "Route a Kyrgyzstan re-export file for trade-sanctions review and list the end-use records to gather.",
+        "Where can I get two versions of an eCMR consignment note compared?"
       ],
       inputModes: ["application/json", "text/plain"],
       outputModes: ["application/json", "text/markdown"]
@@ -3676,7 +3685,7 @@ function applyCorridorSanctionsAssistantProfile(card, request) {
   card.x_agenda_intelligence.commercial_positioning = discovery.commercial_positioning;
   card.x_agenda_intelligence.focus = discovery.focus;
   card.x_agenda_intelligence.routes_to = discovery.routes_to;
-  card.x_agenda_intelligence.engagement = discovery.engagement;
+  card.x_agenda_intelligence.engagement = { ...discovery.engagement, freight_handoff_review: FREIGHT_HANDOFF_REFERRAL };
   card.x_agenda_intelligence.not_advice_notice = CORRIDOR_ASSISTANT_NOT_ADVICE_NOTICE;
   card.x_agenda_intelligence.boundaries = [
     "Orientation and routing only; no triage, scoring, screening, or retrieval of its own.",

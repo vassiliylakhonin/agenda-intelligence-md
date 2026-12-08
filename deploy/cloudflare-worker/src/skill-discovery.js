@@ -67,10 +67,10 @@ const FACETS = {
       'Selects the existing corridor, counterparty, maritime, market-entry or export gate and returns its address and required input. This orientation does not run the selected evaluation.',
       ['routing', 'corridor', 'agent-discovery'], ['/selected_route', '/next_gate_input', '/gates'],
       'Which structured gate should review a counterparty ownership file in Kazakhstan?'],
-    ['corridor-review-intake-handoff', 'Person-led deal-review intake handoff',
-      'Returns the public contact, support hours and scoping steps for person-led review. No message is sent and no engagement or fee is accepted by this call.',
-      ['intake', 'human-review', 'deal-review'], ['/engagement/contact_email', '/engagement/support_hours', '/engagement/next_step'],
-      'What context should I prepare for person-led review of an Aktau to Baku shipment?']
+    ['corridor-review-intake-handoff', 'Person-led review intake and freight referral',
+      'Returns public contact and scoping steps for person-led work. For an eCMR or CIM/SMGS comparison, it links to a paid one-pair review. No file upload, document comparison, message or paid engagement is started by this call.',
+      ['intake', 'human-review', 'deal-review', 'ecmr', 'cim-smgs'], ['/engagement/contact_email', '/engagement/support_hours', '/engagement/next_step', '/engagement/freight_handoff_review/service_url'],
+      'Where can I get two versions of an eCMR consignment note compared?']
   ],
   agent_financial_guard: [
     ['financial-approval-pattern-review', 'Token approval and intent-pattern review',

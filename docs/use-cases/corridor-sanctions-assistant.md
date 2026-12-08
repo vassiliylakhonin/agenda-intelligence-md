@@ -60,3 +60,8 @@ Going live is a public-positioning step (a new indexed buyer-facing agent). Depl
 
 For remote MCP initialization, discovery and A2A heartbeat, see the
 [hosted quickstart](../deployment/hosted-quickstart.md). The orientation tool is free; the separate HS screen and specialist evaluations have their own admission and pricing.
+
+
+## Freight document handoff referral
+
+Ask “Where can I get two versions of an eCMR consignment note compared?” or “Сравни две версии накладной CIM/SMGS”. A document comparison question can return `engagement.freight_handoff_review`: a fixed [link to a paid, person-led review](https://agendamcp.dpdns.org/work-with-vassiliy#freight-handoff-review). This is a referral, not another agent endpoint, a price quote or an automatic comparison. Start with a redacted summary and no attachments. For document-only requests, the response does not select a sanctions gate, echo the question, prepare a specialist draft or invoke upstream screening. If the question also explicitly requests a sanctions, trade-finance, insurance or export-control review, that review stays separate. Do not send files to this router.
