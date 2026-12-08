@@ -13,6 +13,7 @@ export const PUBLIC_PROJECT_GROUPS = [
   ]],
   ['Central Asia, transport and trade evidence', [
     ['Middle Corridor shipment documents', 'https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/', 'Review which documents are missing from a shipment file, including the Aktau–Baku route.'],
+    ['Kazakhstan–China border crossing times', '/research/kazakhstan-china-border-crossing-times', 'Reproduce CAREC crossing-time changes for Nur Zholy, Horgos and Altynkol from published sources.'],
     ['Aktau Port financing: EBRD loan and grant reconciliation', '/research/aktau-port-financing', 'Compare public financing ceilings with disclosed project cost and see which signed records are still needed.'],
     ['Middle Corridor infrastructure and investment evidence', 'https://corridor.agendamcp.dpdns.org/start', 'Read a bankability example and see how individual claims are linked to their sources.'],
     ['Middle Corridor and Caspian research examples', '/research', 'See source-checked examples about route coordination, the Aktau hub and cargo versus container figures.'],
