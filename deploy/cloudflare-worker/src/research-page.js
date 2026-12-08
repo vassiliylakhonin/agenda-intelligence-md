@@ -1,7 +1,13 @@
+import { publishedCaseListHtml } from './public-research-cases.js';
+
+const escapeCaseHtml = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 export const RESEARCH_HTML=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Central Asia Corridor Research Desk</title>
 <meta name="description" content="Research on selected Central Asian transport segments, with source-linked drafts and examples on freight routes, Aktau port project stages, cargo volumes and evidence gaps."><link rel="canonical" href="https://agendamcp.dpdns.org/research">
 <style>body{font:17px/1.6 system-ui;max-width:850px;margin:45px auto;padding:0 20px;color:#152334}textarea,input,select,button{font:inherit;padding:10px}textarea{width:95%;min-height:110px}button{cursor:pointer;background:#123d64;color:white;border:0;border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f8;padding:20px}small{color:#465567}label{display:block;margin:15px 0}a{color:#164b77}</style></head><body><nav aria-label="Site"><a href="/project-directory">All projects</a> · <a href="/work-with-vassiliy">Middle Corridor research inquiries</a></nav>
 <h1>Central Asia Corridor Research Desk</h1><p>Ask one research question; put separate parts on separate lines. Receive a dated draft with sources, checked numeric records, calculations and explicit evidence gaps. Completion is separate from quality acceptance.</p>
+<section aria-labelledby="published-cases"><h2 id="published-cases">Start with a published case</h2><p>Read these case studies and their sources without submitting a research job.</p><ul>${publishedCaseListHtml(escapeCaseHtml)}</ul></section>
+<h2>Run an experimental research brief</h2>
 <p><a href="https://carecprogram.org/?page_id=20">All six CAREC corridors</a> are a reference map, not monitoring coverage. For research, name a supported segment: Trans-Caspian, Torugart or Irkeshtam, the China–Kyrgyzstan–Uzbekistan railway, or M41 in Surkhandarya.</p>
 <p><small>Experimental public-source research. Cloudflare processes the question and stores the private job for seven days. Working source text expires after 24 hours. Five evaluation jobs per day are shared globally; two per private browser token. Human review is required.</small></p>
 <details><summary>Three examples and what a useful brief checks</summary><ul>
