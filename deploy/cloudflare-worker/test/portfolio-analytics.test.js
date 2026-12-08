@@ -94,6 +94,8 @@ test('copper sample serves one download and links the public case; telemetry rou
   assert.ok((await portfolio.text()).includes('href="'+COPPER_CASE_PATH+'"'));
   assert.equal((html.match(/data-portfolio-action="copper_download_click"/g)||[]).length,1);
   assert.match(html,/Neither dossier authorizes a purchase or a shipment/);
+  assert.match(html,/one hour after departure/);
+  assert.match(html,/Correction:/);
   assert.doesNotMatch(copperCaseHtml({origin,escapeHtml:x=>x,telemetry:false}),/analytics\.js/);
   const dl=await handleRequest(new Request(origin+COPPER_DOSSIER_PATH));
   assert.match(dl.headers.get('content-disposition'),/^attachment/);

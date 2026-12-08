@@ -214,4 +214,4 @@ def test_dte_compares_event_instants_without_rounding_or_guessing(row):
     assert result["operational_decision"]["decision"] == ("require_approval" if row["linked"] else "request_evidence")
     if not row["linked"]:
         actions = [x["action"] for x in result["dossier_review"]["owner_actions"] if x["source_type"] == "lot_lineage"]
-        assert "consistent time-zone information" in actions[0]
+        assert "explicit timestamp offsets" in actions[0]

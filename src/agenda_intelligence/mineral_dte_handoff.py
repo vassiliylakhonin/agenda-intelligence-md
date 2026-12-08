@@ -29,8 +29,8 @@ def _event_instant(event):
         return None
     if "eventTimeZoneOffset" in event:
         declared = event["eventTimeZoneOffset"]
-        site_offset = None if declared == "Z" else _offset_minutes(declared)
-        if site_offset is None or (encoded != 0 and encoded != site_offset):
+        # EPCIS 2.0 §7.4.1.1: site offset is independent of the eventTime encoding.
+        if declared == "Z" or _offset_minutes(declared) is None:
             return None
     try:
         delta = datetime.fromisoformat(local) - _EPOCH
