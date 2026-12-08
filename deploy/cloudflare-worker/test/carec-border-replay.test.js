@@ -38,3 +38,17 @@ test('case is linked from portfolio, directory and sitemap', async () => {
     assert.ok((await res.text()).includes(CAREC_REPLAY_PATH), path);
   }
 });
+
+test('Route Brief keeps the two rail sides separate and links the decision from the portfolio', async () => {
+  const page = await request(CAREC_REPLAY_PATH);
+  const html = await page.text();
+  const brief = html.match(/<section class="route-brief" id="route-brief"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(brief);
+  for (const expected of ['Dostyk / Alashankou', 'Altynkol / Horgos', '61.0', '19.2', '59.9', '22.6', '#page=11', '#page=12', 'do not add them', 'confirmed departure', 'all-in rate']) {
+    assert.ok(brief.includes(expected), expected);
+  }
+  const data = await (await request(CAREC_REPLAY_PATH + '.json')).json();
+  assert.deepEqual(data.railBrief.railGateways.map(g => [g.kazakhstanHours, g.chinaHours]), [[61, 19.2], [59.9, 22.6]]);
+  const portfolio = await (await request('/work-with-vassiliy')).text();
+  assert.ok(portfolio.includes('data-portfolio-action="carec_case" href="' + CAREC_REPLAY_PATH + '#route-brief"'));
+});

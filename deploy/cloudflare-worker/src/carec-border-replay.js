@@ -17,8 +17,23 @@ export const replay = {
   limits: 'Selected published aggregates, not individual trips, live queues or an end-to-end route estimate.'
 };
 
+// Separate checkpoint averages, not matched observations on one shipment.
+const railBrief = {
+  year: 2024,
+  unit: 'hours',
+  railGateways: [
+    { kazakhstan: 'Dostyk', china: 'Alashankou', kazakhstanHours: 61.0, chinaHours: 19.2, source: deck + '#page=11' },
+    { kazakhstan: 'Altynkol', china: 'Horgos', kazakhstanHours: 59.9, chinaHours: 22.6, source: deck + '#page=12' }
+  ],
+  limits: 'Separate historical checkpoint observations; do not add them or treat them as current waits or delivery forecasts.',
+  ktz: {
+    infrastructure: 'https://railways.kz/en/news2026/freight-traffic-between-kazakhstan-and-china-increased-over-firs/',
+    november: 'https://railways.kz/en/news2026/construction-of-the-bakhtyayagoz-railway-line-is-on-schedule/'
+  }
+};
+
 export function replayResult() {
-  return { ...replay, series: replay.series.map(item => ({
+  return { ...replay, railBrief, series: replay.series.map(item => ({
     ...item, change2023To2024Hours: Math.round((item.hours[2] - item.hours[1]) * 10) / 10
   })) };
 }
@@ -26,11 +41,15 @@ export function replayResult() {
 export function carecReplayHtml(origin, escapeHtml) {
   const url = origin + CAREC_REPLAY_PATH;
   const title = 'Kazakhstan–China border crossing times | Vassiliy Lakhonin';
-  const description = 'An independent replay of CAREC crossing-time data for Nur Zholy, Horgos and Altynkol, with source links, reproducible calculations and limits.';
+  const description = 'Compare the Dostyk and Altynkol rail gateways, see the limits of CAREC’s historical crossing-time data, and know what to ask before booking.';
   const rows = replayResult().series.map(({ location, mode, hours, change2023To2024Hours }) =>
     '<tr><th scope="row">' + escapeHtml(location) + '</th><td>' + mode + '</td>' +
     hours.map(v => '<td>' + v.toFixed(1) + '</td>').join('') +
     '<td>' + (change2023To2024Hours > 0 ? '+' : '') + change2023To2024Hours.toFixed(1) + '</td></tr>').join('');
+  const railRows = railBrief.railGateways.map(gateway => '<tr><th scope="row">' +
+    escapeHtml(gateway.kazakhstan + ' / ' + gateway.china) + '</th><td>' + gateway.kazakhstanHours.toFixed(1) +
+    '</td><td>' + gateway.chinaHours.toFixed(1) + '</td><td><a href="' + escapeHtml(gateway.source) +
+    '">CAREC slide</a></td></tr>').join('');
   const bars = replay.series[0].hours.map((v, i) =>
     '<div class="bar-row"><span>' + replay.years[i] + '</span><span class="track"><span style="--w:' +
     (v / 25 * 100) + '%"></span></span><strong>' + v.toFixed(1) + ' h</strong></div>').join('');
@@ -53,11 +72,32 @@ figcaption{font-weight:700;margin-bottom:.75rem}.bar-row{display:grid;grid-templ
 .track{background:#e9f0ed;height:.8rem;border-radius:.25rem}.track span{display:block;background:#147667;height:100%;width:var(--w);border-radius:.25rem}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;background:#fff;text-align:left}
 th,td{padding:.44rem .6rem;border-bottom:1px solid #d8e6e1}thead th{background:#e4efeb}td{font-variant-numeric:tabular-nums}
+.route-brief{margin:1.5rem 0;padding:clamp(1rem,4vw,1.65rem);background:#fff;border:1px solid #cdded9;border-radius:.65rem}
+.route-brief h2{margin:.2rem 0 .6rem}.route-brief h3{margin:1.15rem 0 .25rem}
+.route-brief p{margin:.6rem 0}.route-brief caption{text-align:left;font-weight:600}
+.route-brief ul{padding-left:1.35rem}.route-brief li{margin:.35rem 0}
 .note{border-left:.25rem solid #b6792b;padding-left:1rem}.small{font-size:.9rem;color:#435a59}
 </style></head><body><header><nav aria-label="Site"><a href="/">Agenda Intelligence</a> · <a href="/work-with-vassiliy#central-asia-research">Central Asia Research Desk</a></nav></header>
 <main><article><p class="eyebrow">Independent research · CAREC Corridor 1b</p>
 <h1>Kazakhstan–China border crossing times: what the CAREC numbers show</h1>
 <p class="byline">Vassiliy Lakhonin · 8 December 2026 · Observations from 2022–2024</p>
+<section class="route-brief" id="route-brief" aria-labelledby="route-brief-heading">
+<p class="eyebrow">Route Brief 01 · Rail freight</p>
+<h2 id="route-brief-heading">China to Kazakhstan by rail: Dostyk or Altynkol?</h2>
+<p><strong>Decision:</strong> Request quotes for both gateways. A 1.1-hour difference in historical averages on the Kazakhstan side is not a basis for choosing a time-sensitive route.</p>
+<div class="table-wrap"><table><caption>CAREC average rail border-crossing times in 2024, hours</caption>
+<thead><tr><th scope="col">Gateway</th><th scope="col">Kazakhstan side</th><th scope="col">China side</th><th scope="col">Source</th></tr></thead>
+<tbody>${railRows}</tbody></table></div>
+<p class="small">${escapeHtml(railBrief.limits)}</p>
+<h3>What KTZ reported in 2026</h3>
+<p>KTZ reported track and yard upgrades serving Altynkol and a second track on the Moiynty–Dostyk section. In November, it still described both crossings as operating at maximum capacity. Neither update provides a live dwell estimate or confirms a slot. <a href="${railBrief.ktz.infrastructure}">KTZ infrastructure update</a> · <a href="${railBrief.ktz.november}">KTZ November update</a>.</p>
+<h3>What to ask before booking</h3>
+<ul><li>A confirmed departure and transshipment slot for the same shipment and departure window.</li>
+<li>Recent median and 90th-percentile border dwell, if available, for the same direction.</li>
+<li>An all-in rate, including terminal charges and storage terms, and a quoted delivery window.</li></ul>
+<p><a href="/work-with-vassiliy#contact">Request a route or source review</a></p>
+</section>
+<h2>Underlying research: CAREC’s historical data</h2>
 <p class="lead">The CAREC Institute’s case study shows Nur Zholy road crossing time rising from 16.5 hours in 2023 to 22.0 in 2024. The same deck shows a fall at Horgos on the road and at Altynkol on rail. These are different observations, not one estimate of transit time across the whole border.</p>
 <figure><figcaption>Nur Zholy road crossing time, hours</figcaption>${bars}
 <p class="small">Bars start at zero; the scale ends at 25 hours. <a href="${replay.sources.chart}">CAREC Institute case-study slide</a>.</p></figure>
