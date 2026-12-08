@@ -1,3 +1,4 @@
+import { CAREC_REPLAY_PATH, carecReplayHtml, replayResult as carecReplayResult } from './carec-border-replay.js';
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
 import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
 import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
@@ -15473,7 +15474,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, CAREC_REPLAY_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17321,6 +17322,19 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       "cache-control": "public, max-age=3600",
       ...aiCatalogHeaders(request)
     });
+  }
+
+  if (deploymentProfile === "agenda" && (request.method === "GET" || request.method === "HEAD") &&
+      [CAREC_REPLAY_PATH, CAREC_REPLAY_PATH + "/", CAREC_REPLAY_PATH + ".json"].includes(url.pathname)) {
+    const origin = AGENDA_PUBLIC_ORIGIN;
+    const path = url.pathname.endsWith("/") ? CAREC_REPLAY_PATH : url.pathname;
+    if (origin !== url.origin || path !== url.pathname) return Response.redirect(origin + path + url.search, 308);
+    const headers = {"cache-control": "public, max-age=300", "x-content-type-options": "nosniff"};
+    if (path.endsWith(".json")) {
+      if (request.method === "HEAD") return new Response(null, {headers: {...headers, "content-type": "application/json; charset=utf-8"}});
+      return jsonResponse(carecReplayResult(), 200, headers);
+    }
+    return htmlResponse(request.method === "HEAD" ? null : carecReplayHtml(origin, escapeHtml), 200, headers);
   }
 
   if (deploymentProfile === "agenda" && (request.method === "GET" || request.method === "HEAD") &&
