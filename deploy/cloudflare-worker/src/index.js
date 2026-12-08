@@ -4,6 +4,7 @@ import { ECMR_CASE_PATH, ecmrCaseHtml } from './ecmr-d25a-case.js';
 import { CAREC_REPLAY_PATH, carecReplayHtml, replayResult as carecReplayResult } from './carec-border-replay.js';
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
 import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
+import { publishedCaseCatalog, publishedCaseGuide } from './public-research-cases.js';
 import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
 import { mineralPreparationPlan } from './mineral-preparation.js';
 import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFILES} from './remediation.js';
@@ -1587,6 +1588,8 @@ function aiCatalog(request, env = {}) {
     version: VERSION,
     updatedAt: DISCOVERY_UPDATED_AT,
     entries: [
+      ...(agentProfile(request, env) === "agenda" && origin === AGENDA_PUBLIC_ORIGIN
+        ? publishedCaseCatalog(AGENDA_PUBLIC_ORIGIN, host) : []),
       {
         identifier: `urn:air:${host}:agent:agenda-intelligence-md-a2a`,
         displayName: card.name,
@@ -17121,11 +17124,14 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     let guide = llmsTextForProfile(profile, originFromRequest(request));
     guide += `\n\n## Browse public projects without running an evaluation\n- [Public AI evidence, agent governance and Middle Corridor project directory](${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH})\n`;
     if (profile === "agenda") {
-      guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n- [Aktau Port Modernisation: EBRD financing reconciliation](${AGENDA_PUBLIC_ORIGIN}${AKTAU_FINANCING_CASE_PATH}) — public-source case, calculation and diligence gaps.\n`;
+      guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n`;
       guide += `- [Copper shipment evidence: a synthetic teaching case](${AGENDA_PUBLIC_ORIGIN}${COPPER_CASE_PATH}) — publication does not authorize any shipment or purchase.\n`;
     }
     else {
       guide += `- [Vassiliy Lakhonin: research and project inquiries](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH})\n`;
+    }
+    if (profile === "agenda" && originFromRequest(request) === AGENDA_PUBLIC_ORIGIN) {
+      guide += publishedCaseGuide(AGENDA_PUBLIC_ORIGIN, env.RESEARCH_ENABLED === "1");
     }
     return new Response(guide, {
       status: 200,
