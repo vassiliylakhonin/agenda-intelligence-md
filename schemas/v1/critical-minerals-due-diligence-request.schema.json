@@ -636,7 +636,7 @@
                           },
                           "eventTime": {
                             "type": "string",
-                            "maxLength": 20
+                            "maxLength": 44
                           },
                           "readPoint": {
                             "type": "object",
@@ -761,7 +761,7 @@
                               },
                               "eventTime": {
                                 "type": "string",
-                                "maxLength": 20
+                                "maxLength": 44
                               },
                               "readPoint": {
                                 "type": "object",
@@ -983,7 +983,7 @@
                       },
                       "eventTime": {
                         "type": "string",
-                        "maxLength": 20
+                        "maxLength": 44
                       },
                       "readPoint": {
                         "type": "object",
@@ -1108,7 +1108,7 @@
                           },
                           "eventTime": {
                             "type": "string",
-                            "maxLength": 20
+                            "maxLength": 44
                           },
                           "readPoint": {
                             "type": "object",

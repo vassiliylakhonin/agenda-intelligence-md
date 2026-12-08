@@ -3,15 +3,40 @@
 import re
 from datetime import datetime
 
+_OFFSET = re.compile(r"[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00)")
+_TIMESTAMP = re.compile(
+    r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,18}))?(Z|[+-][0-9]{2}:[0-9]{2})"
+)
+_EPOCH = datetime(1970, 1, 1)
 
-def _utc_second(value):
-    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", value):
+
+def _offset_minutes(zone):
+    if zone == "Z":
+        return 0
+    if not isinstance(zone, str) or not _OFFSET.fullmatch(zone) or zone == "-00:00":
         return None
+    return (-1 if zone[0] == "-" else 1) * (int(zone[1:3]) * 60 + int(zone[4:6]))
+
+
+def _event_instant(event):
+    value = event.get("eventTime")
+    match = _TIMESTAMP.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        return None
+    local, fraction, zone = match.groups()
+    encoded = _offset_minutes(zone)
+    if encoded is None:
+        return None
+    if "eventTimeZoneOffset" in event:
+        declared = event["eventTimeZoneOffset"]
+        site_offset = None if declared == "Z" else _offset_minutes(declared)
+        if site_offset is None or (encoded != 0 and encoded != site_offset):
+            return None
     try:
-        datetime.fromisoformat(value[:-1] + "+00:00")
+        delta = datetime.fromisoformat(local) - _EPOCH
     except ValueError:
         return None
-    return value
+    return delta.days * 86400 + delta.seconds - encoded * 60, (fraction or "").ljust(18, "0")
 
 
 def resolve_mineral_container(shipment, handoff, eligible, add):
@@ -45,8 +70,8 @@ def resolve_mineral_container(shipment, handoff, eligible, add):
         return fail("container_loading_event_unsupported")
     if loading.get("parentID") != container:
         return fail("container_loading_wrong_container")
-    departure_time = _utc_second(departure.get("eventTime"))
-    loading_time = _utc_second(loading.get("eventTime"))
+    departure_time = _event_instant(departure)
+    loading_time = _event_instant(loading)
     if not departure_time or not loading_time or loading_time >= departure_time:
         return fail("container_loading_time_not_established")
     site = departure.get("readPoint", {}).get("id")

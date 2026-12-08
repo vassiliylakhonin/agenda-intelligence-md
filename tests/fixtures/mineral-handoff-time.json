@@ -1,0 +1,210 @@
+[
+  {
+    "name": "GDST V6/V7 event times retained",
+    "loading": {
+      "eventTime": "2017-01-01T14:36:23.125+07:00",
+      "eventTimeZoneOffset": "+07:00"
+    },
+    "departure": {
+      "eventTime": "2017-01-01T16:36:23.125+07:00",
+      "eventTimeZoneOffset": "+07:00"
+    },
+    "linked": true
+  },
+  {
+    "name": "UTC with nonzero site offset",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00Z",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "linked": true
+  },
+  {
+    "name": "fraction differs only after millisecond precision",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00.000000000000000001Z"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:00.000000000000000002Z"
+    },
+    "linked": true
+  },
+  {
+    "name": "fractional values with different lexical length",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00.012Z"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:00.1Z"
+    },
+    "linked": true
+  },
+  {
+    "name": "same instant with zero padding",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00.1Z"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:00.100Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "same instant across offsets",
+    "loading": {
+      "eventTime": "2025-03-21T17:00:01+07:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "written dates and UTC order differ",
+    "loading": {
+      "eventTime": "2025-03-22T01:00:00+14:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T12:00:00Z"
+    },
+    "linked": true
+  },
+  {
+    "name": "negative offset places loading after departure",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00-01:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "non-UTC event offset conflicts with site offset",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00+07:00",
+      "eventTimeZoneOffset": "-05:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "mismatch on departure also blocks",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00Z"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T17:00:01+07:00",
+      "eventTimeZoneOffset": "-05:00"
+    },
+    "linked": false
+  },
+  {
+    "name": "missing offset",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "unknown offset",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00-00:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "out-of-range offset",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00+14:01"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "invalid event date",
+    "loading": {
+      "eventTime": "2025-02-29T00:00:00Z"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "leap day",
+    "loading": {
+      "eventTime": "2024-02-29T00:00:00Z"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": true
+  },
+  {
+    "name": "midnight rollover notation is unsupported",
+    "loading": {
+      "eventTime": "2025-03-20T24:00:00Z"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "fraction longer than supported is rejected without rounding",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00.0000000000000000001Z"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "invalid declared offset",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00Z",
+      "eventTimeZoneOffset": null
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "newline not allowed",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00Z\n"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "newline in declared offset not allowed",
+    "loading": {
+      "eventTime": "2025-03-21T10:00:00Z",
+      "eventTimeZoneOffset": "+07:00\n"
+    },
+    "departure": {
+      "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  }
+]

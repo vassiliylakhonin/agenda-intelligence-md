@@ -11568,7 +11568,7 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                                 },
                                 "eventTime": {
                                   "type": "string",
-                                  "maxLength": 20
+                                  "maxLength": 44
                                 },
                                 "readPoint": {
                                   "type": "object",
@@ -11693,7 +11693,7 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                                     },
                                     "eventTime": {
                                       "type": "string",
-                                      "maxLength": 20
+                                      "maxLength": 44
                                     },
                                     "readPoint": {
                                       "type": "object",
@@ -11915,7 +11915,7 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                             },
                             "eventTime": {
                               "type": "string",
-                              "maxLength": 20
+                              "maxLength": 44
                             },
                             "readPoint": {
                               "type": "object",
@@ -12040,7 +12040,7 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                                 },
                                 "eventTime": {
                                   "type": "string",
-                                  "maxLength": 20
+                                  "maxLength": 44
                                 },
                                 "readPoint": {
                                   "type": "object",

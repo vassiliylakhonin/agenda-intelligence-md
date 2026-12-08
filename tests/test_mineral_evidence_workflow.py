@@ -187,3 +187,31 @@ def test_dte_container_handoff_resolves_original_event_fields(mode):
         assert f"the shipment lists {container}" in actions[0]
     else:
         assert not actions
+
+
+_TIME_CASES = json.loads((ROOT / "tests/fixtures/mineral-handoff-time.json").read_text())
+
+
+@pytest.mark.parametrize("row", _TIME_CASES, ids=[row["name"] for row in _TIME_CASES])
+def test_dte_compares_event_instants_without_rounding_or_guessing(row):
+    request = dossier()
+    lineage = json.loads(
+        (ROOT / "examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json").read_text()
+    )
+    request["lot_lineage"] = lineage
+    handoff = lineage["dte_container_handoff"]
+    for event, timestamp in (
+        (handoff["departure"]["credentialSubject"][0], row["departure"]),
+        (handoff["loading"]["credential"]["credentialSubject"][0], row["loading"]),
+    ):
+        event.pop("eventTimeZoneOffset", None)
+        event.update(timestamp)
+    result, _ = evaluate(request)
+    review = result["dossier_review"]["lot_lineage_review"]
+    assert [issue["code"] for issue in review["issues"]] == (
+        [] if row["linked"] else ["container_loading_time_not_established"]
+    )
+    assert result["operational_decision"]["decision"] == ("require_approval" if row["linked"] else "request_evidence")
+    if not row["linked"]:
+        actions = [x["action"] for x in result["dossier_review"]["owner_actions"] if x["source_type"] == "lot_lineage"]
+        assert "consistent time-zone information" in actions[0]

@@ -196,3 +196,28 @@ test('buyer screen separates linkage from a DLP stop and gives specific evidence
   assert.match(outcomes.stopped,/Stopped.*sensitive-data check.*Linked in the supplied records/);
   assert.doesNotMatch(outcomes.stopped,/<textarea|Prepare updated dossier|synthetic-test/);
 });
+
+test('MCP compares event instants without rounding or guessing the time zone', async () => {
+  const cases = JSON.parse(readFileSync(new URL('../../../tests/fixtures/mineral-handoff-time.json', import.meta.url), 'utf8'));
+  const original = JSON.parse(readFileSync(new URL(
+    '../../../examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json', import.meta.url), 'utf8'));
+  for (const row of cases) {
+    const input = dossier();
+    input.lot_lineage = structuredClone(original);
+    const handoff = input.lot_lineage.dte_container_handoff;
+    for (const [event, time] of [[handoff.departure.credentialSubject[0], row.departure],
+      [handoff.loading.credential.credentialSubject[0], row.loading]]) {
+      delete event.eventTimeZoneOffset;
+      Object.assign(event, time);
+    }
+    const result = await rpc(environment(),'free_trial',input);
+    const review = result.result?.structuredContent?.evaluation;
+    assert.ok(review, row.name + ': ' + JSON.stringify(result));
+    assert.deepEqual(review.dossier_review.lot_lineage_review.issues.map(item => item.code),
+      row.linked ? [] : ['container_loading_time_not_established'], row.name);
+    assert.equal(review.operational_decision.decision, row.linked ? 'require_approval' : 'request_evidence', row.name);
+    assert.equal(review.authorization_granted, false, row.name);
+    if (!row.linked) assert.match(review.dossier_review.owner_actions.find(x => x.source_type === 'lot_lineage').action,
+      /consistent time-zone information/, row.name);
+  }
+});
