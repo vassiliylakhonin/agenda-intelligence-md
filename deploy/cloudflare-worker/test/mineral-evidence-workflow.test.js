@@ -218,6 +218,26 @@ test('MCP compares event instants without rounding or guessing the time zone', a
     assert.equal(review.operational_decision.decision, row.linked ? 'require_approval' : 'request_evidence', row.name);
     assert.equal(review.authorization_granted, false, row.name);
     if (!row.linked) assert.match(review.dossier_review.owner_actions.find(x => x.source_type === 'lot_lineage').action,
-      /consistent time-zone information/, row.name);
+      /explicit timestamp offsets/, row.name);
+  }
+});
+
+test('published copper dossier matches the local MCP decisions for its exact timestamps', async () => {
+  const {copperDossier} = await import('../src/copper-evidence-case.js');
+  const original = JSON.parse(readFileSync(new URL(
+    '../../../examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json', import.meta.url), 'utf8'));
+  for (const example of copperDossier.cases) {
+    const input = dossier();
+    input.lot_lineage = structuredClone(original);
+    const handoff = input.lot_lineage.dte_container_handoff;
+    Object.assign(handoff.departure.credentialSubject[0], copperDossier.shared.departure);
+    Object.assign(handoff.loading.credential.credentialSubject[0], example.loading);
+    const result = await rpc(environment(), 'free_trial', input);
+    const evaluation = result.result?.structuredContent?.evaluation;
+    assert.ok(evaluation, example.id + ': ' + JSON.stringify(result));
+    assert.equal(evaluation.operational_decision.decision, example.decision);
+    assert.equal(evaluation.authorization_granted, false);
+    assert.deepEqual(evaluation.dossier_review.lot_lineage_review.issues.map(issue => issue.code),
+      example.issue ? [example.issue] : []);
   }
 });

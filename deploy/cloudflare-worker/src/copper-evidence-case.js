@@ -17,16 +17,17 @@ export const copperDossier = {
   shared:{batch:'2025-Q1-0812',container:'SFCU3054383',quantity:2000,unit:'KGM',
     departure:{eventTime:'2025-03-22T23:00:00+09:00',eventTimeZoneOffset:'+09:00'}},
   transformation:'The example refinery produces the declared cathode batch. The loading record, not the departure record, names the batch inside the container.',
-  adaptation:'Published times were expressed in UTC. The eventTime values here express those same instants at +09:00. For the negative control, only the separate loading offset is changed.',
+  adaptation:'Published times were expressed in UTC. The eventTime values here express those same instants at +09:00. For the negative control, only the loading eventTime is changed: it is one hour after departure. A timestamp can use a different offset from the separate site metadata.',
   cases:[
     {id:'A',loading:{eventTime:'2025-03-21T15:00:00+09:00',eventTimeZoneOffset:'+09:00'},schema:'pass',
       link:'linked_as_supplied',decision:'require_approval',authorization_granted:false},
-    {id:'B',loading:{eventTime:'2025-03-21T15:00:00+09:00',eventTimeZoneOffset:'-05:00'},schema:'pass',
+    {id:'B',loading:{eventTime:'2025-03-23T00:00:00+09:00',eventTimeZoneOffset:'+09:00'},schema:'pass',
       link:'needs_evidence',issue:'container_loading_time_not_established',decision:'request_evidence',
-      next_action:'Request dated loading and departure records for SFCU3054383 with consistent time-zone information showing that loading came first.',authorization_granted:false}
+      next_action:'Request dated loading and departure records for SFCU3054383 with explicit timestamp offsets and a sequence showing that loading came first.',authorization_granted:false}
   ],
-  verification:'Offline MCP replay of both adapted UNECE scenarios. A separate free production smoke run with synthetic inputs confirmed the same two decision routes.',
-  deployment:'https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/runs/48079562732'
+  verification:'Regression tests compare equivalent timestamp encodings and a loading event reported after departure. The timing check does not validate the accuracy of local site metadata.',
+  correction:'The initial example incorrectly treated different timestamp and site offsets as evidence of uncertain chronology. GS1 EPCIS 2.0 section 7.4.1.1 treats these as separate fields.',
+  standard:'https://ref.gs1.org/standards/epcis/#page=75'
 };
 
 export function copperCaseHtml({origin,escapeHtml,telemetry=true}) {
@@ -47,18 +48,18 @@ code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-
 .small,footer{font-size:.9rem;color:#3b5659}footer{padding-block:1rem}
 </style>${telemetry?`<script src="${PORTFOLIO_SCRIPT}" defer></script>`:''}</head><body data-portfolio-page="copper"><main>
 <p class="label">Vassiliy Lakhonin · Teaching example</p><h1>A matching container ID is not enough</h1>
-<p>Two training dossiers link 2,000 kg of copper cathodes from lot <strong>2025-Q1-0812</strong> to container <strong>SFCU3054383</strong>. In one, two fields in the loading record disagree about the time zone.</p>
-<section class="action" aria-label="Action for the buyer"><p><strong>Ask for dated loading and departure records for SFCU3054383.</strong></p><p>The supplier needs to reconcile the conflicting offsets before the buyer can rely on the sequence. Neither dossier authorizes a purchase or a shipment.</p></section>
+<p>Two training dossiers link 2,000 kg of copper cathodes from lot <strong>2025-Q1-0812</strong> to container <strong>SFCU3054383</strong>. In one, the records put loading one hour after departure.</p>
+<section class="action" aria-label="Action for the buyer"><p><strong>Ask for dated loading and departure records for SFCU3054383.</strong></p><p>The supplier needs to reconcile the reported sequence before the buyer can rely on it. Neither dossier authorizes a purchase or a shipment.</p></section>
 <p><a class="cta" href="${COPPER_DOSSIER_PATH}" download="copper-shipment-example.json" data-portfolio-action="copper_download_click">Download the example dossier <span aria-hidden="true">↓</span></a></p>
 <h2>What changed between the two dossiers?</h2>
 <div class="grid">
 <section class="card"><h3>A · Link established as supplied</h3><p>Loading time: <code>21 Mar 2025, 15:00 +09:00</code>. Separate offset: <code>+09:00</code>.</p><p>Departure: <code>22 Mar 2025, 23:00 +09:00</code>. The timestamps establish that loading came first. <strong>Send for human approval.</strong></p></section>
-<section class="card"><h3>B · Evidence still needed</h3><p>Same loading time and container, but the separate loading offset says <code>−05:00</code>. That is the only changed field. <strong>Ask for corrected records.</strong></p></section>
+<section class="card"><h3>B · Evidence still needed</h3><p>Same container and site, but loading is reported at <code>23 Mar 2025, 00:00 +09:00</code>, one hour after departure. Only the loading timestamp changed. <strong>Ask for corrected records.</strong></p></section>
 </div>
 <p class="small">Both requests passed the JSON schema. This demonstration checks documentary linkage, not origin, authenticity, legal status or permission to buy.</p>
 <details><summary>Source records and technical notes</summary><ul>
 <li><a href="${sources.refinery}">Refinery output</a>, <a href="${sources.loading}">loading</a> and <a href="${sources.departure}">departure</a> from UNECE UNTP DTE v0.8.0.</li>
-<li>The source UTC timestamps are shown at equivalent +09:00 times. Case B is a deliberately altered control. Offline MCP replays passed; a separate <a href="${copperDossier.deployment}">production smoke</a> used synthetic inputs.</li>
-<li><a href="https://github.com/loamCode/GDST/blob/a390845fe46253c8471b50eb9d7fb0995cac91de/Examples/GuidanceDocExample">Independent GDST example</a>: checked after mapping its XML fields. Direct XML import is not claimed.</li>
+<li>The source UTC times are shown at equivalent +09:00 times. Case B deliberately changes the instant of loading, not the site offset.</li>
+<li><strong>Correction:</strong> The initial example mistakenly treated a difference between the timestamp’s offset and the site offset as uncertain chronology. <a href="${copperDossier.standard}">GS1 EPCIS 2.0 §7.4.1.1</a> treats these as separate fields. The revised test compares the instants; it does not verify the site’s local offset.</li>
 </ul></details></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed.</footer></body></html>`;
 }

@@ -155,7 +155,7 @@ export function reviewMineralDossier(request) {
       const container = lot.shipment_container_id;
       const loading = request.lot_lineage.dte_container_handoff?.loading?.credential?.credentialSubject?.[0];
       const actions = {
-        container_loading_time_not_established: () => `Ask the supplier for dated loading and departure records for container ${container}, with consistent time-zone information showing that loading came first.`,
+        container_loading_time_not_established: () => `Ask the supplier for dated loading and departure records for container ${container}, with explicit timestamp offsets and a sequence showing that loading came first.`,
         container_loading_record_missing: () => `Request the loading record for container ${container} from the supplier.`,
         container_loading_wrong_container: () => `The loading record refers to container ${loading?.parentID || 'an unspecified ID'}, but the shipment lists ${container}. Ask the supplier to check both IDs and provide the loading record for ${container}.`
       };

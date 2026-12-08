@@ -310,7 +310,7 @@ def review_mineral_dossier(request: dict, taxonomy: dict) -> dict:
                 if issue["code"] == "container_loading_time_not_established":
                     actions.append(
                         f"Ask the supplier for dated loading and departure records for container {container}, "
-                        "with consistent time-zone information showing that loading came first."
+                        "with explicit timestamp offsets and a sequence showing that loading came first."
                     )
                 elif issue["code"] == "container_loading_record_missing":
                     actions.append(f"Request the loading record for container {container} from the supplier.")

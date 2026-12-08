@@ -16,11 +16,9 @@ function eventInstant(event) {
   if (encoded === null || local.startsWith('0000-')) return null;
   if (Object.hasOwn(event, 'eventTimeZoneOffset')) {
     const declared = event.eventTimeZoneOffset;
-    const siteOffset = declared === 'Z' ? null : offsetMinutes(declared);
-    // A UTC serialization may legitimately carry a different local-site offset.
-    // If the timestamp itself is expressed in non-UTC local time, do not
-    // guess which offset to trust when the two disagree.
-    if (siteOffset === null || (encoded !== 0 && encoded !== siteOffset)) return null;
+    // EPCIS 2.0 §7.4.1.1: site offset is independent of the eventTime encoding.
+    // Keep validating its format, but only use the offset in eventTime to order events.
+    if (declared === 'Z' || offsetMinutes(declared) === null) return null;
   }
   const wallTime = new Date(local + 'Z');
   if (!Number.isFinite(wallTime.getTime()) || wallTime.toISOString() !== local + '.000Z') return null;

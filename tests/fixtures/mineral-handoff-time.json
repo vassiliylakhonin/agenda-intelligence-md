@@ -84,7 +84,7 @@
     "linked": false
   },
   {
-    "name": "non-UTC event offset conflicts with site offset",
+    "name": "loading timestamp expressed in another zone",
     "loading": {
       "eventTime": "2025-03-21T10:00:00+07:00",
       "eventTimeZoneOffset": "-05:00"
@@ -92,10 +92,10 @@
     "departure": {
       "eventTime": "2025-03-21T10:00:01Z"
     },
-    "linked": false
+    "linked": true
   },
   {
-    "name": "mismatch on departure also blocks",
+    "name": "departure timestamp expressed in another zone",
     "loading": {
       "eventTime": "2025-03-21T10:00:00Z"
     },
@@ -103,7 +103,7 @@
       "eventTime": "2025-03-21T17:00:01+07:00",
       "eventTimeZoneOffset": "-05:00"
     },
-    "linked": false
+    "linked": true
   },
   {
     "name": "missing offset",
@@ -204,6 +204,66 @@
     },
     "departure": {
       "eventTime": "2025-03-21T10:00:01Z"
+    },
+    "linked": false
+  },
+  {
+    "name": "copper loading expressed in local time",
+    "loading": {
+      "eventTime": "2025-03-21T15:00:00+09:00",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-22T23:00:00+09:00",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "linked": true
+  },
+  {
+    "name": "same copper loading expressed in UTC",
+    "loading": {
+      "eventTime": "2025-03-21T06:00:00Z",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-22T23:00:00+09:00",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "linked": true
+  },
+  {
+    "name": "same copper loading expressed in a third zone",
+    "loading": {
+      "eventTime": "2025-03-21T07:00:00+01:00",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-22T23:00:00+09:00",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "linked": true
+  },
+  {
+    "name": "copper loading site offset differs but the instant is unchanged",
+    "loading": {
+      "eventTime": "2025-03-21T15:00:00+09:00",
+      "eventTimeZoneOffset": "-05:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-22T23:00:00+09:00",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "linked": true
+  },
+  {
+    "name": "copper loading truly reported after departure",
+    "loading": {
+      "eventTime": "2025-03-23T00:00:00+09:00",
+      "eventTimeZoneOffset": "+09:00"
+    },
+    "departure": {
+      "eventTime": "2025-03-22T23:00:00+09:00",
+      "eventTimeZoneOffset": "+09:00"
     },
     "linked": false
   }
