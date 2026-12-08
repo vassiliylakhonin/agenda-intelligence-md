@@ -67,3 +67,20 @@ test("freight offer links both examples and scopes a paid review without collect
   }
   assert.doesNotMatch(section, /<(form|input|script)\b/i);
 });
+
+test("human portfolio leads with a contact path and keeps inbound anchors and telemetry actions", async () => {
+  const html = await (await request(portfolio)).text();
+  const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)?.[1];
+  assert.ok(main);
+  const firstAction = main.match(/data-portfolio-action="([^"]+)"/)?.[1];
+  assert.equal(firstAction, "email_research");
+  assert.match(main, /Central Asia transport &amp; trade research/);
+  assert.ok(main.indexOf('id="contact"') < main.indexOf('id="agent-developers"'));
+  for (const id of ["central-asia-research", "freight-handoff-review", "corridor", "evidence", "agents", "contact"]) {
+    assert.equal([...main.matchAll(new RegExp(`id="${id}"`, "g"))].length, 1, id);
+  }
+  for (const action of ["aktau_case", "carec_case", "ecmr_case", "cim_smgs_case", "email_freight",
+    "email_contact", "contact_section", "corridor_demo", "corridor_card"]) {
+    assert.ok(main.includes(`data-portfolio-action="${action}"`), action);
+  }
+});
