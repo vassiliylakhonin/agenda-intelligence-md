@@ -68,3 +68,43 @@ console.log(JSON.stringify({
   container_id_without_aggregation: unlinked.issues[0].code,
   origin_verified: false,
 }, null, 2));
+
+// Run the original event bodies through the real MCP trial handler, using
+// local metering and synthetic dossier rows. No public endpoint is contacted.
+const { handleRequest } = await import('../../../deploy/cloudflare-worker/src/index.js');
+const { memoryD1 } = await import('../../../deploy/cloudflare-worker/test/helpers/d1.js');
+const request = JSON.parse(readFileSync(new URL('../contract/ready_for_human_review.request.json', import.meta.url), 'utf8'));
+for (const source of request.supplied_sources) {
+  source.title = source.title.replace('Illustrative', 'Provided');
+  source.excerpt = source.excerpt.replace('ILLUSTRATIVE ONLY. ', '');
+}
+const native = structuredClone(lineage);
+native.shipment.lot_id = departure.epcList[0];
+native.dte_container_handoff = {
+  departure: {credentialSubject: [departure]},
+  loading: {source_ref: 'supplied_sources[3]', credential: {credentialSubject: [loading]}},
+};
+const outcomes = {};
+for (const mode of ['linked', 'missing', 'wrong_container']) {
+  request.lot_lineage = structuredClone(native);
+  const handoff = request.lot_lineage.dte_container_handoff;
+  if (mode === 'missing') delete handoff.loading;
+  if (mode === 'wrong_container') handoff.loading.credential.credentialSubject[0].parentID = 'urn:example:other';
+  const env = {AGENT_PROFILE:'critical_minerals_due_diligence',WORKER_FREE_TRIAL:'1',
+    BILLING_MODE:'pay_per_call',VIZIER_DISABLED:'1',PAYMENT_LEDGER:memoryD1()};
+  const response = await handleRequest(new Request('https://example.test/mcp/agent',{
+    method:'POST',headers:{'content-type':'application/json','cf-connecting-ip':'192.0.2.53',
+      'x-client-id':'agenda-owner-untp-copper-replay'}, body:JSON.stringify({
+      jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'free_trial',arguments:request},
+    }),
+  }), env);
+  const evaluation = (await response.json()).result.structuredContent.evaluation;
+  const review = evaluation.dossier_review.lot_lineage_review;
+  const reasons = {linked:null,missing:'container_loading_record_missing',wrong_container:'container_loading_wrong_container'};
+  assert.deepEqual(review.issues.map(item => item.code), reasons[mode] ? [reasons[mode]] : []);
+  assert.equal(review.shipment_lot_id, reasons[mode] ? null : loadedLot.epcClass);
+  assert.equal(review.origin_verified, false);
+  assert.equal(evaluation.operational_decision.decision, reasons[mode] ? 'request_evidence' : 'require_approval');
+  outcomes[mode] = reasons[mode] ?? review.status;
+}
+console.log(JSON.stringify({worker_mcp: outcomes}, null, 2));

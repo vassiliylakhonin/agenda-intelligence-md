@@ -602,7 +602,10 @@
               ]
             },
             "shipment_lot_id": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "minLength": 1,
               "maxLength": 256,
               "pattern": "^\\S+$"
@@ -628,6 +631,12 @@
             },
             "origin_verified": {
               "const": false
+            },
+            "shipment_container_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^\\S+$"
             }
           }
         }

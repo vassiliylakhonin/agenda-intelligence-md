@@ -11525,6 +11525,256 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                         }
                       }
                     }
+                  },
+                  "dte_container_handoff": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "departure"
+                    ],
+                    "properties": {
+                      "departure": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "required": [
+                          "credentialSubject"
+                        ],
+                        "properties": {
+                          "credentialSubject": {
+                            "type": "array",
+                            "maxItems": 8,
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "required": [],
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                },
+                                "bizStep": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                },
+                                "eventTime": {
+                                  "type": "string",
+                                  "maxLength": 20
+                                },
+                                "readPoint": {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                  "required": [
+                                    "id"
+                                  ],
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256,
+                                      "pattern": "^\\S+$"
+                                    }
+                                  }
+                                },
+                                "epcList": {
+                                  "type": "array",
+                                  "maxItems": 32,
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256,
+                                    "pattern": "^\\S+$"
+                                  }
+                                },
+                                "parentID": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                },
+                                "childEPCs": {
+                                  "type": "array",
+                                  "maxItems": 32,
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256,
+                                    "pattern": "^\\S+$"
+                                  }
+                                },
+                                "childQuantityList": {
+                                  "type": "array",
+                                  "maxItems": 32,
+                                  "items": {
+                                    "type": "object",
+                                    "additionalProperties": true,
+                                    "required": [
+                                      "epcClass",
+                                      "quantity",
+                                      "uom"
+                                    ],
+                                    "properties": {
+                                      "epcClass": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 256,
+                                        "pattern": "^\\S+$"
+                                      },
+                                      "quantity": {
+                                        "type": "number"
+                                      },
+                                      "uom": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 256,
+                                        "pattern": "^\\S+$"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "loading": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "source_ref",
+                          "credential"
+                        ],
+                        "properties": {
+                          "source_ref": {
+                            "type": "string",
+                            "pattern": "^(supplied_sources|dated_sources)\\[\\d{1,5}\\]$"
+                          },
+                          "credential": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "required": [
+                              "credentialSubject"
+                            ],
+                            "properties": {
+                              "credentialSubject": {
+                                "type": "array",
+                                "maxItems": 8,
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                  "required": [],
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256,
+                                      "pattern": "^\\S+$"
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256,
+                                      "pattern": "^\\S+$"
+                                    },
+                                    "bizStep": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256,
+                                      "pattern": "^\\S+$"
+                                    },
+                                    "eventTime": {
+                                      "type": "string",
+                                      "maxLength": 20
+                                    },
+                                    "readPoint": {
+                                      "type": "object",
+                                      "additionalProperties": true,
+                                      "required": [
+                                        "id"
+                                      ],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 256,
+                                          "pattern": "^\\S+$"
+                                        }
+                                      }
+                                    },
+                                    "epcList": {
+                                      "type": "array",
+                                      "maxItems": 32,
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 256,
+                                        "pattern": "^\\S+$"
+                                      }
+                                    },
+                                    "parentID": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256,
+                                      "pattern": "^\\S+$"
+                                    },
+                                    "childEPCs": {
+                                      "type": "array",
+                                      "maxItems": 32,
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 256,
+                                        "pattern": "^\\S+$"
+                                      }
+                                    },
+                                    "childQuantityList": {
+                                      "type": "array",
+                                      "maxItems": 32,
+                                      "items": {
+                                        "type": "object",
+                                        "additionalProperties": true,
+                                        "required": [
+                                          "epcClass",
+                                          "quantity",
+                                          "uom"
+                                        ],
+                                        "properties": {
+                                          "epcClass": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 256,
+                                            "pattern": "^\\S+$"
+                                          },
+                                          "quantity": {
+                                            "type": "number"
+                                          },
+                                          "uom": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 256,
+                                            "pattern": "^\\S+$"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "description": "Optional UNTP DTE 0.8 container mode: shipment.lot_id is the declared container ID. Resolve one batch from the departure and optional loading credential supplied by the caller."
                   }
                 },
                 "description": "Optional single-step lot link check over caller-supplied records. This is a normalized projection inspired by UNTP 0.8.0 DTE / EPCIS 2.0, not validation of credentials or material origin."
@@ -11622,6 +11872,256 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                     }
                   }
                 }
+              },
+              "dte_container_handoff": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "departure"
+                ],
+                "properties": {
+                  "departure": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "required": [
+                      "credentialSubject"
+                    ],
+                    "properties": {
+                      "credentialSubject": {
+                        "type": "array",
+                        "maxItems": 8,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "required": [],
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256,
+                              "pattern": "^\\S+$"
+                            },
+                            "action": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256,
+                              "pattern": "^\\S+$"
+                            },
+                            "bizStep": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256,
+                              "pattern": "^\\S+$"
+                            },
+                            "eventTime": {
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "readPoint": {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "required": [
+                                "id"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                }
+                              }
+                            },
+                            "epcList": {
+                              "type": "array",
+                              "maxItems": 32,
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256,
+                                "pattern": "^\\S+$"
+                              }
+                            },
+                            "parentID": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256,
+                              "pattern": "^\\S+$"
+                            },
+                            "childEPCs": {
+                              "type": "array",
+                              "maxItems": 32,
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256,
+                                "pattern": "^\\S+$"
+                              }
+                            },
+                            "childQuantityList": {
+                              "type": "array",
+                              "maxItems": 32,
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                  "epcClass",
+                                  "quantity",
+                                  "uom"
+                                ],
+                                "properties": {
+                                  "epcClass": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256,
+                                    "pattern": "^\\S+$"
+                                  },
+                                  "quantity": {
+                                    "type": "number"
+                                  },
+                                  "uom": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256,
+                                    "pattern": "^\\S+$"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "loading": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "source_ref",
+                      "credential"
+                    ],
+                    "properties": {
+                      "source_ref": {
+                        "type": "string",
+                        "pattern": "^(supplied_sources|dated_sources)\\[\\d{1,5}\\]$"
+                      },
+                      "credential": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "required": [
+                          "credentialSubject"
+                        ],
+                        "properties": {
+                          "credentialSubject": {
+                            "type": "array",
+                            "maxItems": 8,
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "required": [],
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                },
+                                "bizStep": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                },
+                                "eventTime": {
+                                  "type": "string",
+                                  "maxLength": 20
+                                },
+                                "readPoint": {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                  "required": [
+                                    "id"
+                                  ],
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256,
+                                      "pattern": "^\\S+$"
+                                    }
+                                  }
+                                },
+                                "epcList": {
+                                  "type": "array",
+                                  "maxItems": 32,
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256,
+                                    "pattern": "^\\S+$"
+                                  }
+                                },
+                                "parentID": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256,
+                                  "pattern": "^\\S+$"
+                                },
+                                "childEPCs": {
+                                  "type": "array",
+                                  "maxItems": 32,
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256,
+                                    "pattern": "^\\S+$"
+                                  }
+                                },
+                                "childQuantityList": {
+                                  "type": "array",
+                                  "maxItems": 32,
+                                  "items": {
+                                    "type": "object",
+                                    "additionalProperties": true,
+                                    "required": [
+                                      "epcClass",
+                                      "quantity",
+                                      "uom"
+                                    ],
+                                    "properties": {
+                                      "epcClass": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 256,
+                                        "pattern": "^\\S+$"
+                                      },
+                                      "quantity": {
+                                        "type": "number"
+                                      },
+                                      "uom": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 256,
+                                        "pattern": "^\\S+$"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "Optional UNTP DTE 0.8 container mode: shipment.lot_id is the declared container ID. Resolve one batch from the departure and optional loading credential supplied by the caller."
               }
             },
             "description": "Optional single-step lot link check over caller-supplied records. This is a normalized projection inspired by UNTP 0.8.0 DTE / EPCIS 2.0, not validation of credentials or material origin."
@@ -12232,7 +12732,10 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                     ]
                   },
                   "shipment_lot_id": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "minLength": 1,
                     "maxLength": 256,
                     "pattern": "^\\S+$"
@@ -12258,6 +12761,12 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                   },
                   "origin_verified": {
                     "const": false
+                  },
+                  "shipment_container_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "^\\S+$"
                   }
                 }
               }

@@ -165,6 +165,23 @@ of the cathode batch, of which the loading event places 2,000 kg in the departin
 container. In the last-step projection the lot reviewer returns
 `linked_as_supplied`; substituting the unjoined container ID returns
 `shipment_output_link_missing`. The replay assembles the projection offline and
-marks source references as controls. The public Worker does not yet ingest or
-join original DTE credentials. A missing aggregation record means evidence is
+marks source references as controls. The offline replay does not
+authenticate original DTE credentials. A missing aggregation record means evidence is
 incomplete, not that the declared source is false.
+
+### Container handoff in the Worker
+
+For a single-batch load, put the container ID in `lot_lineage.shipment.lot_id`
+and include `lot_lineage.dte_container_handoff.departure` as the supplied UNTP
+DTE credential. Provide the original loading credential and an independent
+reviewable dossier reference under `dte_container_handoff.loading`. The Worker
+uses the departure's `epcList`, the loading's `parentID` and its
+`childQuantityList[0].epcClass` to derive the shipped batch. It also requires
+the same read point and strictly earlier loading in UTC seconds. If the
+loading is missing or belongs to a different container, it reports distinct
+issues and returns no resolved batch ID. See the [synthetic request field](../../examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json).
+
+The check only handles one supplied loading event with one quantity-class
+entry. It does not prove that this is the latest or only real-world loading,
+check subsequent unloading, verify credential signatures, or reconcile mass
+balance. Inputs without the new field still use explicit lot IDs.

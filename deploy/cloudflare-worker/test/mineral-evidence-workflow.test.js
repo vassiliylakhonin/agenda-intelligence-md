@@ -117,3 +117,30 @@ test('lot links report wrong-case, absent and duplicate records without certifyi
     'duplicate_origin_lot','input_origin_link_missing','origin_not_used_in_transformation']);
   assert.equal(result.origin_verified,false);
 });
+
+test('MCP reads first-party-shaped DTE payloads and declines missing or different-container loading', async () => {
+  const input = dossier();
+  const original = JSON.parse(readFileSync(new URL(
+    '../../../examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json', import.meta.url), 'utf8'));
+  const cases = {
+    linked: [() => {}, null],
+    absent: [l => { delete l.dte_container_handoff.loading; }, 'container_loading_record_missing'],
+    wrong: [l => { l.dte_container_handoff.loading.credential.credentialSubject[0].parentID = 'urn:example:wrong'; },
+      'container_loading_wrong_container'],
+    stale_order: [l => { l.dte_container_handoff.loading.credential.credentialSubject[0].eventTime = '2025-03-23T00:00:00Z'; },
+      'container_loading_time_not_established'],
+    unreviewable: [l => { l.dte_container_handoff.loading.source_ref = 'supplied_sources[99]'; },
+      'container_loading_source_not_reviewable'],
+  };
+  for (const [modify, issue] of Object.values(cases)) {
+    input.lot_lineage = structuredClone(original);
+    modify(input.lot_lineage);
+    const result = (await rpc(environment(),'free_trial',input)).result.structuredContent.evaluation;
+    const review = result.dossier_review.lot_lineage_review;
+    assert.equal(review.shipment_container_id, original.shipment.lot_id);
+    assert.equal(review.origin_verified, false);
+    assert.equal(review.shipment_lot_id, issue ? null : original.transformation.output_lot_ids[0]);
+    assert.deepEqual(review.issues.map(row => row.code), issue ? [issue] : []);
+    assert.equal(result.operational_decision.decision, issue ? 'request_evidence' : 'require_approval');
+  }
+});
