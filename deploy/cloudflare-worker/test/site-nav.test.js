@@ -37,3 +37,22 @@ test('Agenda editorial pages share the same ordered navigation and contextual ac
     }
   }
 });
+
+
+test('home and directory share editorial foundations; specialist tools keep their own surface', async () => {
+  const pages = await Promise.all([
+    [origin, '/', env],
+    [origin, '/project-directory', env],
+    ['https://output-verification.agendamcp.dpdns.org', '/', { AGENT_PROFILE: 'agent_output_verification' }],
+  ].map(async ([host, path, config]) => (await handleRequest(
+    new Request(host + path, {headers:{accept:'text/html'}}), config)).text()));
+  for (const body of pages.slice(0, 2)) {
+    assert.match(body, /<body class="agenda-editorial(?: agenda-home)?">/);
+    assert.match(body, /\.agenda-editorial > main > h1/);
+    assert.match(body, /max-width:var\(--agenda-width\)/);
+  }
+  for (const id of ['start-here', 'memo-example', 'profile-console', 'agent-integration', 'review-directory']) {
+    assert.match(pages[0], new RegExp(`id="${id}"`));
+  }
+  assert.doesNotMatch(pages[2], /<body class="agenda-editorial/);
+});

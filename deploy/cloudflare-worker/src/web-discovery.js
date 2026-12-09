@@ -1,4 +1,4 @@
-import { agendaNavCss, agendaNavHtml } from './site-nav.js';
+import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { PUBLIC_RESEARCH_CASES, publishedCaseListHtml } from './public-research-cases.js';
@@ -49,7 +49,7 @@ export function webPageHead({title, description, url, escapeHtml}) {
 export function projectDirectoryHtml({origin, escapeHtml}) {
   const url = origin + PROJECT_DIRECTORY_PATH;
   const title = 'Central Asian Trade and Transport: Cases & Tools | Agenda Intelligence';
-  const description = 'Published cases by Vassiliy Lakhonin on Kazakhstan–China border times, eCMR D25A data handoffs and Aktau Port financing, plus tools for evidence review.';
+  const description = 'Published research by Vassiliy Lakhonin on Central Asian rail, ports, border crossings and freight documents, plus tools for evidence review.';
   const featuredPaths = new Set(PUBLIC_RESEARCH_CASES.map(item => item.path));
   const groups = PUBLIC_PROJECT_GROUPS.map(([label, items]) => `
 <section><h2>${escapeHtml(label)}</h2><ul>${items.filter(([, href]) => !featuredPaths.has(href)).map(([name, href, note]) =>
@@ -58,18 +58,18 @@ export function projectDirectoryHtml({origin, escapeHtml}) {
 ${webPageHead({title,description,url,escapeHtml})}
 <link rel="ai-catalog" href="/.well-known/ai-catalog.json">
 <style>
-:root{background:#faf9f5;color:#252924;font:1rem/1.65 system-ui,sans-serif}
-body{margin:0}header,main,footer{max-width:68rem;margin:auto;padding:1.25rem clamp(1rem,5vw,3rem)}
-header,footer{border-bottom:1px solid #d8d9cf}footer{border-top:1px solid #d8d9cf;border-bottom:0}
+footer{box-sizing:border-box;max-width:var(--agenda-width);margin:auto;padding:1.25rem var(--agenda-gutter);border-top:1px solid var(--agenda-line)}
 nav{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap}a{color:#205a4c;text-underline-offset:.2em}a:focus-visible{outline:3px solid #205a4c;outline-offset:3px}
-h1,h2,h3{line-height:1.15}h1,h2{font-family:Georgia,serif}h1{font-size:clamp(2.15rem,6vw,4rem);max-width:20ch;margin:.7rem 0 1rem}h2{font-size:clamp(1.55rem,4vw,2.4rem)}
+h1,h2,h3{line-height:1.15}h2{font-family:var(--agenda-serif)}h2{font-size:clamp(1.55rem,4vw,2.4rem)}
 h3{font-size:1.18rem;margin:0}p{max-width:68ch}section{border-top:1px solid #d8d9cf;padding:1.4rem 0}
-ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.1rem 2rem;padding:0}li{border-left:2px solid #d8d9cf;padding-left:.85rem}li a{font-weight:650}li p{margin:.45rem 0}.lead{font-size:1.12rem}.mark{font-weight:650}
+ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.1rem 2rem;padding:0}li{border-left:2px solid #d8d9cf;padding-left:.85rem}li a{font-weight:650}li p{margin:.45rem 0}.lead{font-size:1.12rem}
+@media (min-width:39rem){[aria-labelledby="featured-cases"] ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+${agendaEditorialCss}
 ${agendaNavCss}</style>
-</head><body>${agendaNavHtml('projects')}
-<main><p class="mark">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Central Asian trade and transport</h1>
+</head><body class="agenda-editorial">${agendaNavHtml('projects')}
+<main><p class="agenda-kicker">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Central Asian trade and transport</h1>
 <p class="lead">Start with a published case, then choose a tool if you need to check your own materials. Reading the cases does not run an evaluation or require an account.</p>
-<section aria-labelledby="featured-cases"><h2 id="featured-cases">Three cases to start with</h2><ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
+<section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2><ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}
 <h2>Research and implementation inquiries</h2><p><a href="${RESEARCH_PORTFOLIO_PATH}#contact">Discuss an AI governance pilot, a Central Asia research assignment or a document review project with Vassiliy Lakhonin.</a></p>
 </main><footer><a href="/trust">Scope and limitations</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">Machine-readable guide</a></footer></body></html>`;
