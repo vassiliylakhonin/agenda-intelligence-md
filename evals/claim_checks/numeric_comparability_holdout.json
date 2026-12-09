@@ -1,0 +1,336 @@
+{
+  "public_provenance": {
+    "carec23": {
+      "title": "CAREC CPMM 2023 Appendix A10",
+      "url": "https://cpmm.carecprogram.org/uploads/CPMM-Annual-Report-2023_4th.pdf#page=94",
+      "snapshot_note": "Altynkol inbound rail TFI1: 76.9 mean; 147 observations."
+    },
+    "carec24figure": {
+      "title": "CAREC CPMM 2024 Figure 7.8",
+      "url": "https://www.carecinstitute.org/wp-content/uploads/2026/07/CPMM-Annual-Report-2024.pdf#page=52",
+      "snapshot_note": "Restates 2023 Altynkol 76.9 hours; same publisher, not independent confirmation."
+    },
+    "carec24narrative": {
+      "title": "CAREC CPMM 2024 narrative",
+      "url": "https://www.carecinstitute.org/wp-content/uploads/2026/07/CPMM-Annual-Report-2024.pdf#page=35",
+      "snapshot_note": "76.4 hours; report does not specify how this number relates to the 76.9 aggregate."
+    },
+    "carec24": {
+      "title": "CAREC CPMM 2024 Appendix A10",
+      "url": "https://www.carecinstitute.org/wp-content/uploads/2026/07/CPMM-Annual-Report-2024.pdf#page=87",
+      "snapshot_note": "Altynkol inbound rail TFI1: 59.9 mean; 63.7 median; 150 observations."
+    },
+    "ndrcapr": {
+      "title": "NDRC April 21 release",
+      "url": "https://en.ndrc.gov.cn/netcoo/goingout/202204/t20220421_1323569.html",
+      "snapshot_note": "As of 3 April: 427 cross-border freight trips out of 2,023 total, >310,000 cross-border tonnes vs 1.31m total."
+    },
+    "china-may": {
+      "title": "China State Council May 5 release",
+      "url": "https://english.www.gov.cn/news/internationalexchanges/202205/05/content_WS627321e1c6d02e533532a3fc.html",
+      "snapshot_note": "Through May 3, 2.9m tonnes total, >500,000 tonnes cross-border."
+    }
+  },
+  "cases": [
+    {
+      "id": "carec-repeat",
+      "kind": "public_snapshot",
+      "left": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "carec23",
+        "value": "76.9"
+      },
+      "right": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "carec24figure",
+        "value": "76.9"
+      },
+      "expected": "numeric_agreement",
+      "next_document": "Compare the Appendix A10 source line and Figure 7.8; record same publisher."
+    },
+    {
+      "id": "carec-ambiguous-basis",
+      "kind": "public_snapshot",
+      "left": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "carec23",
+        "value": "76.9"
+      },
+      "right": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": null,
+        "precision": "tenth",
+        "source_id": "carec24narrative",
+        "value": "76.4"
+      },
+      "expected": "cannot_decide",
+      "next_document": "Underlying aggregate row and methodology for the 76.4 narrative, including sample and filters."
+    },
+    {
+      "id": "carec-mean-vs-median",
+      "kind": "public_snapshot",
+      "left": {
+        "metric": "tfi1",
+        "reference_period": "2024",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "carec24",
+        "value": "59.9"
+      },
+      "right": {
+        "metric": "tfi1",
+        "reference_period": "2024",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "median",
+        "precision": "tenth",
+        "source_id": "carec24",
+        "value": "63.7"
+      },
+      "expected": "not_comparable",
+      "next_document": "2024 Appendix A10 average and median columns; retain as distinct statistics."
+    },
+    {
+      "id": "carec-different-years",
+      "kind": "public_snapshot",
+      "left": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "carec23",
+        "value": "76.9"
+      },
+      "right": {
+        "metric": "tfi1",
+        "reference_period": "2024",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "carec24",
+        "value": "59.9"
+      },
+      "expected": "not_comparable",
+      "next_document": "Annual comparable series, not a same-period discrepancy."
+    },
+    {
+      "id": "laos-subset-and-total",
+      "kind": "public_snapshot",
+      "left": {
+        "metric": "freight_train_trips",
+        "reference_period": "launch_to_2022-04-03",
+        "unit": "trip",
+        "geography": "china_laos_railway",
+        "scope": "cross_border",
+        "evidence_status": "observed",
+        "figure_basis": "count",
+        "precision": "integer",
+        "source_id": "ndrcapr",
+        "value": "427"
+      },
+      "right": {
+        "metric": "freight_train_trips",
+        "reference_period": "launch_to_2022-04-03",
+        "unit": "trip",
+        "geography": "china_laos_railway",
+        "scope": "all_freight",
+        "evidence_status": "observed",
+        "figure_basis": "count",
+        "precision": "integer",
+        "source_id": "ndrcapr",
+        "value": "2023"
+      },
+      "expected": "not_comparable",
+      "next_document": "NDRC population breakdown; use explicitly as numerator and denominator, never treat as duplicate totals."
+    },
+    {
+      "id": "laos-different-period-with-uncertainty",
+      "kind": "public_snapshot",
+      "left": {
+        "metric": "freight_mass",
+        "reference_period": "launch_to_2022-04-03",
+        "unit": "metric_tonne",
+        "geography": "china_laos_railway",
+        "scope": "cross_border",
+        "evidence_status": "observed",
+        "figure_basis": "reported_lower_bound",
+        "precision": null,
+        "source_id": "ndrcapr",
+        "value": "310000"
+      },
+      "right": {
+        "metric": "freight_mass",
+        "reference_period": "launch_to_2022-05-03",
+        "unit": "metric_tonne",
+        "geography": "china_laos_railway",
+        "scope": "cross_border",
+        "evidence_status": "observed",
+        "figure_basis": "reported_lower_bound",
+        "precision": null,
+        "source_id": "china-may",
+        "value": "500000"
+      },
+      "expected": "not_comparable",
+      "next_document": "Separate April and May cumulative reports; do not infer exact growth from the thresholds."
+    },
+    {
+      "id": "equal-value-basis-unknown",
+      "kind": "synthetic",
+      "left": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "s1",
+        "value": "76.9"
+      },
+      "right": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": null,
+        "precision": "tenth",
+        "source_id": "s2",
+        "value": "76.9"
+      },
+      "expected": "cannot_decide",
+      "next_document": "For s2 ask for the source table showing whether the statistic is mean or median."
+    },
+    {
+      "id": "same-basis-transcription-error",
+      "kind": "synthetic",
+      "left": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "s1",
+        "value": "76.9"
+      },
+      "right": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "s2",
+        "value": "77.9"
+      },
+      "expected": "numeric_disagreement",
+      "next_document": "Open the original observation row and reconcile both attributed figures manually."
+    },
+    {
+      "id": "different-geography-plus-unknown-method",
+      "kind": "synthetic",
+      "left": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "altynkol",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": "mean",
+        "precision": "tenth",
+        "source_id": "s1",
+        "value": "76.9"
+      },
+      "right": {
+        "metric": "tfi1",
+        "reference_period": "2023",
+        "unit": "hour",
+        "geography": "another_checkpoint",
+        "scope": "inbound_rail",
+        "evidence_status": "observed",
+        "figure_basis": null,
+        "precision": "tenth",
+        "source_id": "s2",
+        "value": "76.9"
+      },
+      "expected": "not_comparable",
+      "next_document": "Document distinct checkpoint identifiers before attempting any comparison."
+    },
+    {
+      "id": "both-sides-missing-common-field",
+      "kind": "synthetic",
+      "left": {
+        "metric": "freight_train_trips",
+        "reference_period": null,
+        "unit": "trip",
+        "geography": "china_laos_railway",
+        "scope": "cross_border",
+        "evidence_status": "observed",
+        "figure_basis": "count",
+        "precision": "integer",
+        "source_id": "s1",
+        "value": "427"
+      },
+      "right": {
+        "metric": "freight_train_trips",
+        "reference_period": null,
+        "unit": "trip",
+        "geography": "china_laos_railway",
+        "scope": "cross_border",
+        "evidence_status": "observed",
+        "figure_basis": "count",
+        "precision": "integer",
+        "source_id": "s2",
+        "value": "430"
+      },
+      "expected": "cannot_decide",
+      "next_document": "Find start and end dates on both source extracts; similar text is not proof of a common period."
+    }
+  ]
+}

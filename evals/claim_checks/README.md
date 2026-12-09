@@ -116,3 +116,77 @@ prose, equivalent upper-bound wording, distinct currencies/numbers, unrelated
 entities, multiple clauses, and same-direction supplied sources. Those tests
 check the new diagnostic codes, not absence of every older lexical warning.
 A valid paraphrase may still require review under existing lexical rules.
+
+## Comparing two source figures before reconciling them
+
+The local citation checker and this offline study answer different questions.
+On release 1.27.2, two separately attributed quotations in each of the Aktau
+and Mointy packets return `packet_complete` / `factuality_status=not_assessed`
+through both the strict CLI and stdio MCP. This confirms the packet check
+behaves as scoped; it is not an opinion about whether the figures are
+interchangeable. The experiment below is not part of the installed check,
+MCP, a paid call or a new endpoint.
+
+```bash
+python evals/claim_checks/numeric_comparability.py --check
+python evals/claim_checks/numeric_comparability.py --case aktau-grant-ceiling-vs-annex-contribution
+python evals/claim_checks/numeric_comparability.py --case mointy-appraisal-vs-design-option-1
+```
+
+**Cutoff before coding:** Compare only explicitly identical metrics, reference
+periods, units, geographies, scopes, evidence status, figure basis and declared
+precision. A known difference yields `not_comparable`. If none is known but a
+dimension is missing, the result is `cannot_decide`. Only when all fields
+match can unequal decimals request reconciliation, or matching decimals be
+recorded as numerical agreement. Never convert units, infer an alias, infer
+precision from formatting, or turn numerical agreement into a truth verdict.
+A reviewer supplies and verifies the labels, plus one named document to check.
+The minimum acceptance test was no false conflict on the declared non-conflict
+controls, detection of both matched-basis disagreements, and a specific next
+document for each public example.
+
+[The frozen case set](numeric_comparability_cases.json) contains four public
+source pairings and 17 synthetic pairings. The comparator matches 21/21
+labels: 2 actual same-basis discrepancies to reconcile, 14 pairs to keep
+separate, 4 with insufficient comparability information and 1 numerical
+agreement. No false conflict on the 19 controls, which include identical
+values with differing planned versus signed status. A naive unequal-number
+alarm catches both synthetic discrepancies but falsely flags 15/19 controls.
+The naive rule is a straw baseline, **not** Agenda 1.27.2 production behavior.
+These are hand-annotated checks, not a sample of general accuracy or a claim
+that the labels could be obtained automatically.
+
+- **Aktau:** The [EBRD PSD](https://www.ebrd.com/home/work-with-us/projects/psd/53786.html)
+  gives an APIF capital grant ceiling of €10m. The [EU Delegation annex](https://www.eeas.europa.eu/delegations/uzbekistan/global-gateway-trans-caspian-transport-corridor-and-connectivity-investors-forum-key-deliverables_en?s=233)
+  describes a €10.4m EU contribution in a financing package. The documents
+  do not establish an identical basis or the relationship between figures.
+  Keep both attributions; request the signed APIF co-financing grant schedule
+  and reconcile the annex line. Do not compute a €0.4m gap or add the amounts.
+- **Mointy:** The [World Bank release](https://www.worldbank.org/en/news/press-release/2026/02/19/world-bank-support-to-enhance-rail-connectivity-and-logistics-in-kazakhstan)
+  describes 322.3 km as Component 1 financing scope. The [Kazakh design table](https://hearings.ndbecology.gov.kz/Public/PubHearings/LoadFile/248712#page=155)
+  lists 366 km for option 1 and 322.3 km for option 4 (printed p. 153,
+  PDF p. 155). Matching lengths alone do not link the appraisal and design
+  scopes. Request the approved KTZ alignment with endpoints, option,
+  chainage and revision; ask for the as-built survey only if actual length
+  is the question. Nothing here establishes construction or service status.
+
+## Offline holdout: Altynkol and China–Laos
+
+The separate [frozen holdout](numeric_comparability_holdout.json) includes six
+public-source pairs and four synthetic pairs. Labels were fixed before running
+the unchanged comparator. All ten match in either input order: one numerical
+agreement, three with a missing dimension, five to keep separate, and one with
+a matched-basis discrepancy. The set tests routing on supplied labels, not
+source extraction or general accuracy.
+
+```bash
+python evals/claim_checks/numeric_comparability.py --cases evals/claim_checks/numeric_comparability_holdout.json --check
+```
+
+For example, 76.9 and 76.4 hours on Altynkol remain unresolved because the
+basis of the 76.4-hour figure is not documented. For China–Laos, 427 cross-border
+freight trips are a subset of 2,023 total freight trips, not a second estimate
+of the same count. An intentional boundary test mislabels the overall total
+as cross-border. The comparator then reports a numerical disagreement, not a
+factual verdict. A reviewer must still check the annotations against each
+source. This holdout changes no installed checker, MCP behavior or deployment.
