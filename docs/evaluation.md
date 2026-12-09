@@ -214,7 +214,8 @@ The `evidence-audit.schema.json` enforces a stable `claim_type` enum derived fro
 
 The local packet and grounded checks route to review when supplied passages
 affirm and deny the same plainly worded proposition (word order and scope
-preserved; one standalone English `not` or Russian `не` may differ). This is
+preserved; an English auxiliary + `not` or Russian `не` before a short set of
+status predicates may differ). This is
 not entailment, source ranking, or resolution of the conflict. Different
 periods or entities, conditional statements, reported speech and paraphrases
 are not treated as equivalent propositions. The packet check only considers

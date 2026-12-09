@@ -63,6 +63,20 @@ def test_explicit_conflict_always_routes_to_review(claim, excerpts):
         (A, [A, B.replace("not", "not only")]),
         (A, [A, A[:-1] + " if the bridge opens.", B[:-1] + " if the bridge opens."]),
         (A, [A, "The guide quotes, “" + B + "”"]),
+        (
+            "The freight terminal is open for licensed container shipments.",
+            [
+                "The freight terminal is open for licensed container shipments.",
+                "The freight terminal is open for not licensed container shipments.",
+            ],
+        ),
+        (
+            "Грузовой терминал открыт для лицензированных перевозок.",
+            [
+                "Грузовой терминал открыт для лицензированных перевозок.",
+                "Грузовой терминал открыт для не лицензированных перевозок.",
+            ],
+        ),
         ("The operator reported that " + A, ["The operator reported that " + A, "The operator reported that " + B]),
     ],
 )

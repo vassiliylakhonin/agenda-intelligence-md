@@ -945,6 +945,11 @@ def _polarity_cues(text: str) -> set[str]:
 
 
 _LITERAL_NEGATION = re.compile(r"\b(?:not|не)\b")
+_ENGLISH_NEGATION_AUX = re.compile(r"\b(?:am|is|are|was|were|have|has|had|do|does|did|can|will|must) $")
+_RUSSIAN_NEGATION_STATUS = re.compile(
+    r"^ (?:открыт[аоы]?|закрыт[аоы]?|одобрен[аоы]?|принят[аоы]?|"
+    r"разреш[её]н[аоы]?|введ[её]н[аоы]?|доступ(?:ен|на|но|ны)|действу(?:ет|ют))\b"
+)
 _LITERAL_POSITIVE_GUARD = re.compile(
     r"\b(?:not only|не только|if|unless|whether|when|may|might|could|should|"
     r"and|or|but|said|says|reported|reports|claimed|claims|если|когда|ли|может|и|или|но|"
@@ -966,6 +971,12 @@ def _literal_polarity(text: str) -> tuple[str, bool] | None:
     negation = list(_LITERAL_NEGATION.finditer(normalized))
     if len(cues) != len(negation) or len(negation) > 1:
         return None
+    if negation:
+        match = negation[0]
+        if match[0] == "not" and not _ENGLISH_NEGATION_AUX.search(normalized[: match.start()]):
+            return None
+        if match[0] == "не" and not _RUSSIAN_NEGATION_STATUS.match(normalized[match.end() :]):
+            return None
     key = " ".join(_LITERAL_NEGATION.sub(" ", normalized).split())
     if len(_grounded_content_terms(key)) < 3:
         return None
