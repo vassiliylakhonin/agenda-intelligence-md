@@ -1,7 +1,7 @@
 export const PORTFOLIO_SCRIPT = '/work-with-vassiliy/analytics.js';
 export const PORTFOLIO_EVENT = '/work-with-vassiliy/event';
 const CHANNELS = ['linkedin', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'other', 'unknown'];
-const ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact', 'copper_case_view', 'copper_download_click'];
+const ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'mointy_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact', 'copper_case_view', 'copper_download_click'];
 const ENTRY = ['research', 'freight', 'contact', 'page', 'copper'];
 
 export const portfolioScript = `(() => {

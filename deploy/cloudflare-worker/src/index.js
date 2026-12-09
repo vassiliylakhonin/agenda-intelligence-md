@@ -1,6 +1,7 @@
 import {COPPER_CASE_PATH, COPPER_DOSSIER_PATH, copperCaseHtml, copperDossier} from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT, PORTFOLIO_EVENT, portfolioScript, recordPortfolioEvent } from "./portfolio-analytics.js";
 import { ECMR_CASE_PATH, ecmrCaseHtml } from './ecmr-d25a-case.js';
+import { MOINTY_CASE_PATH, mointyRailCaseHtml } from './mointy-rail-case.js';
 import { CAREC_REPLAY_PATH, carecReplayHtml, replayResult as carecReplayResult } from './carec-border-replay.js';
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
 import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
@@ -15493,7 +15494,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, COPPER_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, COPPER_CASE_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17344,6 +17345,18 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     return jsonResponse(buildJwks(env.AGENT_CARD_SIGNING_KEY || env.AGENT_CARD_PRIVATE_JWK), 200, {
       "cache-control": "public, max-age=3600",
       ...aiCatalogHeaders(request)
+    });
+  }
+
+  if (url.pathname === MOINTY_CASE_PATH || url.pathname === MOINTY_CASE_PATH + "/") {
+    if (deploymentProfile !== "agenda") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const origin = publicSiteOrigin(request, env);
+    if (origin !== url.origin || url.pathname.endsWith("/")) {
+      return Response.redirect(origin + MOINTY_CASE_PATH + url.search, 308);
+    }
+    return htmlResponse(request.method === "HEAD" ? null : mointyRailCaseHtml({origin, escapeHtml}), 200, {
+      "cache-control": "public, max-age=300", "x-content-type-options": "nosniff"
     });
   }
 
