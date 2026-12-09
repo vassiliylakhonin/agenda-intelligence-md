@@ -4,17 +4,17 @@ import { MOINTY_CASE_PATH, MOINTY_CASE_TITLE, MOINTY_CASE_DESCRIPTION } from './
 export const PUBLIC_RESEARCH_CASES = Object.freeze([
   {
     id: 'kazakhstan-china-crossing-times',
-    title: 'Kazakhstan–China border crossing times',
+    title: 'Kazakhstan–China border crossing times: CAREC data',
     path: '/research/kazakhstan-china-border-crossing-times',
-    description: 'Compare road wait times at Nur Zholy and Horgos with rail figures at Altynkol using published CAREC and KTZ records. Check the scope before combining figures.',
+    description: 'Compare historical CAREC road figures for Nur Zholy and Horgos and rail figures for Dostyk and Altynkol. These are not current waits.',
     queries: ['Kazakhstan China border crossing times Nur Zholy Horgos Altynkol', 'CAREC CPMM road versus rail border crossing Kazakhstan China'],
     dataPath: '/research/kazakhstan-china-border-crossing-times.json',
   },
   {
     id: 'ecmr-d25a-handoff',
-    title: 'What can valid eCMR D25A XML lose in a handoff?',
+    title: 'eCMR D25A XML validation: what a freight handoff can lose',
     path: '/research/ecmr-d25a-handoff',
-    description: 'An independent synthetic road-freight example: compare sender and receiver XML after UNECE UN/CEFACT schema validation. Not a field pilot or certification.',
+    description: 'See how carrier and goods-line differences can survive UN/CEFACT D25A schema validation, with 20 synthetic electronic consignment note pairs.',
     queries: ['UNECE UN CEFACT eCMR D25A XML handoff example', 'how to compare sender and receiver eCMR freight data'],
   },
   {

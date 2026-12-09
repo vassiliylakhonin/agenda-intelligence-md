@@ -86,3 +86,32 @@ test('MCP fleet and manifest lead to the canonical read-only case catalog, not a
   const directory = await request(new URL(linked.directory_url).pathname,{AGENT_PROFILE:'agenda'});
   assert.match(await directory.text(),/id="featured-cases"/);
 });
+
+test('home offers direct descriptive crawl links and both named cases have consistent indexable HTML', async () => {
+  const env = {AGENT_PROFILE:'agenda'};
+  const home = await request('/',env).then(r=>r.text());
+  const list = home.match(/<section class="home-research"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(list);
+  for (const path of cases) assert.ok(list.includes(`href="${path}"`),path);
+  const expectations = [
+    [cases[0], /Kazakhstan–China border crossing times: CAREC data/, /22\.0 hours at Nur Zholy/, /historical checkpoint averages/],
+    [cases[1], /eCMR D25A XML validation: what a freight handoff can lose/, /electronic road consignment note \(eCMR\)/, /synthetic XML handoffs/],
+  ];
+  for (const [path, title, queryAnswer, qualifier] of expectations) {
+    assert.match(list,title);
+    const responses = await Promise.all(['Googlebot','OAI-SearchBot'].map(userAgent=>handleRequest(
+      new Request(origin+path,{headers:{'user-agent':userAgent}}),env)));
+    for(const response of responses) {
+      assert.equal(response.status,200);
+      assert.match(response.headers.get('content-type'),/^text\/html/);
+      assert.doesNotMatch(response.headers.get('x-robots-tag')??'',/noindex|none/i);
+    }
+    const [google, oai] = await Promise.all(responses.map(r=>r.text()));
+    assert.equal(google,oai);
+    assert.doesNotMatch(google,/<meta[^>]+(?:noindex|name="robots")/i);
+    assert.ok(google.includes(`rel="canonical" href="${origin}${path}"`));
+    assert.match(google.match(/<h1>(.*?)<\/h1>/)?.[1]??'', title);
+    assert.match(google,queryAnswer);
+    assert.match(google,qualifier);
+  }
+});
