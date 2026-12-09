@@ -1,6 +1,7 @@
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH } from './web-discovery.js';
+import { publishedCaseListHtml } from './public-research-cases.js';
 import { TRIAL_NEXT_STEPS_SCRIPT } from './trial-next-steps.js';
 import { MINERAL_WORKFLOW_CLIENT_SCRIPT } from './mineral-workflow-client.js';
 import { WORKED_EXAMPLES, FOCUSED_WORKED_EXAMPLES } from "./worked-examples.js";
@@ -307,6 +308,11 @@ ${agendaHome ? `${agendaEditorialCss}
 .agenda-home .primary-action-main {box-shadow:none}
 .agenda-home main > :where(section,details,div) {min-width:0}
 .agenda-home main > :where(section,details,div):not(.home-tasks) {max-width:52rem}
+.agenda-home .home-research {border-top:1px solid var(--line);margin:2rem 0;padding-top:.5rem}
+.agenda-home .home-research h2 {font:700 1.6rem/1.2 var(--agenda-serif);text-transform:none;letter-spacing:normal;color:var(--fg);margin:1rem 0}
+.agenda-home .home-research h3 {margin:.75rem 0 .15rem;font-size:1rem}
+.agenda-home .home-research p {margin:0 0 .65rem}
+.agenda-home .home-research a {text-decoration:underline}
 ${agendaNavCss}` : ''}
 </style>
 </head>
@@ -317,7 +323,7 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
   ${agendaHome ? '<p class="agenda-kicker">Evidence review tools by Vassiliy Lakhonin</p>' : ''}
   <h1>${agendaHome ? 'Find missing evidence before you sign, ship, or publish' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
-  ${agendaHome ? `<nav class="home-page-links" aria-label="On this page"><a href="#start-here">Review examples</a> <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a> <a href="${origin}/trust">Trust &amp; limitations</a> <a href="${origin}/privacy">Privacy</a> <a href="${origin}/terms">Terms</a></nav>` : ''}
+  ${agendaHome ? `<nav class="home-page-links" aria-label="On this page"><a href="#start-here">Review examples</a> <a href="#published-research">Published research</a> <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a> <a href="${origin}/trust">Trust &amp; limitations</a> <a href="${origin}/privacy">Privacy</a> <a href="${origin}/terms">Terms</a></nav>` : ''}
 
   ${isKazakhstan ? `<section id="shipment-evidence-review" aria-label="One shipment file, not a corridor forecast">
     <p><strong>One shipment file, not a corridor forecast.</strong> Bring this route, this cargo and these counterparties. Get missing-document categories, evidence-readiness triage and suggested next actions for a human reviewer, not a decision to sign or ship.</p>
@@ -406,7 +412,12 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
     </article>
   </section>
   <p class="home-help" id="access-summary">Saved examples use no trial attempts. Question routing is free. Human review required.</p>
-  <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a></p>` : `
+  <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a></p>
+  <section class="home-research" aria-labelledby="published-research">
+    <h2 id="published-research">Published research cases</h2>
+    <ul>${publishedCaseListHtml(escapeHtml)}</ul>
+    <p><a href="${PROJECT_DIRECTORY_PATH}#featured-cases">See the research and tool directory</a></p>
+  </section>` : `
   <div class="primary-actions">
     ${citationFirst
       ? '<a class="primary-action primary-action-main" href="#one-claim-review">Try one claim free</a>'

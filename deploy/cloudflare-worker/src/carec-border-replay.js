@@ -68,8 +68,9 @@ export function replayResult() {
 
 export function carecReplayHtml(origin, escapeHtml) {
   const url = origin + CAREC_REPLAY_PATH;
-  const title = 'Kazakhstan–China border crossing times | Vassiliy Lakhonin';
-  const description = 'Compare the Dostyk and Altynkol rail gateways, see the limits of CAREC’s historical crossing-time data, and know what to ask before booking.';
+  const headline = 'Kazakhstan–China border crossing times: CAREC data';
+  const title = headline + ' | Agenda Intelligence';
+  const description = 'Historical CAREC road figures for Nur Zholy and Horgos, plus separate 2024 rail figures at the Dostyk and Altynkol border gateways.';
   const result = replayResult();
   const [rail2023, rail2024] = result.altynkolInboundRail.series;
   const decline = (-result.altynkolInboundRail.change2023To2024Percent).toFixed(1);
@@ -89,7 +90,7 @@ export function carecReplayHtml(origin, escapeHtml) {
 <link rel="canonical" href="${escapeHtml(url)}"><meta property="og:type" content="article">
 <meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(url)}">
-<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article',headline:title,description,url,
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article',headline,description,url,
 author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'},datePublished:'2026-12-08',dateModified:'2026-12-09'}).replace(/</g,'\\u003c')}</script>
 <style>
 :root{color-scheme:light;color:#18282e;background:#eef4f2;font:100%/1.6 system-ui,sans-serif}*{box-sizing:border-box}
@@ -110,8 +111,9 @@ th,td{padding:.44rem .6rem;border-bottom:1px solid #d8e6e1}thead th{background:#
 .note{border-left:.25rem solid #b6792b;padding-left:1rem}.small{font-size:.9rem;color:#435a59}
 ${agendaNavCss}</style></head><body>${agendaNavHtml('projects', true)}
 <main><article><p class="eyebrow">Independent research · CAREC Corridor 1b</p>
-<h1>Kazakhstan–China border crossing times: what the CAREC numbers show</h1>
+<h1>${escapeHtml(headline)}</h1>
 <p class="byline">Vassiliy Lakhonin · 8 December 2026 · Updated 9 December 2026 · Observations from 2022–2024</p>
+<p class="lead">Published CAREC data put the 2024 road crossing time at 22.0 hours at Nur Zholy and 44.8 hours at Horgos. On the Kazakhstan side, the 2024 rail figures were 61.0 hours at Dostyk and 59.9 hours at Altynkol. These are historical checkpoint averages, not live waits or an end-to-end freight estimate.</p>
 <section class="route-brief" id="route-brief" aria-labelledby="route-brief-heading">
 <p class="eyebrow">Route Brief 01 · Rail freight</p>
 <h2 id="route-brief-heading">China to Kazakhstan by rail: Dostyk or Altynkol?</h2>

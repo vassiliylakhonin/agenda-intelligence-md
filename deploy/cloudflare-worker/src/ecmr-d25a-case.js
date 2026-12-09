@@ -5,17 +5,18 @@ const DEMO = REPO + '/tree/main/examples/ecmr-d25a-handoff';
 const RELEASE = 'https://unece.org/trade/documents/2026/06/ecmr-d25a';
 export function ecmrCaseHtml(origin, escapeHtml) {
   const url = origin + ECMR_CASE_PATH;
-  const title = 'eCMR D25A: when valid XML loses a carrier | Vassiliy Lakhonin';
-  const desc = 'Independent electronic road consignment note QA demo: 20 synthetic sender/receiver pairs tested against UN/CEFACT D25A XSDs.';
+  const headline = 'eCMR D25A XML validation: what a freight handoff can lose';
+  const title = headline + ' | Agenda Intelligence';
+  const desc = 'UN/CEFACT eCMR D25A replay: see why XSD validation alone missed an absent carrier and ambiguous goods lines across 20 synthetic XML handoffs.';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc)}"><link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(desc)}"><meta property="og:url" content="${escapeHtml(url)}">
-<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article',headline:title,description:desc,url,author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}})}</script>
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article',headline,description:desc,url,author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}})}</script>
 <style>:root{color:#18282e;background:#eef4f2;font:100%/1.65 system-ui,sans-serif}body{margin:0}main,header,footer{max-width:52rem;margin:auto;padding:1rem clamp(1rem,5vw,3rem)}a{color:#005c56;text-underline-offset:.18em}a:focus-visible{outline:2px solid #005c56;outline-offset:3px}h1{font-size:clamp(2rem,6vw,3.42rem);line-height:1.08;margin:.15em 0}.kicker{font-size:.82rem;letter-spacing:.07em;font-weight:700;text-transform:uppercase;color:#2e635a}.byline{color:#475f59}.panel{border:1px solid #cbddd6;background:white;border-radius:.65rem;padding:1rem clamp(.9rem,3vw,1.5rem)}dl{display:grid;grid-template-columns:3rem 1fr;gap:.35rem .8rem}dt{font-weight:800;font-size:1.17rem}dd{margin:0}code{overflow-wrap:anywhere}${agendaNavCss}</style></head>
 <body>${agendaNavHtml('projects', true)}
-<main><article><p class="kicker">Independent technical example · Electronic freight documents</p><h1>eCMR D25A: when valid XML loses a carrier</h1>
+<main><article><p class="kicker">Independent technical example · Electronic freight documents</p><h1>${escapeHtml(headline)}</h1>
 <p class="byline">Vassiliy Lakhonin · Synthetic Kazakhstan–Uzbekistan example</p>
-<p>The sender includes a carrier. The receiver’s XML omits that party, yet both files pass the <a href="${RELEASE}">UN/CEFACT eCMR D25A</a> schema. For this handoff’s agreed comparison, the missing value needs a human review. XML validation alone cannot tell whether one system preserved another’s data.</p>
+<p>An electronic road consignment note (eCMR) can pass XML Schema (XSD) validation even when a freight handoff loses data. In this replay, the sender includes a carrier and the receiver’s XML omits it, yet both files pass the <a href="${RELEASE}">UN/CEFACT eCMR D25A</a> schema. For this handoff’s agreed comparison, the missing value needs a human review. XML validation alone cannot tell whether one system preserved another’s data.</p>
 <section class="panel"><h2>20 synthetic handoffs</h2><dl>
 <dt>11</dt><dd>Passed XML validation, but the sender-to-receiver comparison flagged a change, missing value, or ambiguous match.</dd>
 <dt>5</dt><dd>Unchanged or equivalent in the fields tested; passed both checks.</dd>
