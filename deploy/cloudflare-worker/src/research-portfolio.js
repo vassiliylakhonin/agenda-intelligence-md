@@ -89,14 +89,26 @@ ${agendaNavHtml('services')}
   <div class="hero">
     <h1>Vassiliy Lakhonin</h1>
     <p class="hero-line">Central Asia transport &amp; trade research</p>
-    <p class="lead">I help teams check what the evidence says before they commit to a route, assess an infrastructure project, or rely on data passed between freight systems.</p>
+    <p class="lead">I review freight data before an integration goes live and check the evidence behind transport and infrastructure decisions in Central Asia.</p>
     <p class="location">Independent researcher based in Almaty, Kazakhstan</p>
     <div class="links">
-      <a class="cta" data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Email me about a project</a>
+      <a class="cta" href="#freight-handoff-review">Scope an eCMR acceptance review</a>
+      <a data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Email about a research project</a>
       <a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">See the Aktau port case</a>
     </div>
     <nav class="links" aria-label="On this page"><a href="#central-asia-research">Research</a><a href="#freight-handoff-review">Freight</a><a data-portfolio-action="contact_section" href="#contact">Contact</a></nav>
   </div>
+
+  <section class="section split" aria-labelledby="freight-handoff-review">
+    <h2 id="freight-handoff-review">eCMR exchange acceptance review</h2>
+    <div>
+      <p>For fleet, TMS and integration teams preparing a new partner or route for go-live. A file can pass schema validation while a carrier field disappears or a manifest row can no longer be traced to its source.</p>
+      <p><strong>Start with one exchange.</strong> Agree the sending and receiving formats and which fields must survive. I compare one anonymized matched exchange against those rules and your existing checks. You get a discrepancy table with source references, unmatched lines and unresolved items, plus proposed acceptance checks the team can repeat.</p>
+      <p><strong>Before sending files:</strong> describe one route or handoff, the two formats, the existing check and the acceptance date. No attachments in the first email. We agree on scope, fee and a secure transfer method first. This is independent QA, not a platform, regulatory certificate or claim of compatibility.</p>
+      <div class="links"><a data-portfolio-action="email_freight" href="mailto:${escapeHtml(contactEmail)}?subject=eCMR%20exchange%20acceptance%20review&amp;body=Route%20or%20handoff%3A%0ASender%20and%20receiver%20formats%3A%0ACheck%20already%20in%20place%3A%0AAcceptance%20date%3A%0A">Request a scoped quote</a></div>
+      <div class="links"><a data-portfolio-action="ecmr_case" href="/research/ecmr-d25a-handoff#line-matching">See the synthetic eCMR example</a><a data-portfolio-action="cim_smgs_case" href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff">Rail example: CIM/SMGS</a></div>
+    </div>
+  </section>
 
   <section class="section split" aria-labelledby="central-asia-research">
     <h2 id="central-asia-research">Central Asia Research Desk</h2>
@@ -104,16 +116,6 @@ ${agendaNavHtml('services')}
       <p>For project teams assessing a transport route, infrastructure investment, or market entry in Kazakhstan or Central Asia. I compare the options, cite dated public sources, and show what could change the conclusion. I can also organize sanctions-exposure evidence for a qualified reviewer. This is not legal advice or sanctions clearance.</p>
       <p>Start with the decision, geography, and deadline. We agree on the scope and fee before work begins.</p>
       <div class="links"><a data-portfolio-action="carec_case" href="/research/kazakhstan-china-border-crossing-times#route-brief">Route brief: Dostyk or Altynkol?</a><a data-portfolio-action="mointy_case" href="${MOINTY_CASE_PATH}">Railway case: 322.3 km or 366 km?</a><a data-portfolio-action="contact_section" href="#contact">Discuss a research assignment</a></div>
-    </div>
-  </section>
-
-  <section class="section split" aria-labelledby="freight-handoff-review">
-    <h2 id="freight-handoff-review">Freight document handoff review</h2>
-    <div>
-      <p>For logistics and integration teams. I compare one anonymized before-and-after pair of freight documents to see whether agreed fields survived a system handoff. You get a discrepancy table with the affected fields or lines, before-and-after values, and anything I could not verify.</p>
-      <p>Tell me the two formats or versions and what matters, in a redacted summary, without attachments. This is a paid, independent review. We agree on scope, fee, and a secure transfer method first. It is not a certificate of compliance or compatibility.</p>
-      <div class="links"><a data-portfolio-action="ecmr_case" href="/research/ecmr-d25a-handoff">Road example: eCMR D25A</a><a data-portfolio-action="cim_smgs_case" href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff">Rail example: CIM/SMGS</a></div>
-      <div class="links"><a data-portfolio-action="email_freight" href="mailto:${escapeHtml(contactEmail)}?subject=Freight%20document%20handoff%20review">Ask about a one-pair review</a></div>
     </div>
   </section>
 

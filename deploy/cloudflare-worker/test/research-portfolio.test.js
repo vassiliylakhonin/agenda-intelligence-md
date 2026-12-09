@@ -59,10 +59,10 @@ test("freight offer links both examples and scopes a paid review without collect
   const html = await response.text();
   const section = html.match(/<section[^>]*aria-labelledby="freight-handoff-review">[\s\S]*?<\/section>/)?.[0];
   assert.ok(section);
-  for (const needle of ['id="freight-handoff-review"', 'one anonymized before-and-after pair',
-    'redacted summary, without attachments', 'before-and-after values', 'paid, independent review',
-    'secure transfer method', 'not a certificate', '/research/ecmr-d25a-handoff',
-    '/tree/main/examples/cim-smgs-handoff', '?subject=Freight%20document%20handoff%20review']) {
+  for (const needle of ['id="freight-handoff-review"', 'one anonymized matched exchange',
+    'No attachments in the first email', 'discrepancy table with source references', 'scope, fee',
+    'secure transfer method', 'regulatory certificate', '/research/ecmr-d25a-handoff',
+    '/tree/main/examples/cim-smgs-handoff', '?subject=eCMR%20exchange%20acceptance%20review']) {
     assert.ok(section.includes(needle), needle);
   }
   assert.doesNotMatch(section, /<(form|input|script)\b/i);
@@ -74,6 +74,8 @@ test("human portfolio leads with a contact path and keeps inbound anchors and te
   assert.ok(main);
   const firstAction = main.match(/data-portfolio-action="([^"]+)"/)?.[1];
   assert.equal(firstAction, "email_research");
+  assert.ok(main.indexOf("Scope an eCMR acceptance review") < main.indexOf("Email about a research project"));
+  assert.ok(main.indexOf('id="freight-handoff-review"') < main.indexOf('id="central-asia-research"'));
   assert.match(main, /Central Asia transport &amp; trade research/);
   assert.ok(main.indexOf('id="contact"') < main.indexOf('id="agent-developers"'));
   for (const id of ["central-asia-research", "freight-handoff-review", "corridor", "evidence", "agents", "contact"]) {

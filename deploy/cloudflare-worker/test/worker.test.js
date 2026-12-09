@@ -9285,6 +9285,9 @@ test("POST /v1/corridor-bankability/screen with valid x-payment-tx returns unloc
     assert.ok(data.full_dossier);
     assert.equal(data.full_dossier.waterfall_schedule_15yr.length, 15);
     assert.ok(data.full_dossier.dossier_markdown.includes("Khorgos Dry Port Intermodal Yard"));
+    assert.match(data.full_dossier.dossier_markdown, /Corridor Financing Scenario Memo/);
+    assert.match(data.full_dossier.dossier_markdown, /not committed equity/);
+    assert.doesNotMatch(data.full_dossier.dossier_markdown, /critical strategic node|Target Financial Institution|Bankability Verdict|undefined%/);
     assert.equal(data.full_dossier.excel_financial_model_sha256, null);
     assert.equal(data.full_dossier.provenance_status, "no_workbook_generated");
   } finally {
@@ -9304,14 +9307,16 @@ test("POST /v1/corridor-bankability/screen rejects missing required fields with 
   assert.ok(data.errors.length >= 5);
 });
 
-test("GET /corridor-bankability returns HTML with Brave Wallet connection", async () => {
+test("GET /corridor-bankability returns a free financing demo with optional legacy checkout", async () => {
   const req = new Request("https://agenda-intelligence-a2a.example.workers.dev/corridor-bankability");
   const res = await handleRequest(req, {});
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-type"), /text\/html/);
   const html = await res.text();
-  assert.ok(html.includes("Trans-Caspian Corridor Bankability Screener"));
-  assert.ok(html.includes("Connect Brave Wallet"));
+  assert.ok(html.includes("Trans-Caspian Corridor Financing Scenario Demo"));
+  assert.match(html, /compare with example thresholds/);
+  assert.match(html, /<details>[\s\S]*?Browser wallet payment or recovery \(legacy\)[\s\S]*?Connect browser wallet/);
+  assert.doesNotMatch(html, /EBRD \/ ADB Investment Memorandum|IFI memorandum generator/);
   assert.ok(html.includes("Pay 25 USDC in a Base wallet"));
   assert.ok(html.includes("Browser wallet payment or recovery (legacy)"));
   assert.ok(html.includes("discuss the scope and request a quote"));

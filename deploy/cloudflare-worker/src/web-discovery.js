@@ -20,6 +20,7 @@ export const PUBLIC_PROJECT_GROUPS = [
     ['Copper shipment evidence', COPPER_CASE_PATH, 'Open a synthetic case about comparing loading and departure times; no purchase or shipment is authorized.'],
     ['Kazakhstan–China border crossing times', '/research/kazakhstan-china-border-crossing-times', 'Reproduce CAREC crossing-time changes for Nur Zholy, Horgos and Altynkol from published sources.'],
     ['Aktau Port financing: EBRD loan and grant reconciliation', '/research/aktau-port-financing', 'Compare public financing ceilings with disclosed project cost and see which signed records are still needed.'],
+    ['Corridor financing scenario demo', '/corridor-bankability-screener', 'Run a free comparison using supplied financing assumptions and example thresholds. Not a bankability assessment.'],
     ['Middle Corridor infrastructure and investment evidence', 'https://corridor.agendamcp.dpdns.org/start', 'Read a bankability example and see how individual claims are linked to their sources.'],
     ['Middle Corridor and Caspian research examples', '/research', 'See source-checked examples about route coordination, the Aktau hub and cargo versus container figures.'],
     ['Kazakhstan market-entry evidence', 'https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/', 'Prepare a project file with your decision question, partner details and dated documents.'],
@@ -71,6 +72,6 @@ ${agendaNavCss}</style>
 <p class="lead">Start with a published case, then choose a tool if you need to check your own materials. Reading the cases does not run an evaluation or require an account.</p>
 <section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2><ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}
-<h2>Research and implementation inquiries</h2><p><a href="${RESEARCH_PORTFOLIO_PATH}#contact">Discuss an AI governance pilot, a Central Asia research assignment or a document review project with Vassiliy Lakhonin.</a></p>
+<h2>Hire for a scoped review</h2><p><a href="${RESEARCH_PORTFOLIO_PATH}#freight-handoff-review">Discuss an eCMR exchange acceptance review</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#central-asia-research">Discuss a Central Asia research assignment</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#contact">General inquiries</a>. The examples and tools above are not client engagements.</p>
 </main><footer><a href="/trust">Scope and limitations</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">Machine-readable guide</a></footer></body></html>`;
 }
