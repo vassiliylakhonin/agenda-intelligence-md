@@ -59,7 +59,7 @@ test('secondary discovery and verifier handoff lead to the compatible MCP endpoi
 test('public navigation and llms guide point to the reachable custom-domain fleet', async () => {
   const env = {AGENT_PROFILE:'agenda'};
   const html = await (await handleRequest(new Request(origin,{headers:{accept:'text/html'}}),env)).text();
-  assert.match(html,/href="#review-directory"[^>]*>All profiles/);
+  assert.match(html,/href="#review-directory"[^>]*>Review tools/);
   const specialist = await (await handleRequest(new Request(origin,{headers:{accept:'text/html'}}),{AGENT_PROFILE:'kazakhstan'})).text();
   assert.ok(specialist.includes('href="https://agendamcp.dpdns.org/project-directory">All projects'));
   assert.ok(html.includes('href="https://vizier.agendamcp.dpdns.org/">Vizier authorization'));
@@ -122,7 +122,7 @@ test('site offers the correct input and example before the integration details',
       assert.match(page,/source=agenda-home#one-claim-review/);
       assert.match(page,/source=agenda-home&amp;example=1#worked-example/);
       assert.match(page,/<details id="review-directory">/);
-      assert.match(page,/href="#review-directory"[^>]*>All profiles<\/a>/);
+      assert.match(page,/href="#review-directory"[^>]*>Review tools<\/a>/);
       assert.match(page,/href="\/\.well-known\/fleet\.json">Browse the complete profile registry/);
       assert.match(page,/\/profiles\/confidential-project-room">Confidential review workflow/);
       assert.doesNotMatch(page.split('id="start-here"')[1].split('</section>')[0], /<code>/);

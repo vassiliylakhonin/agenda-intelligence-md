@@ -472,15 +472,18 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
         ? `<p><a class="primary-action primary-action-main" href="#${consoleId}">Route my question free</a></p>` : ''}
   </section>
   ${agendaHome ? `<details id="review-directory"><summary>Browse all review tools</summary>
-    ${taskChooserHtml(fleetDirectoryResponse(), escapeHtml)}
-    <p><a href="https://vizier.agendamcp.dpdns.org/#action-example">Inspect one proposed agent action in Vizier</a></p>
+    ${taskChooserHtml(fleetDirectoryResponse(), escapeHtml, { priorityLinks: [
+      { href: '/research/ecmr-d25a-handoff?source=agenda-home#line-matching', label: 'Check what changed in a sample eCMR exchange' },
+      { href: '/supplier-review?source=agenda-home#supplier-sample', label: 'Spot missing or conflicting supplier documents' }
+    ] })}
+    <p><a href="https://vizier.agendamcp.dpdns.org/playground#missing-grant">See Vizier flag a missing signed permission</a></p>
     <p>Writing the deliverable itself? <a href="https://corridor.agendamcp.dpdns.org/start">See a corridor investment bankability note with a sample claim ledger</a>.</p>
   </details>` : ''}
   ${reviewerHandoff ? `<p><a href="${REPOSITORY_URL}/blob/main/docs/deployment/reviewer-handoffs.md#${reviewerHandoff[0]}">${escapeHtml(reviewerHandoff[1])}</a>.</p>` : ''}
   ${profile === 'agent_output_verification' ? `<p>Review citations in your own CI. <a href="${REPOSITORY_URL}/blob/main/docs/integrations/rag-output.md#add-a-local-ci-check">Run the local check and generate a report without source or answer text</a>.</p>` : ''}
   ${isKazakhstan || profile === 'gulf_maritime_exposure' ? `<p><a href="${REPOSITORY_URL}/blob/main/examples/kazakhstan-middle-corridor/reviewer-handoff.md">Open a sample shipment dossier and five-file pilot</a>.</p>` : ''}
   <nav>${agendaHome
-    ? '<a href="#review-directory" onclick="document.getElementById(\'review-directory\').open = true">All profiles</a>'
+    ? '<a href="#review-directory" onclick="document.getElementById(\'review-directory\').open = true">Review tools</a>'
     : `<a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">All projects</a>`} · <a href="#connect-mcp" onclick="document.getElementById('agent-integration').open = true">Connect MCP</a> · <a href="https://vizier.agendamcp.dpdns.org/">Vizier authorization</a> · <a href="${origin}/trust">Trust &amp; limitations</a> · <a href="${origin}/privacy">Privacy</a></nav>
   <details id="agent-integration"><summary>${agendaHome ? 'For developers · MCP, A2A and API' : 'Agent integration and connection details'}</summary>
   <section id="connect-mcp" class="card" aria-labelledby="connect-mcp-title">
