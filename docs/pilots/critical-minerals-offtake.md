@@ -9,7 +9,7 @@ Connect a Streamable HTTP MCP client to
 Use `tools/list` for the actual input schemas. No HTTP adapter or wallet is needed
 for an available trial; configured deployment authentication still applies.
 
-1. Call `free_trial_status` with `{}`. There are two campaign attempts per
+1. Call `free_trial_status` with `{}`. There are ten campaign attempts per
    network/product, shared across HTTP, MCP and A2A. Shared networks share the
    allowance. The fleet also has a daily ceiling. Availability reserves nothing.
 2. Before evaluating, record your decision workspace: goal, trusted evidence,

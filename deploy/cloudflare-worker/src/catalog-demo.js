@@ -80,7 +80,32 @@ export function addCatalogOnboarding(card, profile, origin) {
     evaluation_performed: false, attempt_consumed: false, authorization_granted: false,
     authentication: 'The serving deployment authorization still applies.'
   };
-  card.x_agenda_intelligence.catalog_onboarding = {
+  const profileContract = card.x_agenda_intelligence;
+  const firstRouting = profileContract.onboarding?.first_call;
+  const freeTrial = profileContract.a2a_free_trial;
+  const nextAfterSetup = firstRouting ? {
+    kind: 'free_orientation',
+    tool: firstRouting.tool,
+    input_part: 'text',
+    payment_required: false,
+    attempt_consumed: false,
+    result_boundary: 'This routes a question; it does not perform a specialist evaluation or authorize action.'
+  } : freeTrial ? {
+    kind: 'optional_trial',
+    extension_uri: freeTrial.uri,
+    status_key: 'status_wire_request',
+    evaluation_message_key: 'evaluation_message',
+    check_status_first: true,
+    fallback_prompt: CATALOG_DEMO_PROMPT,
+    fallback_is_live_evaluation: false,
+    on_unavailable: 'Stop or use the saved example. If status offers a local alternative, use it without submitting another hosted evaluation.'
+  } : {
+    kind: 'inspect_admission',
+    pricing_url: `${origin}/.well-known/x402`,
+    fallback_prompt: CATALOG_DEMO_PROMPT,
+    fallback_is_live_evaluation: false
+  };
+  profileContract.catalog_onboarding = {
     schema_version: 1, endpoint: `${origin}/message/send`, method: 'SendMessage',
     commands: starters,
     first_wire_request: {
@@ -92,6 +117,17 @@ export function addCatalogOnboarding(card, profile, origin) {
           parts: [{text: CATALOG_INPUT_PROMPT}]}, configuration: {}}}),
       expected_result_kind: 'catalog_input_requirements',
       instruction: 'Replace both IDs for a new request. Send the body as raw JSON. Honor configured authentication; do not attach evidence or payment.'
+    },
+    next_after_setup: {
+      ...nextAfterSetup,
+      automatic_payment: false,
+      automatic_evaluation_retry: false
+    },
+    optional_journey: {
+      header: 'X-Agenda-Journey-Id',
+      format: 'fresh random UUIDv4',
+      scope: 'Repeat only on this origin for card discovery, requirements and the first evaluation; discard afterward.',
+      affects_admission: false
     },
     input: 'Send one exact command as a single text part, without case data, metadata or continuation.',
     evaluation_performed: false, attempt_consumed: false, authorization_granted: false,

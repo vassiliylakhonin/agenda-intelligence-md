@@ -289,30 +289,41 @@ function billableUpstreamCost(result) {
   return { status, upstream, ...snapshot, reason_code: null, billable: true, cost_eur: unit };
 }
 
-// End-to-end correlation id. A caller (or the landing-page console) sends
-// `X-Trace-Id` (or a `trace_id` query/param value); card, funnel and usage
-// events then share one id, so the path from opening the card to invoking the
-// gate is readable as a single journey. Absent a caller value a fresh id is
-// generated and echoed back in the task metadata, so even an untagged caller
-// can be followed.
+// One request gets one trace. The first validated caller value (or a fresh
+// UUID) is shared by its response, funnel stages and usage row. A new HTTP
+// request never inherits a generated id.
+const requestTraceIds = new WeakMap();
 function traceIdFromRequest(request, details = {}) {
-  const candidates = [
-    details.trace_id,
-    request.headers && typeof request.headers.get === "function" ? request.headers.get("x-trace-id") : null,
-    (() => {
-      try {
-        return new URL(request.url).searchParams.get("trace_id");
-      } catch (_error) {
-        return null;
-      }
-    })()
-  ];
-  for (const candidate of candidates) {
-    if (typeof candidate !== "string") continue;
-    const normalized = candidate.trim();
-    if (/^[A-Za-z0-9._:-]{8,80}$/.test(normalized)) return normalized;
+  const recorded = requestTraceIds.get(request);
+  if (recorded) return recorded;
+  const candidates = [details.trace_id, request.headers.get("x-trace-id"),
+    new URL(request.url).searchParams.get("trace_id")];
+  const supplied = candidates.find(value =>
+    typeof value === "string" && /^[A-Za-z0-9._:-]{8,80}$/.test(value.trim()));
+  const trace = supplied?.trim() || crypto.randomUUID();
+  requestTraceIds.set(request, trace);
+  return trace;
+}
+
+// Optional client-declared session, not an identity or authority. Use only
+// high-entropy UUIDv4 input, and store only a domain/day-separated digest.
+async function a2aJourneyObservation(request, env, step, task, allow, timestamp) {
+  const stage = (step === 'card' && request.method === 'GET') ? 'card'
+    : (step === 'catalog_input_requirements' && request.method === 'POST') ? 'requirements'
+    : (step === 'a2a_task_stage' && request.method === 'POST' && task?.http_status === 200 &&
+       task.a2a_stage === 'evaluation_completed' && task.evaluation_performed === true && allow) ? 'evaluation_completed'
+    : null;
+  const id = request.headers.get('x-agenda-journey-id');
+  if (!stage || typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return {};
+  const profile = agentProfile(request, env);
+  const host = new URL(request.url).hostname;
+  const day = timestamp.slice(0, 10);
+  try {
+    return {a2a_journey_version: 1, a2a_journey_stage: stage, a2a_journey_profile: profile,
+      a2a_journey_hash: await sha256Jcs(['agenda-a2a-journey-v1', host, profile, day, id.toLowerCase()])};
+  } catch {
+    return {};
   }
-  return crypto.randomUUID();
 }
 
 // Privacy-safe caller identity for the demand chain: a truncated SHA-256 over
@@ -476,7 +487,7 @@ async function logUsageEvent(request, details = {}, env = {}) {
   const event = buildUsageEvent(request, {
     ...details,
     authentication_status: authenticationStatus(request, env),
-    trace_id: details.trace_id ?? traceIdFromRequest(request, details),
+    trace_id: traceIdFromRequest(request, details),
     caller_hash: details.caller_hash ?? (await callerHash(request, env)),
     payment: details.payment ?? { header_present: Boolean(request.headers.get("x-payment-tx")) }
   });
@@ -550,7 +561,7 @@ async function logA2aTaskStage(request,env,stamp,status=200,trial){
   try{
     const observation=taskStageObservation(agentProfile(request,env),stamp,status,trial);
     if(!observation)return null;
-    return await logFunnelEvent(request,'a2a_task_stage',env,null,null,null,observation);
+    return await logFunnelEvent(request,'a2a_task_stage',env,null,null,null,observation,null,trial?.outcome !== 'evaluate_replayed');
   }catch{console.warn('A2A stage telemetry unavailable');return null;}
 }
 async function logA2aInputRecovery(request, env, stage, offered, status = 200) {
@@ -592,7 +603,7 @@ async function logArchiveFeedback(request,env,observation){
   if(!detail)throw Error('Invalid archive feedback observation');
   return logFunnelEvent(request,'archive_feedback',env,null,null,null,null,{agent_profile:agentProfile(request,env),...detail});
 }
-async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = null, validation = null, task = null, archiveFeedback = null) {
+async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = null, validation = null, task = null, archiveFeedback = null, allowJourneyCompletion = false) {
   if (!step) return null;
   const url = new URL(request.url);
   const cf = request.cf || {};
@@ -609,14 +620,17 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     ? 'agenda_home_link'
     : exampleSource === 'agenstry' && (numericExample || ['kazakhstan', 'm2m_escrow_arbiter'].includes(profile))
       ? 'agenstry_link' : null;
+  const timestamp = new Date().toISOString();
+  const journey = await a2aJourneyObservation(request, env, step, task, allowJourneyCompletion, timestamp);
   const event = {
     event: "agenda_intelligence_a2a_funnel",
     // 4: adds trace_id and caller_hash, aligning funnel rows with usage rows
     // so a card-to-invoke journey can be followed per caller.
     event_version: step === 'a2a_input_recovery' ? 10 : step === 'output_mcp_trial' ? 9 : archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
     classification_version: 5,
-    timestamp: new Date().toISOString(),
+    timestamp,
     step,
+    ...journey,
     demo_trace_id: exampleTrace,
     ...(numericExample ? {example_variant:'numeric_context_v1'} : {}),
     ...(['open','load'].includes(exampleStep) ? {example_journey_version:2} : {}),

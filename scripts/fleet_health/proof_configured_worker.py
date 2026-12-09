@@ -51,7 +51,7 @@ def check_worker(name: str) -> None:
             assert free_first["name"] == "agent_output_verification", "Only OV canonical operation is free-first"
             terms = free_first["_meta"]["com.agenda/readiness"]["free_first"]
             assert terms.get("admission") == "free_trial" and terms.get("automatic_payment") is False
-            assert terms.get("attempts_per_network") == 5 and terms.get("daily_service_limit") == 1000
+            assert terms.get("attempts_per_network") == 10 and terms.get("daily_service_limit") == 1000
             status = request_json(
                 origin,
                 "/mcp",

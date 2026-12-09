@@ -142,7 +142,7 @@ def test_ov_free_first_health_checks_status_without_consuming_and_keeps_paid_pro
                                         "free_first": {
                                             "admission": "free_trial",
                                             "automatic_payment": False,
-                                            "attempts_per_network": 5,
+                                            "attempts_per_network": 10,
                                             "daily_service_limit": 1000,
                                         }
                                     }

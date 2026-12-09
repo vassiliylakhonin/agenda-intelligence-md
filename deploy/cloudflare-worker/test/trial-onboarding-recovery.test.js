@@ -1,3 +1,4 @@
+import {WORKER_TRIAL_LIMIT} from '../src/output-trial.js';
 import {withLandingScripts} from './helpers/landing-browser.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,24 +36,24 @@ test('availability is a read-only network/product snapshot and POST remains auth
   assert.deepEqual(Object.keys(body.availability).sort(),
     ['status','remaining_attempts','checked_at','reset_at','advisory','attempt_consumed'].sort());
   assert.equal(body.availability.status,'available');
-  assert.equal(body.availability.remaining_attempts,2);
+  assert.equal(body.availability.remaining_attempts,WORKER_TRIAL_LIMIT);
   assert.equal(body.availability.advisory,true);
   assert.equal(body.availability.attempt_consumed,false);
   assert.equal(body.availability.reset_at,null);
   assert.equal(await count(env),0);
   assert.ok(!events.some(e=>e?.stage));
   assert.equal((await post(env,body.example_request)).status,200);
-  assert.equal((await (await get(env)).json()).availability.remaining_attempts,1);
-  assert.equal((await post(env,body.example_request)).status,200);
+  assert.equal((await (await get(env)).json()).availability.remaining_attempts,WORKER_TRIAL_LIMIT-1);
+  for(let i=1;i<WORKER_TRIAL_LIMIT;i++) assert.equal((await post(env,body.example_request)).status,200);
   body=await (await get(env)).json();
   assert.equal(body.availability.status,'network_allowance_exhausted');
   assert.equal(body.availability.remaining_attempts,0);
   assert.equal(body.availability.reset_at,null);
   assert.equal((await post(env,body.example_request)).status,429);
-  assert.equal(await count(env),2);
+  assert.equal(await count(env),WORKER_TRIAL_LIMIT);
   assert.equal((await (await get(env,undefined,{'x-client-id':'changed-label'})).json()).availability.status,'network_allowance_exhausted');
-  assert.equal((await (await get({...env,AGENT_PROFILE:'agentic_interaction_trust'})).json()).availability.remaining_attempts,2);
-  assert.equal((await (await get(env,undefined,{'cf-connecting-ip':'192.0.2.81'})).json()).availability.remaining_attempts,2);
+  assert.equal((await (await get({...env,AGENT_PROFILE:'agentic_interaction_trust'})).json()).availability.remaining_attempts,WORKER_TRIAL_LIMIT);
+  assert.equal((await (await get(env,undefined,{'cf-connecting-ip':'192.0.2.81'})).json()).availability.remaining_attempts,WORKER_TRIAL_LIMIT);
 }));
 
 test('read-only availability reports shared daily capacity and fails visibly on missing storage or authorization', async () => {
@@ -62,7 +63,7 @@ test('read-only availability reports shared daily capacity and fails visibly on 
     .bind(now.slice(0,10),now).run();
   const body=await (await get(env)).json();
   assert.equal(body.availability.status,'daily_capacity_exhausted');
-  assert.equal(body.availability.remaining_attempts,2);
+  assert.equal(body.availability.remaining_attempts,WORKER_TRIAL_LIMIT);
   assert.ok(Date.parse(body.availability.reset_at)>Date.now());
   assert.equal(await count(env),1000);
   assert.equal((await get({...env,PAYMENT_LEDGER:undefined})).status,503);
@@ -108,7 +109,7 @@ test('browser checks allowance without submitting input and offers saved example
   await context.refreshTrialAvailability();
   assert.deepEqual(methods,['GET']);
   assert.equal(await count(env),0);
-  assert.match(elements['profile-allowance'].textContent,/2 free attempt/);
+  assert.match(elements['profile-allowance'].textContent,/10 free attempt/);
   const input=elements['profile-request'].value;
   await context.runProfileExample({preventDefault(){}});
   const trialPosts=methods.filter(method=>method==='POST').length;
@@ -116,7 +117,7 @@ test('browser checks allowance without submitting input and offers saved example
   assert.match(elements['profile-feedback-status'].textContent,/choice was recorded/);
   await context.submitTrialFeedback('still_blocked');
   assert.equal(methods.filter(method=>method==='POST').length,trialPosts+1);
-  for(let i=0;i<2;i++) await context.runProfileExample({preventDefault(){}});
+  for(let i=0;i<WORKER_TRIAL_LIMIT;i++) await context.runProfileExample({preventDefault(){}});
   assert.equal(elements['profile-request'].value,input);
   assert.equal(elements['profile-recovery'].hidden,false);
   assert.equal(elements['profile-paid'].hidden,false);
@@ -134,5 +135,5 @@ test('browser checks allowance without submitting input and offers saved example
   context.showWorkedExample();
   assert.equal(elements['worked-example'].hidden,false);
   assert.equal(elements['profile-request'].value,input);
-  assert.equal(await count(env),2);
+  assert.equal(await count(env),WORKER_TRIAL_LIMIT);
 }));

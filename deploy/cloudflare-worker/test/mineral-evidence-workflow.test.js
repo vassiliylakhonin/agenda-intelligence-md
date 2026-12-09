@@ -21,7 +21,7 @@ const rpc=async(env,name,args)=>(await send(env,'/mcp/agent',{jsonrpc:'2.0',id:1
 const count=async env=>(await env.PAYMENT_LEDGER.prepare('SELECT COUNT(*) AS n FROM output_verification_trials').first()).n;
 const a2a=input=>({jsonrpc:'2.0',id:1,method:'SendMessage',params:{message:{messageId:crypto.randomUUID(),role:'ROLE_USER',metadata:{'com.agenda/free-trial':{operation:'evaluate'}},parts:[{data:input,mediaType:'application/json'}]}}});
 
-test('MCP initial dossier to updated A2A trial exposes requests, coverage changes and preserves two-attempt admission',async()=>{
+test('MCP initial dossier to updated A2A trial exposes requests, coverage changes and shares the campaign allowance',async()=>{
   const env=environment(),original=console.log;console.log=()=>{};
   try {
     const input=dossier();input.supplied_sources=input.supplied_sources.slice(0,1);
@@ -41,12 +41,13 @@ test('MCP initial dossier to updated A2A trial exposes requests, coverage change
     assert.equal(revision.still_missing_source_types.length,5);
     assert.equal(second.authorization_granted,false);
     assert.equal(await count(env),2);
+    for(let i=2;i<10;i++) assert.equal((await rpc(env,'free_trial',updated)).result.isError,false);
     const exhausted=await rpc(env,'free_trial',updated);
     assert.equal(exhausted.result.isError,true);
-    assert.equal(await count(env),2);
+    assert.equal(await count(env),10);
     const feedback=await rpc(env,'free_trial_feedback',{attempt_id:task.metadata.trial.attempt_id,response:'still_blocked'});
     assert.equal(feedback.result.isError,false);
-    assert.equal(await count(env),2);
+    assert.equal(await count(env),10);
   } finally {console.log=original;}
 });
 

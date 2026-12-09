@@ -72,15 +72,17 @@ test('exhausted or disabled trials never fall back to a paid tool and retain the
   const {client,fetchImpl,reservations}=setup('m2m_escrow_arbiter');
   const input=(await client.inspect()).example_input;
   await client.prepare(input);const result=await client.evaluate();
-  const second=createFirstCheckClient({endpoint,headers:{'x-client-id':'agenda-owner-first-check-regression'},fetchImpl});
-  await second.prepare(input);await second.evaluate();
+  for(let i=1;i<10;i++){
+    const client=createFirstCheckClient({endpoint,headers:{'x-client-id':'agenda-owner-first-check-regression'},fetchImpl});
+    await client.prepare(input);await client.evaluate();
+  }
   const third=createFirstCheckClient({endpoint,headers:{'x-client-id':'agenda-owner-first-check-regression'},fetchImpl});
   const exhausted=await third.prepare(input);
   assert.equal(exhausted.availability.status,'network_allowance_exhausted');
   assert.equal(exhausted.local_alternative,undefined);
   await assert.rejects(third.evaluate(),{code:'not_prepared'});
   assert.equal((await third.feedback('still_blocked',result)).recorded,true);
-  assert.equal(await reservations(),2);
+  assert.equal(await reservations(),10);
   const disabled=setup('agent_output_verification',{WORKER_FREE_TRIAL:'0'});
   assert.equal((await disabled.client.inspect()).free_check_available,false);
   await assert.rejects(disabled.client.prepare(WORKED_EXAMPLES.agent_output_verification.request),{code:'free_check_unavailable'});
@@ -89,7 +91,7 @@ test('exhausted or disabled trials never fall back to a paid tool and retain the
 
 test('exhausted Output Verification exposes a separate offline answer adapter without a paid call',async()=>quiet(async()=>{
   const actual=setup(),input=WORKED_EXAMPLES.agent_output_verification.request;
-  for(let i=0;i<5;i++) {
+  for(let i=0;i<10;i++) {
     const client=createFirstCheckClient({endpoint,headers:{'x-client-id':'agenda-owner-first-check-regression'},fetchImpl:actual.fetchImpl});
     assert.equal((await client.prepare(input)).prepared,true);
     await client.evaluate();
@@ -99,7 +101,7 @@ test('exhausted Output Verification exposes a separate offline answer adapter wi
   assert.equal(result.availability.status,'network_allowance_exhausted');
   assert.match(result.local_alternative.documentation,/docs\/integrations\/rag-output\.md$/);
   assert.match(result.local_alternative.scope,/different input and result contract/);
-  assert.equal(await actual.reservations(),5);
+  assert.equal(await actual.reservations(),10);
   await assert.rejects(next.evaluate(),{code:'not_prepared'});
   assert.equal(actual.requests.filter(row=>row.params?.name==='agent_output_verification').length,0);
 }));

@@ -88,7 +88,7 @@ test('Gulf top describes one voyage file review without live tracking or authori
   assert.match(html,/no war-risk premium, P&amp;I cover or quote/);
   assert.match(html,/There is no "proceed": the strongest route is <code>ready_for_human_review<\/code>/);
   assert.match(html,/17 categories, from <code>vessel_registry_extract<\/code> to <code>human_review_note<\/code>/);
-  assert.match(html,/2 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily/);
+  assert.match(html,/10 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily/);
   assert.doesNotMatch(html,/proceed \/ gather more evidence \/ do not sail yet/);
   assert.doesNotMatch(landingHtml(req('/'),{AGENT_PROFILE:'agenda'},true),/id="voyage-evidence-review"/);
 });
@@ -150,7 +150,7 @@ test('Critical minerals top describes one project file review without geology, E
   assert.match(html,/<code>escalate_before_offtake<\/code>/);
   assert.match(html,/<code>request_evidence<\/code>, <code>require_approval<\/code> or <code>stop<\/code>\) is triage routing only, not clearance or permission/);
   assert.match(html,/The score measures documentary coverage only, never investment quality/);
-  assert.match(html,/2 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily/);
+  assert.match(html,/10 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily/);
   assert.doesNotMatch(html,/ready for decision \/ gather more evidence \/ do not invest/);
   assert.doesNotMatch(landingHtml(req('/'),{AGENT_PROFILE:'agenda'},true),/id="dossier-evidence-review"/);
 });
@@ -184,7 +184,7 @@ test('Financial Guard top describes one pre-sign review without payment enforcem
   assert.match(html,/The verdict is only ever <code>REJECT<\/code> or <code>HUMAN_REVIEW<\/code>/);
   assert.match(html,/static local denylist, not current screening/);
   assert.match(html,/There is no "allow": even a clean request routes to a human/);
-  assert.match(html,/2 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily/);
+  assert.match(html,/10 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily/);
   assert.doesNotMatch(html,/do not grant yet/);
   assert.doesNotMatch(html,/ready for decision \/ gather more evidence/);
   assert.doesNotMatch(landingHtml(req('/'),{AGENT_PROFILE:'agenda'},true),/id="pre-sign-evidence-review"/);

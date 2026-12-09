@@ -60,7 +60,7 @@ headers. Responses are not cached. The existing 1 MiB JSON body limit applies.
 
 ## Limits and data
 
-Five attempts are reserved per hashed Cloudflare connecting address for this
+Ten attempts are reserved per hashed Cloudflare connecting address for this
 trial campaign. Changing User-Agent, client labels, cookies or trace IDs does
 not reset the allowance. Shared networks share the allowance; changing network
 can change the quota identity. This is abuse control, not identity verification.
@@ -109,7 +109,7 @@ npx --yes wrangler@4.122.0 d1 execute agenda-fleet-payments \
 
 Deploy the tested main commit through the existing protected Vizier gate.
 Verify live terms, read-only availability, unchanged unpaid 402, and owner
-exclusion. Exercise all five attempts and the refused sixth call against the
+exclusion. Exercise all ten attempts and the refused eleventh call against the
 actual handler with local SQLite test storage. An exhausted production owner
 network is not a reason to reset campaign reservations or payment records. Remove
 `OUTPUT_VERIFICATION_TRIAL` or set it to `0` through the same deployment path
@@ -123,9 +123,9 @@ make verify-local
 
 ## Five-attempt campaign experiment (13 October 2026)
 
-Output Verification now offers five reserved attempts per network. The existing
+In that experiment, Output Verification offered five reserved attempts per network. The existing
 campaign key and reservations are preserved: a network with two used attempts
-has three remaining. The other eleven products retain two attempts each.
+has three remaining. The other eleven products then retained two attempts each. The current ten-attempt allowance supersedes this experiment without resetting reservations.
 Terms, availability, landing copy, prices and OpenAPI use the serving profile's
 limit. This is a campaign allowance, not a daily reset; the shared 1,000/day
 ceiling and paid admission are unchanged.

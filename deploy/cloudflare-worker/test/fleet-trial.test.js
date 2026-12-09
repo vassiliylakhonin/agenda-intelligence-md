@@ -58,7 +58,7 @@ for (const [profile,config] of Object.entries(TRIAL_PROFILES)) {
       params:{name:config.tool,arguments:terms.example_request}};
     assert.equal((await call(env,terms.paid_endpoint,paidBody)).status,routingToolForProfile(profile)?200:402);
     assert.equal((await call(env,trialPath(profile),terms.example_request)).status,200);
-    const limit=profile==='agent_output_verification'?5:2;
+    const limit=10;
     for(let i=2;i<limit;i++) assert.equal((await call(env,'/v1/trial',terms.example_request)).status,200);
     assert.equal((await call(env,'/v1/trial',terms.example_request,{'x-client-id':'another-label'})).status,429);
     assert.equal(await count(env.PAYMENT_LEDGER),limit);
@@ -75,11 +75,11 @@ test('all products have isolated network quotas in one database under concurrent
   const db=memoryD1(),profiles=Object.keys(TRIAL_PROFILES);
   const results=await Promise.all(profiles.map(async profile=>{
     const env=envFor(profile,db),terms=await termsFor(env);
-    const calls=await Promise.all(Array.from({length:5},()=>call(env,'/v1/trial',terms.example_request)));
+    const calls=await Promise.all(Array.from({length:11},()=>call(env,'/v1/trial',terms.example_request)));
     return calls.map(r=>r.status).sort();
   }));
-  for(const [i,result] of results.entries()) assert.deepEqual(result,profiles[i]==='agent_output_verification'?[200,200,200,200,200]:[200,200,429,429,429]);
-  assert.equal(await count(db),27);
+  for(const result of results) assert.deepEqual(result,[...Array(10).fill(200),429]);
+  assert.equal(await count(db),profiles.length*10);
 }));
 
 test('fleet-wide cap includes legacy Output reservations and serializes different products', async () => quiet(async () => {
@@ -102,10 +102,13 @@ test('Output aliases preserve the previously shipped campaign identity', async (
     'INSERT INTO output_verification_trials VALUES (?1,?2,?3,?4)').bind(id,key,'2026-10-01','2026-10-01T00:00:00Z').run();
   const terms=await termsFor(env);
   const availability=await (await call(env,'/v1/trial?availability=1')).json();
-  assert.equal(availability.availability.remaining_attempts,3);
-  for(const path of ['/v1/trial',OUTPUT_TRIAL_PATH,'/v1/trial']) assert.equal((await call(env,path,terms.example_request)).status,200);
+  assert.equal(availability.availability.remaining_attempts,8);
+  for(let i=0;i<8;i++) {
+    const path=i%2 ? '/v1/trial' : OUTPUT_TRIAL_PATH;
+    assert.equal((await call(env,path,terms.example_request)).status,200);
+  }
   for(const path of ['/v1/trial',OUTPUT_TRIAL_PATH]) assert.equal((await call(env,path,terms.example_request)).status,429);
-  assert.equal(await count(env.PAYMENT_LEDGER),5);
+  assert.equal(await count(env.PAYMENT_LEDGER),10);
 }));
 
 test('trial refuses tool selection, inline payment and credentials without consuming quota', async () => quiet(async () => {
@@ -179,7 +182,7 @@ test('every trial form uses the correct payload, explicit paid tool and price, a
       } else assert.deepEqual(payload,currentRequest);
       return Response.json({code:'payment_required'},{status:402});
     };
-    for(let i=0;i<(profile==='agent_output_verification'?6:3);i++) {
+    for(let i=0;i<=10;i++) {
       if(profile==='agent_output_verification' && i>0) {
         currentRequest=structuredClone(terms.example_request);
         currentRequest.claims[0].claim+=' Review draft '+i+'.';

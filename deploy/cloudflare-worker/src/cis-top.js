@@ -2,11 +2,12 @@
 // Every claim below is grounded in the request/response schemas
 // (schemas/v1/cis-secondary-sanctions-*.schema.json), the source taxonomy
 // (source-requirements/cis-secondary-sanctions.json), the trial terms
-// (output-trial.js: WORKER_TRIAL_LIMIT = 2, WORKER_TRIAL_PATH = '/v1/trial'),
+// (output-trial.js: WORKER_TRIAL_PATH = '/v1/trial'),
 // the local stdio description (src/agenda_intelligence/mcp_stdio.py) and the
 // deployment config (Snapshot upstream active; GLEIF ownership enrichment is
 // gated on env.GLEIF_ENABLED per deployment, so its line below is conditional).
 import { isEnabled as gleifEnabled } from './upstream_gleif.js';
+import { outputTrialEnabled, trialAttemptLimit } from './output-trial.js';
 
 export function cisTopHtml(env = {}) {
   const gleifLine = gleifEnabled(env)
@@ -32,7 +33,7 @@ export function cisTopHtml(env = {}) {
   <p>You still need the separate list check and the separate legal review. This prepares the file for those checks; it does not replace them.</p>
   <h3>Hosted and local modes</h3>
   <ul>
-    <li><strong>Hosted (this page):</strong> reviews your supplied evidence and also matches the counterparty name against a server-side public-list snapshot. A match is a possible string match, not identity verification or a determination.${gleifLine} Two free live attempts on your own input at <code>/v1/trial</code> per network address for this campaign; shared networks share the allowance and it does not reset daily. No wallet or HTTP adapter is needed for the trial. After the allowance, 0.01 USDC per paid check on Base.</li>
+    <li><strong>Hosted (this page):</strong> reviews your supplied evidence and also matches the counterparty name against a server-side public-list snapshot. A match is a possible string match, not identity verification or a determination.${gleifLine}${outputTrialEnabled('cis_secondary_sanctions',env) ? ` ${trialAttemptLimit('cis_secondary_sanctions')} free live attempts on your own input at <code>/v1/trial</code> per network address for this campaign; shared networks share the allowance and it does not reset daily. No wallet or HTTP adapter is needed for the trial. After the allowance, 0.01 USDC per paid check on Base.` : ''}</li>
     <li><strong>Local stdio package:</strong> runs on user-supplied evidence only, with no live retrieval.</li>
   </ul>
   <h3>How to use it</h3>

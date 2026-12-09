@@ -21,17 +21,17 @@ test('OV ordinary name shares atomic campaign; no paid fallback and output contr
  assert.equal(data.trial.admission,'free_trial');assert.equal(data.trial.payment_required,false);
  assert.ok(data.verdict);assert.equal(data.evaluation,undefined);
  const rest=await Promise.all(Array.from({length:10},(_,i)=>rpc(env,i%2?'free_trial':'agent_output_verification',input)));
- assert.equal((await Promise.all(rest.map(r=>r.json()))).filter(b=>!b.result.isError).length,4);
- assert.equal(await count(env,'output_verification_trials'),5);
+ assert.equal((await Promise.all(rest.map(r=>r.json()))).filter(b=>!b.result.isError).length,9);
+ assert.equal(await count(env,'output_verification_trials'),10);
  const refused=await (await rpc(env,'agent_output_verification',input)).json();
  assert.equal(JSON.parse(refused.result.content[0].text).code,'trial_exhausted');
  assert.equal((await (await rpc(env,'pre_action_check',input)).json()).result.isError,true);
- assert.equal(await count(env,'output_verification_trials'),5);
+ assert.equal(await count(env,'output_verification_trials'),10);
 }));
 
 test('the standard MCP Output Verification tool offers an authorized paid continuation after campaign exhaustion',()=>quiet(async()=>{
  const env={...envFor(),X402_STANDARD:'1'},input=WORKED_EXAMPLES.agent_output_verification.request;
- for(let i=0;i<5;i++) {
+ for(let i=0;i<10;i++) {
    const free=await (await rpc(env,'agent_output_verification',input)).json();
    assert.equal(free.result.structuredContent.trial.admission,'free_trial');
  }
@@ -50,7 +50,7 @@ test('the standard MCP Output Verification tool offers an authorized paid contin
  assert.equal(admission.free_trial.unavailable_reason,'network_allowance_exhausted');
  assert.equal(admission.first_call.automatic_payment,false);
  assert.equal(admission.first_call.payment_continuation.trace.value,response.headers.get('x-payment-trace-id'));
- assert.equal(await count(env,'output_verification_trials'),5);
+ assert.equal(await count(env,'output_verification_trials'),10);
  const explicit=await rpc(env,'free_trial',input);
  assert.equal(explicit.headers.has('payment-required'),false);
  assert.equal(JSON.parse((await explicit.json()).result.content[0].text).code,'trial_exhausted');
@@ -102,7 +102,7 @@ test('technical refunds capped at 2 per campaign; evidence gaps and adverse find
 test('technical failure races preserve campaign/fleet caps with bounded refunds',async()=>{
  const env=envFor();
  const result=await Promise.all(Array.from({length:30},()=>direct(env,{fail:true})));
- assert.equal(await count(env,'trial_technical_refunds'),2);assert.ok(await count(env,'output_verification_trials')<=5);
+ assert.equal(await count(env,'trial_technical_refunds'),2);assert.ok(await count(env,'output_verification_trials')<=10);
  assert.ok(result.every(r=>[429,503].includes(r.status)));
  const day=new Date().toISOString().slice(0,10),now=new Date().toISOString();
  for(let i=2;i<100;i++)await env.PAYMENT_LEDGER.prepare('INSERT INTO trial_technical_refunds (attempt_id,client_hash,refunded_day,refunded_at,reserved_day) VALUES (?1,?2,?3,?4,?3)').bind('seed-'+i,'seed-'+i,day,now).run();

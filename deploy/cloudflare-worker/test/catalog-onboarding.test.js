@@ -117,7 +117,7 @@ test('catalogue requirements use the serving contract and trial options respect 
       assert.equal(payload.automatic_evaluation_retry,false);
       assert.equal(Boolean(payload.trial),enabled==='1');
       if (enabled==='1') {
-        assert.equal(payload.trial.attempts_per_network,5);
+        assert.equal(payload.trial.attempts_per_network,10);
         assert.equal(payload.trial.feedback.requires_recent_completion,true);
       } else {
         assert.equal(payload.next.trial_terms_url,undefined);

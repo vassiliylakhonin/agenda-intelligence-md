@@ -47,7 +47,7 @@ test('every trial profile preflights the same raw trial fields without reserving
 test('a Kazakhstan quota refusal leaves a completed result and its feedback intact during free preflight',()=>quiet(async()=>{
   const {env,context,elements,calls}=await browser();
   const run=()=>context.runProfileExample({preventDefault(){}});
-  await run();await run();
+  for(let i=0;i<10;i++) await run();
   const previous={input:elements['profile-request'].value,result:elements['profile-result'].textContent,feedback:context.agendaFeedbackAttempt};
   await run();
   assert.equal(elements['profile-run'].disabled,true);
@@ -60,7 +60,7 @@ test('a Kazakhstan quota refusal leaves a completed result and its feedback inta
   assert.equal(elements['profile-request'].value,previous.input);
   assert.equal(elements['profile-result'].textContent,previous.result);
   assert.equal(context.agendaFeedbackAttempt,previous.feedback);
-  assert.equal(await reservations(env),2);
+  assert.equal(await reservations(env),10);
   context.agendaNextSteps.revise();
   assert.equal(elements['profile-request'].focused,true);
   assert.equal(calls.length,n+1,'Reviewing a revision must not submit it');

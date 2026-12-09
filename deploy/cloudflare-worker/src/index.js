@@ -31,6 +31,7 @@ import {ANSWER_REVIEW_TOOL,ANSWER_REVIEW_OPEN_TOOL,ANSWER_REVIEW_URI,ANSWER_REVI
   answerReviewTools,isAnswerReviewTool,answerReviewErrors,reviewAnswer,answerReviewTerms} from './answer-review.js';
 import {ANSWER_REVIEW_HTML} from './answer-review-html.js';
 import { NumericCorpus } from './numeric-context.js';
+import { numericQuoteRepairHint, numericQuoteRepairAction } from './output-quote-repair.js';
 import {SUPPLIER_DESK_HTML} from './supplier-desk-page.js';
 import {DOCUMENT_ARCHIVE_HTML} from './document-archive-page.js';
 import {DOCUMENT_ARCHIVE_CLIENT} from './document-archive-bundle.js';
@@ -54,7 +55,7 @@ import { COUNTERPARTY_LOOKUP, counterpartyName, counterpartyLookupEnabled, count
   counterpartyLookupDiscovery, counterpartyLookupResult } from "./counterparty-lookup.js";
 import { snapshotAssetResponse } from "./snapshot-assets.js";
 import { consumeProQuota } from "./payment-ledger.js";
-import { OUTPUT_TRIAL_PATH, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability, withOutputTrialLocalAlternative } from './output-trial.js';
+import { OUTPUT_TRIAL_PATH, OUTPUT_TRIAL_DAILY_LIMIT, trialAttemptLimit, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability, withOutputTrialLocalAlternative } from './output-trial.js';
 import { trialCompletionStats, trialOriginGroup } from './trial-receipts.js';
 import { WORKER_TRIAL_PATH, trialProfile, trialPath, isMcpTrialTool, MCP_TRIAL_TOOL, MCP_TRIAL_STATUS_TOOL, MCP_TRIAL_FEEDBACK_TOOL } from './trial-profiles.js';
 import { WORKED_EXAMPLES, FOCUSED_WORKED_EXAMPLES } from './worked-examples.js';
@@ -676,7 +677,7 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "content-type, idempotency-key, x-client-id, authorization, x-production-key, x-payment-tx, x-payment-signature, x-payment-trace-id, x-task-token, mcp-protocol-version, a2a-version, mcp-method, mcp-name, x-agenda-recovery-id",
+      "access-control-allow-headers": "content-type, idempotency-key, x-client-id, authorization, x-production-key, x-payment-tx, x-payment-signature, x-payment-trace-id, x-task-token, mcp-protocol-version, a2a-version, mcp-method, mcp-name, x-agenda-recovery-id, x-trace-id, x-agenda-journey-id",
       ...extraHeaders
     }
   });
@@ -5995,7 +5996,10 @@ function agentOutputVerificationResult(request, vizierDlp = null) {
     (claim) => !seenUnsafe.has(claim.claim_id) && !claimIsCorroborated(claim, evidenceIds)
   );
 
-  const evidenceGaps = unsafeClaims.filter(item => item.reason === "declared supporting quote does not appear in supplied source content")
+  const mismatches = new Set(unsafeClaims.filter(item =>
+    item.reason === "declared supporting quote does not appear in supplied source content").map(item => item.claim_id));
+  const evidenceGaps = unsafeClaims.filter(item => mismatches.has(item.claim_id) &&
+    item.reason === "declared supporting quote does not appear in supplied source content")
     .map(item => `Claim ${item.claim_id} supplies a quote absent from the supplied source content.`);
   for (const finding of dlpFindings) {
     evidenceGaps.push(`DLP violation detected in ${finding.path || "claim"}: ${finding.detector} (${finding.snippet_masked}).`);
@@ -6089,12 +6093,24 @@ function agentOutputVerificationResult(request, vizierDlp = null) {
     trustSignal = "medium_high";
   }
 
-  const ownerActions = unmatchedQuoteClaims.map((claim) => `Supply cited source content and a matching supporting quote for claim ${claim.claim_id}, or mark it unsupported.`);
+  const repairs = new Map();
+  const evidenceRows = Array.isArray(request.evidence) ? request.evidence : [];
+  if (!dlpFindings.length && evidenceById.size === evidenceRows.length &&
+      new Set(claims.map(item => item.claim_id)).size === claims.length) {
+    for (const claim of claims.filter(item => mismatches.has(item.claim_id)).slice(0,12)) {
+      const hint = numericQuoteRepairHint(claim,evidenceById,AGENT_OUTPUT_QUOTE_CONTENT_FIELDS);
+      if (hint) repairs.set(claim.claim_id,hint);
+      if (repairs.size === 3) break;
+    }
+  }
+  const ownerActions = [...[...repairs.values()].map(numericQuoteRepairAction), ...unmatchedQuoteClaims
+    .filter(claim => !repairs.has(claim.claim_id))
+    .map(claim => `Supply cited source content and a matching supporting quote for claim ${claim.claim_id}, or mark it unsupported.`)];
   for (const finding of dlpFindings) {
     ownerActions.push(`Remove or redact leaked secret/PII in ${finding.path || "claim"} (${finding.detector}).`);
   }
   for (const item of unsafeClaims) {
-    if (!dlpFindings.length || !item.reason.startsWith("DLP")) {
+    if (!repairs.has(item.claim_id) && (!dlpFindings.length || !item.reason.startsWith("DLP"))) {
       ownerActions.push(`Ground or remove claim ${item.claim_id}: ${item.reason}.`);
     }
   }
@@ -6159,9 +6175,11 @@ function agentOutputVerificationResult(request, vizierDlp = null) {
   response.checks = unsafeClaims.map(item => ({id:"claim.unsafe",claim_id:item.claim_id,
     result:"fail",reason_code:reasonFor(item)}));
   for (const claim of claims) {
+    const mismatch = mismatches.has(claim.claim_id);
+    const matched = !mismatch && claimHasMatchedQuote(claim,evidenceById);
     response.checks.push({id:"quote.matched_excerpt",claim_id:claim.claim_id,
-      result:claimHasMatchedQuote(claim,evidenceById) ? "pass" : "not_assessed",
-      reason_code:claimHasMatchedQuote(claim,evidenceById) ? "MATCHED_EXCERPT" : "QUOTE_NOT_ASSESSED"});
+      result:mismatch ? "fail" : matched ? "pass" : "not_assessed",
+      reason_code:mismatch ? "QUOTE_MISMATCH" : matched ? "MATCHED_EXCERPT" : "QUOTE_NOT_ASSESSED"});
   }
   response.checks.push({id:"source.authenticity",result:"not_assessed",reason_code:"SOURCE_NOT_AUTHENTICATED"},
     {id:"claim.factual_truth",result:"not_assessed",reason_code:"FACTUAL_TRUTH_NOT_ASSESSED"},
@@ -14079,8 +14097,8 @@ function hostedMcpTools(profile, request, env) {
     const review = answerTools.find(tool => tool.name === ANSWER_REVIEW_TOOL);
     const readiness = canonical._meta['com.agenda/readiness'];
     canonical.outputSchema = {...canonical.outputSchema,properties:{...canonical.outputSchema.properties,trial:{type:'object'}}};
-    readiness.free_first = {admission:'free_trial',attempts_per_network:5,
-      daily_service_limit:1000,automatic_payment:false,shared_allowance:true};
+    readiness.free_first = {admission:'free_trial',attempts_per_network:trialAttemptLimit(profile),
+      daily_service_limit:OUTPUT_TRIAL_DAILY_LIMIT,automatic_payment:false,shared_allowance:true};
     readiness.first_check = {
       method: 'tools/call',
       params: {name: INPUT_VALIDATION_TOOL, arguments: {
@@ -14656,7 +14674,7 @@ async function handleCatalogReadCommand(payload, request, env) {
     ]}],
     metadata: {operation, product_profile: profile,
       evaluation_performed: false, attempt_consumed: false, authorization_granted: false,task_progress:taskStage('setup'),
-      human_review_required: true, task_persisted: false}
+      human_review_required: true, task_persisted: false, trace_id: traceIdFromRequest(request)}
   };
   await logFunnelEvent(request, operation, env);
   await logA2aTaskStage(request,env,task.metadata.task_progress);
@@ -17092,7 +17110,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       headers: {
         "access-control-allow-origin": "*",
         "access-control-allow-methods": "GET, POST, OPTIONS",
-        "access-control-allow-headers": "content-type, idempotency-key, x-client-id, authorization, mcp-method, mcp-name, x-payment-tx, x-payment-signature, payment-signature, x-payment-trace-id, x-production-key, mcp-protocol-version, a2a-version, x-trace-id, x-task-token, x-agenda-recovery-id"
+        "access-control-allow-headers": "content-type, idempotency-key, x-client-id, authorization, mcp-method, mcp-name, x-payment-tx, x-payment-signature, payment-signature, x-payment-trace-id, x-production-key, mcp-protocol-version, a2a-version, x-trace-id, x-task-token, x-agenda-recovery-id, x-agenda-journey-id"
       }
     });
   }

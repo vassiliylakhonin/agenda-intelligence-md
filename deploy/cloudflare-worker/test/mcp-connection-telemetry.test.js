@@ -91,7 +91,7 @@ test('failed telemetry never changes a valid discovery response', async () => {
 });
 
 test('advertised x402 free allowance agrees with the actual product policy', async () => {
-  for (const [profile, allowance] of [['agent_output_verification', 5], ['agentic_interaction_trust', 2]]) {
+  for (const [profile, allowance] of [['agent_output_verification', 10], ['agentic_interaction_trust', 10]]) {
     const response = await handleRequest(new Request('https://example.test/.well-known/x402'), { ...env, AGENT_PROFILE: profile });
     const body = await response.json();
     assert.ok(body.pricing_scope.includes(`${allowance} free trial attempts`));
