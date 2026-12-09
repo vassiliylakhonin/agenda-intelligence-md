@@ -1,5 +1,5 @@
 import { PAYMENT_CLIENT_SCRIPT } from "./payment-client.js";
-import { BASE_USDC_CONTRACT, BASE_USDC_WALLET, VERSION } from "./profiles.js";
+import { BASE_USDC_CONTRACT, BASE_USDC_WALLET, SUPPORT_CONTACT_EMAIL, TIER_BANKABILITY_DOSSIER_USDC_AMOUNT, VERSION } from "./profiles.js";
 
 export function handleBankabilityUiRequest(request, env = {}) {
   const url = new URL(request.url);
@@ -370,17 +370,21 @@ export function handleBankabilityUiRequest(request, env = {}) {
               </p>
             </div>
             <div style="text-align:right;">
-              <span style="font-size:22px; font-weight:800; color:var(--text); font-family:var(--font-mono);">$25</span>
-              <span style="font-size:12px; color:var(--accent);">USDC (Base)</span>
+              <span style="font-size:22px; font-weight:800; color:var(--text); font-family:var(--font-mono);">${TIER_BANKABILITY_DOSSIER_USDC_AMOUNT} USDC</span>
+              <span style="font-size:12px; color:var(--accent);">on Base</span>
             </div>
           </div>
 
-          <button class="btn btn-pay" id="btnPayUnlock">
-            <span>🦊 Pay $25 USDC with Brave Wallet on Base</span>
-          </button>
-          <div id="payStatus" style="font-size:12px; color:var(--muted); margin-top:8px; text-align:center; font-family:var(--font-mono);">
-            Direct settlement to: <span style="color:var(--accent);">${BASE_USDC_WALLET.slice(0, 10)}...${BASE_USDC_WALLET.slice(-6)}</span>
-          </div>
+          <p>The preview is free. For a reviewed analysis or help without a wallet,
+            <a href="mailto:${SUPPORT_CONTACT_EMAIL}?subject=Corridor%20analysis%20scope%20and%20quote">discuss the scope and request a quote</a>.
+            That is separate from the automated export.</p>
+          <p>Agent clients: <a href="/.well-known/x402">see the exact operation and x402 payment terms</a>.</p>
+          <details>
+            <summary>Browser wallet payment or recovery (legacy)</summary>
+            <p>This path needs both a Base USDC transfer and a signature for the exact request. Do not send a standalone transfer.</p>
+            <button class="btn btn-pay" id="btnPayUnlock">Pay ${TIER_BANKABILITY_DOSSIER_USDC_AMOUNT} USDC in a Base wallet</button>
+            <div id="payStatus" role="status" style="font-size:12px; color:var(--muted); margin-top:8px; text-align:center; font-family:var(--font-mono);"></div>
+          </details>
         </div>
 
         <!-- Unlocked Full Dossier View (Hidden until paid) -->
@@ -584,7 +588,7 @@ ${PAYMENT_CLIENT_SCRIPT}
     }
 
     var pendingDossierPayment = null;
-    // Pay $25 USDC with Brave Wallet on Base
+    // Legacy browser wallet checkout (explicit opt-in).
     btnPayUnlock.onclick = async function() {
       if (btnPayUnlock.disabled) return;
       if (!window.ethereum) {

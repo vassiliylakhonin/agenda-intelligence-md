@@ -1241,9 +1241,9 @@ async function runFinancialGuardSimulation(e) {
       '<span style="color:#b45309;">await</span> guard.<span style="color:#1d4ed8;">protect</span>(tx, () =&gt; wallet.<span style="color:#1d4ed8;">sendTransaction</span>(tx));</code>' +
       '</div>' +
       '<div style="margin-top:12px; padding-top:10px; border-top:1px solid ' + border + '; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">' +
-      '<span style="font-size:12px; font-weight:600; color:var(--muted);">Pro Deployment:</span>' +
-      '<button type="button" onclick="payWithBaseWallet(${TIER_PRO_USDC_AMOUNT})" style="background:#0052FF; color:#fff; border:none; padding:4px 12px; border-radius:4px; font-size:12px; font-weight:600; cursor:pointer;">Pay $${TIER_PRO_USDC_AMOUNT} Pro (Base USDC)</button>' +
-      '<a href="https://paypal.me/vaskenzy/${TIER_PRO_USDC_AMOUNT}USD" target="_blank" style="background:#166534; color:#fff; padding:4px 12px; border-radius:4px; font-size:12px; font-weight:600; text-decoration:none;">PayPal $${TIER_PRO_USDC_AMOUNT} Pro</a>' +
+      '<a href="mailto:${SUPPORT_CONTACT_EMAIL}?subject=Agenda%20Pro%20scope%20and%20quote">Discuss deployment and request an invoice</a>' +
+      '<details><summary>Legacy browser wallet activation</summary>' +
+      '<button type="button" onclick="payWithBaseWallet(${TIER_PRO_USDC_AMOUNT})">Activate Pro (${TIER_PRO_USDC_AMOUNT} USDC on Base)</button></details>' +
       '</div>' +
       '</div>';
     resDiv.innerHTML += '<details><summary>Full structured response</summary><pre>' + safeHtml(JSON.stringify(data, null, 2)) + '</pre></details>';
@@ -1448,7 +1448,7 @@ async function payWithBaseWallet(amountUsd) {
   if (!window.ethereum) {
     statusDiv.style.background = '#fef2f2';
     statusDiv.style.color = '#991b1b';
-    statusDiv.innerHTML = '<strong>No EVM Wallet Detected:</strong> Please use a Web3 browser (Brave, MetaMask, Coinbase Wallet) or send <strong>' + amountUsd + ' USDC</strong> directly to Base wallet:<br><code style="user-select:all; display:block; margin:6px 0; background:#fff; padding:4px;">${BASE_USDC_WALLET}</code>(Base Chain ID: 8453). After payment, email tx hash to <a href="mailto:${SUPPORT_CONTACT_EMAIL}">${SUPPORT_CONTACT_EMAIL}</a>.';
+    statusDiv.innerHTML = '<strong>No compatible browser wallet detected.</strong> Do not send USDC manually: a transfer alone cannot activate access. <a href="mailto:${SUPPORT_CONTACT_EMAIL}?subject=Agenda%20Pro%20scope%20and%20quote">Discuss scope and request an invoice</a> instead.';
     return;
   }
 

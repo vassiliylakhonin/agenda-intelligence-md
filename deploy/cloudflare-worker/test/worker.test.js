@@ -852,8 +852,8 @@ test("Agent economy manifests: security.txt, owners.json, x402, payment-manifest
   assert.equal(x402JsonRes.status, 200);
   const x402Data = await x402Res.json();
   assert.equal(x402Data.x402_version, "1.0");
-  assert.equal(x402Data.pricing_models.tier_2_pro.price, 49.0);
-  assert.equal(x402Data.pricing_models.tier_3_deal_dossier.pilot_price, 49.0);
+  assert.equal(x402Data.additional_offerings.pricing_models.tier_2_pro.price, 49.0);
+  assert.equal(x402Data.additional_offerings.pricing_models.tier_3_deal_dossier.pilot_price, 49.0);
   const usdcRail = x402Data.payment_rails.find((r) => r.method === "usdc_on_base");
   assert.equal(usdcRail.chain, "base");
   assert.equal(usdcRail.chain_id, 8453);
@@ -9312,7 +9312,9 @@ test("GET /corridor-bankability returns HTML with Brave Wallet connection", asyn
   const html = await res.text();
   assert.ok(html.includes("Trans-Caspian Corridor Bankability Screener"));
   assert.ok(html.includes("Connect Brave Wallet"));
-  assert.ok(html.includes("Pay $25 USDC with Brave Wallet on Base"));
+  assert.ok(html.includes("Pay 25 USDC in a Base wallet"));
+  assert.ok(html.includes("Browser wallet payment or recovery (legacy)"));
+  assert.ok(html.includes("discuss the scope and request a quote"));
   assert.ok(html.includes("0x5b5296A3a7bAc0F5F096F93b60C1c121f2e5c663"));
 });
 

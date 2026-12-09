@@ -61,19 +61,23 @@ export function profilePaymentManifest(base,profile,origin,env,tools) {
   const standard=x402Enabled(env),offers=machineOffers(profile,origin,env,tools);
   const tier=profile==='m2m_escrow_arbiter'?'tier_micro_dispute':'tier_micro_check';
   const primary={...base.pricing_models[tier],...(standard?{auth_type:'x402_v2_payment_authorization',signature_header:'PAYMENT-SIGNATURE',settlement_header:'PAYMENT-RESPONSE'}:{})};
-  const activeModels=env.BILLING_MODE==='pay_per_call'?{[tier]:primary,
-    ...(offers.some(item=>item.tool==='corridor_bankability_screen')?{tier_bankability_dossier:base.pricing_models.tier_bankability_dossier}:{})}
-    : financialGuardFreePilot(profile,env)
-      ? {tier_1_sandbox:base.pricing_models.tier_1_sandbox}
-      : base.pricing_models;
+  const paidOffers=offers.filter(item=>item.payment_required);
+  const activeModels={
+    ...(paidOffers.some(item=>item.tool!=='corridor_bankability_screen')?{[tier]:primary}:{}),
+    ...(paidOffers.some(item=>item.tool==='corridor_bankability_screen')?{tier_bankability_dossier:base.pricing_models.tier_bankability_dossier}:{}),
+    ...(financialGuardFreePilot(profile,env)?{tier_1_sandbox:base.pricing_models.tier_1_sandbox}:{}),
+  };
   return {...base,...settlementDiscovery(origin),x402_version:standard?'2.0':base.x402_version,x402Version:standard?2:1,
     integration_status:standard?'x402 v2 exact Base native USDC implemented; official-client offline tests passed. Maintainer live settlement not exercised. Legacy request-signed payments remain supported.':base.integration_status,
-    pricing_models:activeModels,pricing_models_scope:'Paid operations of this host; free trials are separate and allowance-limited. In freemium mode consult offers and the actual admission response.',
-    additional_offerings:{scope:'Shared optional catalog, not automatically purchased or included in a call. Confirm availability and scope before paying.',pricing_models:base.pricing_models},
+    pricing_models:activeModels,pricing_models_scope:'Only tiers applicable to this host’s published offers. Use offers for operation-level prices and the exact endpoint challenge before paying.',
+    additional_offerings:{scope:'Separate commercial catalog, not a quote or instructions to pay. For human-delivered services, agree scope and request an invoice.',pricing_models:base.pricing_models},
     offers,payment_quote_policy:'Obtain the current 402 challenge from the exact evaluation endpoint before authorizing a payment. Cached discovery is not a payment instruction.',machine_contract_url:origin+'/.well-known/agent-contract.json',
     payment_rails:[...(standard?[{method:'x402_v2',scheme:'exact',network:'eip155:8453',asset:'USDC',
       requirement_header:'PAYMENT-REQUIRED',signature_header:'PAYMENT-SIGNATURE',settlement_header:'PAYMENT-RESPONSE',
       mcp_request_meta:'x402/payment',mcp_response_meta:'x402/payment-response',
-      settlement:'Performed through the exact evaluation request; /v1/settle is the separate legacy activation path.',supported:true}]:[]),
-      ...base.payment_rails.map(rail=>({...rail,scope:rail.method==='usdc_on_base'?'Legacy transaction-hash and request-signature path.':'Optional human-arranged services only; not an automatic evaluation payment proof.'}))]};
+      settlement:'Performed through the exact evaluation request. No separate /v1/settle call is required.',supported:true}]:[]),
+      ...base.payment_rails.map(rail=>({...rail,
+        ...(rail.method==='usdc_on_base'
+          ? {scope:'Legacy compatibility only: continue an existing transaction-hash and request-signature workflow. A direct transfer alone does not unlock an evaluation.',recommended_for_new_calls:false}
+          : {scope:'Human-arranged services only. Agree scope and request an invoice before sending funds. Not an evaluation payment proof.',recommended_for_new_calls:false})}))]};
 }
