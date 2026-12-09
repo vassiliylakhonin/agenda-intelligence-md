@@ -72,9 +72,15 @@ mirrors, or validation tests. Bypass the hook in emergencies with `git push
 
 ## Where a new rule goes
 
-`AGENTS.md` is the contract and stays short; detail that grows with the product lives in `docs/` and is reached from it by a pointer — see AGENTS.md "Where a new rule goes". A rule belongs inline only if it is needed before any output.
+Keep contributor guidance in the guide for the relevant workflow. Start with [local checks](docs/local-checks.md) for validation or the [Worker architecture guide](docs/vertical-workers.md) for hosted changes. Add checks for rules that can be enforced by tests; do not rely on prose alone.
 
-Two of those files are load-bearing for tests. Adding a routing term means editing [`docs/geography-routing.md`](docs/geography-routing.md) and `llms.txt`: `tests/test_product_shell.py::test_routing_terms_documented_in_canon` reads those two and no longer reads `AGENTS.md`.
+When adding a routing term, update both [geography routing](docs/geography-routing.md) and [the machine-readable guide](llms.txt). `tests/test_product_shell.py::test_routing_terms_documented_in_canon` checks both.
+
+## What to keep
+
+- [Local checks](docs/local-checks.md) and [deployment guides](docs/deployment/) describe maintained workflows.
+- [Evaluation inputs and results](evals/) include dated fixtures and reproducibility evidence. Keep historical baselines intact; save exploratory output outside the checkout unless intentionally adding a new declared run.
+- Generated Worker bundles, examples, and packaged mirrors are dependencies, not disposable build output. Regenerate the canonical source or follow the dual-copy workflow below before changing them.
 
 ## Validation Commands
 ```bash
