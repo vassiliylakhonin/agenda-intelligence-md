@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { handleRequest, agentCard } from '../src/index.js';
 import { WORKED_EXAMPLES } from '../src/worked-examples.js';
 import { catalogOperation } from '../src/catalog-demo.js';
+import { cardExtensionParams } from '../src/card-extension.js';
 
 const origin = 'https://example.test';
 const headers = {'content-type':'application/json', 'a2a-version':'1.0',
@@ -45,6 +46,52 @@ test('every published text-only catalogue starter returns an honest read-only re
     assert.equal(events.filter(e=>e?.step==='catalog_trial_options').length,12);
     assert.ok(!events.some(e=>['agenda_intelligence_a2a_usage','agenda_intelligence_payment'].includes(e?.event)));
   } finally {console.log=log;globalThis.fetch=fetch;}
+});
+
+test('a canonical 1.0 card yields a runnable no-payment first request for all profiles', async () => {
+  const log = console.log;
+  console.log = () => {};
+  try {
+    for (const profile of Object.keys(WORKED_EXAMPLES)) {
+      const env = {AGENT_PROFILE:profile, BILLING_MODE:'pay_per_call', WORKER_FREE_TRIAL:'1'};
+      const card = await (await handleRequest(new Request(origin+'/.well-known/agent-card.json'),env)).json();
+      assert.equal(card.x_agenda_intelligence,undefined);
+      const handbook = cardExtensionParams(card).x_agenda_intelligence.catalog_onboarding;
+      const wire = handbook.first_wire_request;
+      assert.equal(wire.url,card.supportedInterfaces[0].url);
+      assert.equal(wire.headers['A2A-Version'],card.supportedInterfaces[0].protocolVersion);
+      assert.deepEqual(JSON.parse(wire.body).params.configuration,{});
+      const response = await handleRequest(new Request(wire.url,{method:wire.method,headers:wire.headers,body:wire.body}),env);
+      assert.equal(response.status,200,profile);
+      assert.equal(response.headers.get('payment-required'),null);
+      const task = (await response.json()).result.task;
+      const data = task.artifacts[0].parts.find(part=>part.data).data;
+      assert.equal(data.kind,wire.expected_result_kind);
+      assert.equal(data.product_profile,profile);
+      assert.equal(data.evaluation_performed,false);
+      assert.equal(data.attempt_consumed,false);
+      assert.equal(data.authorization_granted,false);
+      assert.equal(task.metadata.task_persisted,false);
+      if (profile === 'agenda') {
+        for (const id of ['agenda-audit-claims','agenda-source-coverage','agenda-quote-verification','agenda-signals']) {
+          const skill = card.skills.find(s=>s.id===id);
+          assert.match(skill.description,/Local packaged MCP handoff; the hosted A2A endpoint does not run this tool/);
+          assert.deepEqual(skill.examples,[]);
+        }
+      }
+    }
+  } finally {
+    console.log = log;
+  }
+});
+
+test('only empty native A2A configuration stays in the read-only catalogue path', () => {
+  const body = envelope('Show input requirements');
+  assert.equal(catalogOperation({...body,params:{...body.params,configuration:{}}},'agenda'),'catalog_input_requirements');
+  for (const configuration of [null, [], false, {returnImmediately:true}, {acceptedOutputModes:['text/plain']}]) {
+    assert.equal(catalogOperation({...body,params:{...body.params,configuration}},'agenda'),null);
+  }
+  assert.equal(catalogOperation({...body,method:'message/send',params:{...body.params,configuration:{}}},'agenda'),null);
 });
 
 test('catalogue requirements use the serving contract and trial options respect disabled campaigns', async () => {

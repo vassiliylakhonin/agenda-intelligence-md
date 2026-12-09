@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { agentCard, toSpecWireCard, mcpServerCard } from '../src/index.js';
 import { CARD_DESCRIPTIONS } from '../src/card-descriptions.js';
+import { A2A_TRIAL_URI } from '../src/a2a-trial.js';
 import { TRIAL_PROFILES } from '../src/trial-profiles.js';
 import { routingToolForProfile } from '../src/pricing-policy.js';
 import { validateAgentCard } from '../scripts/verify-agent-card.js';
@@ -20,7 +21,7 @@ for (const profile of Object.keys(TRIAL_PROFILES)) {
         if (profile === 'agent_output_verification') {
           const first = original.slice(0, original.indexOf('. ') + 1);
           assert.ok(card.description.startsWith(first + ' No-wallet trial:'));
-          assert.ok(card.description.endsWith(original.slice(first.length + 1)));
+          assert.ok(card.description.includes(original.slice(first.length + 1)));
           assert.match(card.description, /MCP free_trial_status, then review_answer for findings by line or free_trial for a structured claim audit/);
           assert.match(card.description, /status tool links to local review-answer/);
           const review = card.x_agenda_intelligence.onboarding.first_evaluation.simple_answer_review;
@@ -28,12 +29,18 @@ for (const profile of Object.keys(TRIAL_PROFILES)) {
           assert.equal(review.input_check_tool, 'validate_input');
           assert.match(review.local_fallback, /local_alternative/);
         } else {
-          assert.ok(card.description.startsWith(original + ' No-wallet trial:'));
+          assert.ok(card.description.startsWith(original + ' A2A setup:'));
+          assert.match(card.description, /No-wallet trial:/);
           assert.match(card.description, /MCP free_trial_status, then free_trial with its inputSchema arguments/);
         }
-        assert.match(card.description, /for A2A use x_agenda_intelligence\.a2a_free_trial/i);
+        assert.ok(card.description.includes(A2A_TRIAL_URI));
+        assert.match(card.description, /capabilities\.extensions.*params\.status_wire_request first/);
+        assert.ok(card.capabilities.extensions.some(extension => extension.uri === A2A_TRIAL_URI));
+        assert.equal(card.x_agenda_intelligence.onboarding.first_evaluation.a2a.wire_card_extension_uri,A2A_TRIAL_URI);
         assert.match(card.description, /Shared-network limits and configured authentication apply/);
-      } else assert.equal(card.description, original);
+      } else assert.ok(card.description.startsWith(original + ' A2A setup:'));
+      assert.match(card.description, /send "Show input requirements" alone/);
+      assert.doesNotMatch(card.description, /x_agenda_intelligence\.a2a_free_trial/);
       assert.equal(mcpServerCard(request, env).description, card.description);
       assert.deepEqual(validateAgentCard(toSpecWireCard(card)), []);
     }

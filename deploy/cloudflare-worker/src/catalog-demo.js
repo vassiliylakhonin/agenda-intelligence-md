@@ -3,9 +3,13 @@ import { reviewSummary } from './product-workflows.js';
 import { CATALOG_CASES } from './catalog-cases.js';
 
 export const CATALOG_DEMO_PROMPT = 'Show a free worked example';
+export const CATALOG_INPUT_PROMPT = 'Show input requirements';
+const PACKAGED_ONLY_SKILLS = new Set([
+  'agenda-audit-claims', 'agenda-source-coverage', 'agenda-quote-verification', 'agenda-signals'
+]);
 export const CATALOG_STARTERS = Object.freeze([
   {prompt: CATALOG_DEMO_PROMPT, operation: 'worked_example'},
-  {prompt: 'Show input requirements', operation: 'catalog_input_requirements'},
+  {prompt: CATALOG_INPUT_PROMPT, operation: 'catalog_input_requirements'},
   {prompt: 'Show free trial options', operation: 'catalog_trial_options'}
 ]);
 
@@ -18,7 +22,13 @@ export function catalogOperation(body, profile) {
       !['string', 'number'].includes(typeof body.id) ||
       (typeof body.id === 'number' && !Number.isFinite(body.id))) return null;
   const params = body.params;
-  if (!params || Object.keys(params).some(key => key !== 'message')) return null;
+  if (!params || Object.keys(params).some(key => !['message', 'configuration'].includes(key))) return null;
+  // The upstream A2A SDK sends an empty configuration object even when
+  // the caller requests no options. No non-empty configuration is setup.
+  if (Object.hasOwn(params, 'configuration') &&
+      (body.method !== 'SendMessage' || !params.configuration ||
+        typeof params.configuration !== 'object' || Array.isArray(params.configuration) ||
+        Object.keys(params.configuration).length !== 0)) return null;
   const message = params.message;
   if (!message || Object.keys(message).some(key => !['messageId', 'message_id', 'role', 'parts', 'kind'].includes(key)) ||
       !['ROLE_USER', 'user'].includes(message.role) || !Array.isArray(message.parts) || message.parts.length !== 1) return null;
@@ -46,13 +56,19 @@ export function addCatalogOnboarding(card, profile, origin) {
   const intents = card.skills.flatMap(skill => (skill.examples || [])
     .filter(value => !isJsonExample(value) && !CATALOG_STARTERS.some(item => item.prompt === value))
     .map(text => ({skill_id: skill.id, text})));
-  card.skills = card.skills.map(skill => ({...skill, examples: (skill.examples || []).filter(isJsonExample)}));
+  card.skills = card.skills.map(skill => ({
+    ...skill,
+    description: PACKAGED_ONLY_SKILLS.has(skill.id)
+      ? 'Local packaged MCP handoff; the hosted A2A endpoint does not run this tool. ' + skill.description
+      : skill.description,
+    examples: (skill.examples || []).filter(isJsonExample)
+  }));
   const focus = CATALOG_CASES[profile];
   const starters = focus ? [{prompt: focus[0], operation: 'focused_worked_example'}, ...CATALOG_STARTERS] : CATALOG_STARTERS;
   card.skills[0] = {
     ...card.skills[0],
     description: (focus ? focus[1] + ' Send "' + focus[0] + '" alone for a free saved case. ' : '') + card.skills[0].description +
-      ` Send "${CATALOG_DEMO_PROMPT}", "Show input requirements" or "Show free trial options" alone for read-only setup without payment or a trial attempt. These commands do not evaluate your input. Other evaluation examples use the published input contract and admission.`,
+      ` Send "${CATALOG_DEMO_PROMPT}", "Show input requirements" or "Show free trial options" alone for read-only setup without payment or a trial attempt. These commands do not evaluate your input. Check access separately before an evaluation; do not pay automatically.`,
     inputModes: [...new Set([...(card.skills[0].inputModes || card.defaultInputModes || []), 'text/plain'])],
     examples: [...starters.map(item => item.prompt), ...card.skills[0].examples]
   };
@@ -67,6 +83,16 @@ export function addCatalogOnboarding(card, profile, origin) {
   card.x_agenda_intelligence.catalog_onboarding = {
     schema_version: 1, endpoint: `${origin}/message/send`, method: 'SendMessage',
     commands: starters,
+    first_wire_request: {
+      url: `${origin}/message/send`,
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'A2A-Version': '1.0'},
+      body: JSON.stringify({jsonrpc: '2.0', id: 'catalog-input-requirements', method: 'SendMessage',
+        params: {message: {messageId: 'catalog-input-requirements', role: 'ROLE_USER',
+          parts: [{text: CATALOG_INPUT_PROMPT}]}, configuration: {}}}),
+      expected_result_kind: 'catalog_input_requirements',
+      instruction: 'Replace both IDs for a new request. Send the body as raw JSON. Honor configured authentication; do not attach evidence or payment.'
+    },
     input: 'Send one exact command as a single text part, without case data, metadata or continuation.',
     evaluation_performed: false, attempt_consumed: false, authorization_granted: false,
     evaluation_intents: intents,
