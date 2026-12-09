@@ -1,3 +1,5 @@
+import { MOINTY_CASE_PATH, MOINTY_CASE_TITLE, MOINTY_CASE_DESCRIPTION } from './mointy-rail-case.js';
+
 // Published, read-only work samples. These are not callable A2A or MCP skills.
 export const PUBLIC_RESEARCH_CASES = Object.freeze([
   {
@@ -21,6 +23,13 @@ export const PUBLIC_RESEARCH_CASES = Object.freeze([
     path: '/research/aktau-port-financing',
     description: 'Reconcile the EBRD loan and grant ceilings with disclosed Aktau terminal costs. A difference is not by itself a funding gap.',
     queries: ['EBRD Aktau Port Modernisation loan grant financing', 'Middle Corridor Aktau container terminal announced financing'],
+  },
+  {
+    id: 'mointy-kyzylzhar-railway',
+    title: MOINTY_CASE_TITLE,
+    path: MOINTY_CASE_PATH,
+    description: MOINTY_CASE_DESCRIPTION,
+    queries: ['Mointy Kyzylzhar railway length 322.3 366 km', 'Moiynty Kyzylzhar Middle Corridor rail opening freight capacity financing'],
   },
 ]);
 

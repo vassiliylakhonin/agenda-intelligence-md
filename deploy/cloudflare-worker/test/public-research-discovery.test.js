@@ -8,13 +8,14 @@ const cases = [
   '/research/kazakhstan-china-border-crossing-times',
   '/research/ecmr-d25a-handoff',
   '/research/aktau-port-financing',
+  '/research/mointy-kyzylzhar-railway',
 ];
 const dataPath = cases[0] + '.json';
 const manifest = '/.well-known/corridor-research.json';
 const request = (path, env={}, host=origin) =>
   handleRequest(new Request(host+path,{headers:{accept:'text/html'}}),env);
 
-test('three evidence cases have canonical HTML, visible entry points and read-only catalog entries', async () => {
+test('published evidence cases have canonical HTML, visible entry points and read-only catalog entries', async () => {
   const env = {AGENT_PROFILE:'agenda', RESEARCH_ENABLED:'1'};
   const [directory, research, guide, sitemap, catalog, data] = await Promise.all([
     request('/project-directory',env).then(r=>r.text()),
