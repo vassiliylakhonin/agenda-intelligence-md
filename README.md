@@ -139,7 +139,7 @@ For CLI input, save `{"answer": "...", "sources": [...]}` as `answer.json`, then
 
 `agenda-intelligence review-answer answer.json --strict --format json`
 
-`--strict` exits nonzero when revision is required. See the [input contract and limitations](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/integrations/rag-output.md) and the [runnable LangGraph repair loop](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/examples/langgraph-output-verification/README.md).
+`--strict` exits nonzero when revision is required. See the [input contract and limitations](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/integrations/rag-output.md) and the [runnable LangGraph repair loop](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/examples/langgraph-output-verification/README.md).
 
 Small, hand-labelled [diagnostics](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/evals/claim_checks/README.md) report misses and false positives as well as catches. [Exact source offsets, explicit opt-in arithmetic, named table cells, and PR summaries](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/evidence-diagnostics.md) are available in the local package. No factuality or general hallucination-detection claim.
 
@@ -176,8 +176,8 @@ For local document review and HTML reports, use the [file-review guide](https://
 
 | Your workflow | Start here |
 | --- | --- |
-| Python or command line | [Quickstart](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/quickstart.md) · [service functions](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/src/agenda_intelligence/services.py) |
-| Local MCP over stdio | [MCP setup and tool catalog](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/MCP.md) |
+| Python or command line | [Quickstart](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/quickstart.md) · [service functions](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/src/agenda_intelligence/services.py) |
+| Local MCP over stdio | [MCP setup and tool catalog](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/MCP.md) |
 | Hosted MCP | [Hosted quickstart](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/deployment/hosted-quickstart.md) |
 | Agent repair loops | [Integration guides](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/integrations/README.md) |
 | HTTP or A2A | [HTTP API](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/deployment/http-api.md) · [agent-native access](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/deployment/agent-native-access.md) |
@@ -212,7 +212,7 @@ See the [workspace guide](https://github.com/vassiliylakhonin/agenda-intelligenc
 | Explore | Links |
 | --- | --- |
 | Examples | [Runnable examples](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/examples/README.md) · [Before / after](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/examples/before-after/README.md) · [EU AI Act](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/examples/source-backed/eu-ai-act.md) |
-| Contracts | [Schemas](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/v1.27.1/schemas/v1/) · [Source policy](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/SOURCE_POLICY.md) |
+| Contracts | [Schemas](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/schemas/v1/) · [Source policy](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/SOURCE_POLICY.md) |
 | Status and evidence | [Evaluation](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/evaluation.md) · [Adoption record](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/ADOPTION.md) · [Roadmap](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/ROADMAP.md) |
 | Deeper reference | [AnalysisBank](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/analysis-bank/README.md) · [Vertical worker architecture](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/vertical-workers.md) · [Local checks](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/local-checks.md) |
 | Development | [Contributing](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/CONTRIBUTING.md) · [Local checks](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/local-checks.md) |
