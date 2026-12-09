@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "evals" / "claim_checks" / "numeric_comparability.py"
 CASES = SCRIPT.with_name("numeric_comparability_cases.json")
+HOLDOUT = SCRIPT.with_name("numeric_comparability_holdout.json")
 COMPARE = runpy.run_path(str(SCRIPT))["compare"]
 
 
@@ -88,3 +89,42 @@ def test_public_reviewer_note_keeps_provenance_and_requests_a_document():
     assert "World Bank Component 1 financing announcement" in output.stdout
     assert "route-options table" in output.stdout
     assert "**Request/check:** KTZ approved alignment schedule" in output.stdout
+
+
+def test_offline_holdout_matches_the_frozen_routing_labels():
+    result = cli("--cases", str(HOLDOUT), "--check")
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["summary"]["all_expected_statuses_match"]
+    assert data["summary"]["outcomes"] == {
+        "numeric_agreement": 1,
+        "cannot_decide": 3,
+        "not_comparable": 5,
+        "numeric_disagreement": 1,
+    }
+    assert data["summary"]["false_conflict_alarms"] == 0
+    results = data["results"]
+    assert len(results) == 10
+    assert sum(row["kind"] == "public_snapshot" for row in results) == 6
+    assert sum(row["kind"] == "synthetic" for row in results) == 4
+    assert all(row["factuality_status"] == "not_assessed" for row in results)
+
+
+def test_holdout_labels_are_order_invariant():
+    for case in json.loads(HOLDOUT.read_text(encoding="utf-8"))["cases"]:
+        result = COMPARE(case["right"], case["left"], next_document=case["next_document"])
+        assert result["status"] == case["expected"]
+
+
+def test_wrong_scope_label_can_create_an_apparent_disagreement():
+    cases = json.loads(HOLDOUT.read_text(encoding="utf-8"))["cases"]
+    case = next(row for row in cases if row["id"] == "laos-subset-and-total")
+    left, right = case["left"], case["right"]
+    review_document = case["next_document"]
+    original = COMPARE(left, right, next_document=review_document)
+    assert original["status"] == "not_comparable"
+    # Change only the supplied label. The source still identifies this as the
+    # overall total, which the offline comparator cannot independently know.
+    mislabeled = COMPARE(left, {**right, "scope": left["scope"]}, next_document=review_document)
+    assert mislabeled["status"] == "numeric_disagreement"
+    assert mislabeled["factuality_status"] == "not_assessed"

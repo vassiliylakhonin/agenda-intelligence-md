@@ -169,3 +169,24 @@ that the labels could be obtained automatically.
   scopes. Request the approved KTZ alignment with endpoints, option,
   chainage and revision; ask for the as-built survey only if actual length
   is the question. Nothing here establishes construction or service status.
+
+## Offline holdout: Altynkol and China–Laos
+
+The separate [frozen holdout](numeric_comparability_holdout.json) includes six
+public-source pairs and four synthetic pairs. Labels were fixed before running
+the unchanged comparator. All ten match in either input order: one numerical
+agreement, three with a missing dimension, five to keep separate, and one with
+a matched-basis discrepancy. The set tests routing on supplied labels, not
+source extraction or general accuracy.
+
+```bash
+python evals/claim_checks/numeric_comparability.py --cases evals/claim_checks/numeric_comparability_holdout.json --check
+```
+
+For example, 76.9 and 76.4 hours on Altynkol remain unresolved because the
+basis of the 76.4-hour figure is not documented. For China–Laos, 427 cross-border
+freight trips are a subset of 2,023 total freight trips, not a second estimate
+of the same count. An intentional boundary test mislabels the overall total
+as cross-border. The comparator then reports a numerical disagreement, not a
+factual verdict. A reviewer must still check the annotations against each
+source. This holdout changes no installed checker, MCP behavior or deployment.
