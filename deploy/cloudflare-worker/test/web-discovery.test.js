@@ -96,3 +96,14 @@ test('home, case and directory distinguish the free demo from scoped eCMR work',
   assert.match(directory, /Corridor financing scenario demo/);
   assert.match(directory, /Discuss an eCMR exchange acceptance review/);
 });
+
+test('project directory foregrounds defined review tasks and not standalone payment or archive products', async () => {
+  const html = await (await get(root, '/project-directory')).text();
+  assert.ok(html.indexOf('Freight handoff checks and corridor research') < html.indexOf('AI output and approval checks'));
+  assert.match(html, /Prepare one eCMR exchange for acceptance/);
+  assert.match(html, /Supplier document review: see the deliverable/);
+  assert.match(html, /organisations linked above are not clients or partners/);
+  assert.doesNotMatch(html, /href="(?:[^"]*agent-financial-guard\.agendamcp|[^"]*m2m-escrow-arbiter\.agendamcp|\/document-archive|\/archive-review)/);
+  assert.match(html, /<details><summary>Other tools and experiments<\/summary>[\s\S]*?href="\/corridor-bankability-screener"/);
+  for (const path of ['/document-archive','/archive-review']) assert.equal((await get(root, path)).status, 200);
+});

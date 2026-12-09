@@ -1,41 +1,31 @@
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
-import { PUBLIC_RESEARCH_CASES, publishedCaseListHtml } from './public-research-cases.js';
+import { publishedCaseListHtml } from './public-research-cases.js';
 
 export const AGENDA_PUBLIC_ORIGIN = 'https://agendamcp.dpdns.org';
 export const PROJECT_DIRECTORY_PATH = '/project-directory';
 
 export const PUBLIC_PROJECT_GROUPS = [
-  ['AI evidence and agent governance', [
-    ['AI citation and quote checker', 'https://output-verification.agendamcp.dpdns.org/', 'Compare citations, quotes and figures in an AI answer or report against supplied sources.'],
-    ['AI agent permissions and delegation', 'https://interaction-trust.agendamcp.dpdns.org/', 'Check whether a proposed agent action has the identity, delegated scope and evidence a human reviewer needs.'],
-    ['Vizier: review a proposed agent action', 'https://vizier.agendamcp.dpdns.org/', 'Review one proposed action before execution. The caller must enforce the decision.'],
-    ['Wallet transaction evidence review', 'https://agent-financial-guard.agendamcp.dpdns.org/', 'Prepare a proposed transfer or token approval for human review, without signing it.'],
-    ['Escrow delivery evidence review', 'https://m2m-escrow-arbiter.agendamcp.dpdns.org/', 'Compare a delivered artifact to an agreed hash or schema and collect items for a reviewer.']
-  ]],
-  ['Central Asia, transport and trade evidence', [
-    ['Middle Corridor shipment documents', 'https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/', 'Review which documents are missing from a shipment file, including the Aktau–Baku route.'],
-    ['eCMR D25A handoff replay', '/research/ecmr-d25a-handoff', 'See a reproducible comparison of 20 synthetic sender and receiver XML pairs against UN/CEFACT D25A.'],
-    ['Copper shipment evidence', COPPER_CASE_PATH, 'Open a synthetic case about comparing loading and departure times; no purchase or shipment is authorized.'],
-    ['Kazakhstan–China border crossing times', '/research/kazakhstan-china-border-crossing-times', 'Reproduce CAREC crossing-time changes for Nur Zholy, Horgos and Altynkol from published sources.'],
-    ['Aktau Port financing: EBRD loan and grant reconciliation', '/research/aktau-port-financing', 'Compare public financing ceilings with disclosed project cost and see which signed records are still needed.'],
-    ['Corridor financing scenario demo', '/corridor-bankability-screener', 'Run a free comparison using supplied financing assumptions and example thresholds. Not a bankability assessment.'],
-    ['Middle Corridor infrastructure and investment evidence', 'https://corridor.agendamcp.dpdns.org/start', 'Read a bankability example and see how individual claims are linked to their sources.'],
-    ['Middle Corridor and Caspian research examples', '/research', 'See source-checked examples about route coordination, the Aktau hub and cargo versus container figures.'],
-    ['Kazakhstan market-entry evidence', 'https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/', 'Prepare a project file with your decision question, partner details and dated documents.'],
-    ['CIS counterparty and ownership evidence', 'https://cis-secondary-sanctions.agendamcp.dpdns.org/', 'Organize dated screening sources and ownership records for compliance review.'],
-    ['Gulf shipping and voyage documents', 'https://gulf-maritime-exposure.agendamcp.dpdns.org/', 'Prepare vessel, route and insurance evidence for a human shipping reviewer.'],
-    ['Critical minerals and supplier evidence', 'https://critical-minerals-due-diligence.agendamcp.dpdns.org/', 'Collect procurement or offtake documents and track missing evidence.'],
-    ['Export-control evidence preparation', 'https://dual-use-technology-export.agendamcp.dpdns.org/', 'Gather documents and identify unanswered questions for an export-control reviewer.'],
-    ['Trade evidence routing', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org/', 'Find the evidence review that matches a regional trade question.']
-  ]],
-  ['Procurement and document workspaces', [
-    ['Supplier Evidence Desk', '/supplier-desk', 'Use a browser-local checklist to prepare a supplier document pack and compare versions.'],
-    ['Supplier review sample and quote', '/supplier-review', 'Inspect a synthetic deliverable and learn what a scoped document review includes.'],
-    ['Local document archive workspace', '/document-archive', 'Organize files, compare versions and prepare a handover in the browser.'],
-    ['Document archive handover sample', '/archive-review', 'Inspect an example handover with duplicates, missing items and source references.']
-  ]]
+  ['Freight handoff checks and corridor research', [
+    ['Prepare one eCMR exchange for acceptance', RESEARCH_PORTFOLIO_PATH + '#freight-handoff-review', 'Compare one anonymized sender and receiver pair against agreed requirements. Get a list of changed, missing and unmatched fields to check before go-live.'],
+    ['Rail handoff example: CIM/SMGS', 'https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff', 'Replay a synthetic rail handoff and see which fields can be traced back to the source consignment note.'],
+    ['Central Asia project research', RESEARCH_PORTFOLIO_PATH + '#central-asia-research', 'For one route or project, distinguish published plans from financing and procurement milestones, with links to the underlying records.']
+  ],
+    ['The EU-backed Central Asia programme is developing a regional eCMR pilot.', 'Read the programme update', 'https://www.eeas.europa.eu/delegations/kazakhstan/central-asian-experts-advance-regional-pilot-digital-freight-transport_en']
+  ],
+  ['AI output and approval checks', [
+    ['Check citations and figures before publication', 'https://output-verification.agendamcp.dpdns.org/', 'Compare a draft with supplied sources. See which quotes, figures and references need a closer look.'],
+    ['Test one agent approval before launch', 'https://vizier.agendamcp.dpdns.org/playground#missing-grant', 'See what happens when an action lacks signed approval. Your application still decides whether to execute it.']
+  ],
+    ['The UK Financial Conduct Authority procured independent AI testing. That is evidence for testing a defined workflow, not demand for a generic checker.', 'See the award', 'https://www.sell2wales.gov.wales/search/show/search_view.aspx?ID=SEP542499']
+  ],
+  ['Supplier documents and evidence handover', [
+    ['Supplier document review: see the deliverable', '/supplier-review', 'See how a synthetic review separates conflicting or expired evidence from missing documents and identifies what to request next. Your team decides eligibility and approval.'],
+    ['Prepare a supplier evidence pack', '/supplier-desk', 'Use a browser-local workspace to organize files and compare versions before handing the pack to a reviewer.']
+  ],
+    ['The EBRD publishes different procurement forms for different procedures. Start from the actual requirements, not a generic checklist.', 'See the EBRD forms', 'https://www.ebrd.com/home/work-with-us/project-procurement/library-of-forms-and-alternative-options.html']
+  ]
 ];
 
 export function webPageHead({title, description, url, escapeHtml}) {
@@ -51,10 +41,10 @@ export function projectDirectoryHtml({origin, escapeHtml}) {
   const url = origin + PROJECT_DIRECTORY_PATH;
   const title = 'Central Asian Trade and Transport: Cases & Tools | Agenda Intelligence';
   const description = 'Published research by Vassiliy Lakhonin on Central Asian rail, ports, border crossings and freight documents, plus tools for evidence review.';
-  const featuredPaths = new Set(PUBLIC_RESEARCH_CASES.map(item => item.path));
-  const groups = PUBLIC_PROJECT_GROUPS.map(([label, items]) => `
-<section><h2>${escapeHtml(label)}</h2><ul>${items.filter(([, href]) => !featuredPaths.has(href)).map(([name, href, note]) =>
-  `<li><a href="${escapeHtml(href)}">${escapeHtml(name)}</a><p>${escapeHtml(note)}</p></li>`).join('')}</ul></section>`).join('');
+  const groups = PUBLIC_PROJECT_GROUPS.map(([label, items, [context, sourceName, sourceUrl]]) => `
+<section><h2>${escapeHtml(label)}</h2><ul>${items.map(([name, href, note]) =>
+  `<li><a href="${escapeHtml(href)}">${escapeHtml(name)}</a><p>${escapeHtml(note)}</p></li>`).join('')}</ul>
+<p class="market-context">${escapeHtml(context)} <a href="${escapeHtml(sourceUrl)}">${escapeHtml(sourceName)}</a>.</p></section>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${webPageHead({title,description,url,escapeHtml})}
 <link rel="ai-catalog" href="/.well-known/ai-catalog.json">
@@ -63,15 +53,16 @@ footer{box-sizing:border-box;max-width:var(--agenda-width);margin:auto;padding:1
 nav{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap}a{color:#205a4c;text-underline-offset:.2em}a:focus-visible{outline:3px solid #205a4c;outline-offset:3px}
 h1,h2,h3{line-height:1.15}h2{font-family:var(--agenda-serif)}h2{font-size:clamp(1.55rem,4vw,2.4rem)}
 h3{font-size:1.18rem;margin:0}p{max-width:68ch}section{border-top:1px solid #d8d9cf;padding:1.4rem 0}
-ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.1rem 2rem;padding:0}li{border-left:2px solid #d8d9cf;padding-left:.85rem}li a{font-weight:650}li p{margin:.45rem 0}.lead{font-size:1.12rem}
+ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.1rem 2rem;padding:0}li{border-left:2px solid #d8d9cf;padding-left:.85rem}li a{font-weight:650}li p{margin:.45rem 0}.lead{font-size:1.12rem}.market-context{font-size:.925rem;color:var(--agenda-muted)}details{margin:1rem 0}summary{cursor:pointer;font-weight:650}
 @media (min-width:39rem){[aria-labelledby="featured-cases"] ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 ${agendaEditorialCss}
 ${agendaNavCss}</style>
 </head><body class="agenda-editorial">${agendaNavHtml('projects')}
 <main><p class="agenda-kicker">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Central Asian trade and transport</h1>
-<p class="lead">Start with a published case, then choose a tool if you need to check your own materials. Reading the cases does not run an evaluation or require an account.</p>
+<p class="lead">Compare a freight handoff, verify a transport project update, or check a document pack before review. Start with a published case; no account is needed to read it.</p>
 <section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2><ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}
-<h2>Hire for a scoped review</h2><p><a href="${RESEARCH_PORTFOLIO_PATH}#freight-handoff-review">Discuss an eCMR exchange acceptance review</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#central-asia-research">Discuss a Central Asia research assignment</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#contact">General inquiries</a>. The examples and tools above are not client engagements.</p>
+<details><summary>Other tools and experiments</summary><ul><li><a href="/corridor-bankability-screener">Corridor financing scenario demo</a><p>Illustrative inputs only. Not a lender assessment.</p></li><li><a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/">Free trade evidence routing</a><p>Find the specialist review that matches a question.</p></li></ul><p><a href="${COPPER_CASE_PATH}">Copper shipment evidence example</a> · <a href="/.well-known/ai-catalog.json">Full machine-readable service catalog</a></p></details>
+<h2>Hire for a scoped review</h2><p><a href="${RESEARCH_PORTFOLIO_PATH}#freight-handoff-review">Discuss an eCMR exchange acceptance review</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#central-asia-research">Discuss a Central Asia research assignment</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#contact">General inquiries</a>. The public examples are independent. The organisations linked above are not clients or partners.</p>
 </main><footer><a href="/trust">Scope and limitations</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">Machine-readable guide</a></footer></body></html>`;
 }
