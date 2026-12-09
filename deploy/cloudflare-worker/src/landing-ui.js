@@ -401,7 +401,7 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
     <article class="card">
       <h2>Check a supplier’s documents</h2>
       <p>Get a source register, missing or conflicting evidence, and a list of documents to request. In the example, the questionnaire declares $2 million of cover and the certificate shows $1 million.</p>
-      <p><a href="/supplier-review?source=agenda-home#supplier-sample">See the supplier review sample</a></p>
+      <p><a href="/supplier-review?source=agenda-home#supplier-sample">See the supplier review sample</a> · <a href="/supplier-review?source=agenda-home#supplier-quote">Request a written quote</a></p>
     </article>
     <article class="card">
       <h2>Check citations in an AI report</h2>
@@ -410,7 +410,7 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
     </article>
   </section>
   <p class="home-help" id="access-summary">Saved examples use no trial attempts. Question routing is free. Human review required.</p>
-  <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a></p>
+  <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/?source=agenda-home&amp;example=1#worked-example">See the Aktau–Baku shipment example</a></p>
   <section class="home-research" aria-labelledby="published-research">
     <h2 id="published-research">Published research cases</h2>
     <ul>${publishedCaseListHtml(escapeHtml)}</ul>
