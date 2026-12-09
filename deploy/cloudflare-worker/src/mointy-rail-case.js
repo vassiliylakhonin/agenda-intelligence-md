@@ -1,5 +1,7 @@
 import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 
+import { PORTFOLIO_SCRIPT } from './portfolio-analytics.js';
+
 export const MOINTY_CASE_PATH = '/research/mointy-kyzylzhar-railway';
 export const MOINTY_CASE_TITLE = 'Mointy–Kyzylzhar: why 322.3 km and 366 km both appear';
 export const MOINTY_CASE_DESCRIPTION = 'Trace two published lengths for the Mointy–Kyzylzhar railway to different route options, and distinguish funding approval and track joining from freight availability.';
@@ -53,7 +55,7 @@ th,td{border-bottom:1px solid #ced7cd;padding:.7rem .65rem;vertical-align:top}th
 td,th{overflow-wrap:break-word}.reading{font-size:.93rem;color:#46564d}footer p{margin:.25rem 0}
 @media(max-width:36rem){.compare{grid-template-columns:1fr}table{font-size:.85rem}th,td{padding:.45rem .34rem}th[scope=row]{width:23%}}
 ${agendaNavCss}</style></head>
-<body><a class="skip" href="#main-content">Skip to content</a>${agendaNavHtml('projects', true)}
+<body data-portfolio-page="mointy"><a class="skip" href="#main-content">Skip to content</a>${agendaNavHtml('projects', true)}
 <main id="main-content"><article>
 <p class="kicker">Middle Corridor · Kazakhstan rail · Independent research</p>
 <h1>${escapeHtml(MOINTY_CASE_TITLE)}</h1>
@@ -80,5 +82,5 @@ ${agendaNavCss}</style></head>
 </tbody></table>
 <p class="reading">This is a public-source comparison, not a timetable, quote, or live capacity check. A missing record here does not prove that no such record exists.</p>
 </section>
-</article></main><footer><p><a href="/work-with-vassiliy#central-asia-research">Discuss a route or infrastructure research question with Vassiliy</a></p></footer></body></html>`;
+</article></main><footer><p><a data-portfolio-action="mointy_contact_click" href="/work-with-vassiliy#contact">Discuss a route or infrastructure research question with Vassiliy</a></p></footer><script src="${PORTFOLIO_SCRIPT}" defer></script></body></html>`;
 }
