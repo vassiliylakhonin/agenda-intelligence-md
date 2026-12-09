@@ -416,21 +416,23 @@ def _normalize_quote_text(value) -> str:
     return text.strip(" \t\"'.,;:!?()[]{}")
 
 
-def _evidence_item_content_text(item) -> str:
+def _evidence_item_content_fields(item) -> list[str]:
     if not isinstance(item, dict):
-        return ""
-    parts = [
-        item[field] for field in AGENT_OUTPUT_QUOTE_CONTENT_FIELDS if isinstance(item.get(field), str) and item[field]
+        return []
+    # Each field is a separate supplied excerpt. Concatenation could create a
+    # phrase that never occurs verbatim in any field.
+    return [
+        normalized
+        for field in AGENT_OUTPUT_QUOTE_CONTENT_FIELDS
+        if isinstance(item.get(field), str) and (normalized := _normalize_quote_text(item[field]))
     ]
-    return _normalize_quote_text("\n".join(parts))
 
 
 def _quote_matches_evidence_content(quote_text, item) -> bool:
     needle = _normalize_quote_text(quote_text)
     if len(needle) < AGENT_OUTPUT_MIN_QUOTE_CHARS:
         return False
-    haystack = _evidence_item_content_text(item)
-    return bool(haystack) and needle in haystack
+    return any(_find_quote_fragment(needle, field) is not None for field in _evidence_item_content_fields(item))
 
 
 def _claim_has_matched_quote(claim: dict, evidence_by_id: dict) -> bool:
@@ -516,7 +518,7 @@ def agent_output_verification(request_json: dict) -> dict:
             continue
         mismatch = any(
             isinstance(quote, dict)
-            and _evidence_item_content_text(evidence_by_id.get(quote.get("evidence_id")))
+            and _evidence_item_content_fields(evidence_by_id.get(quote.get("evidence_id")))
             and len(_normalize_quote_text(quote.get("quote") or quote.get("text") or ""))
             >= AGENT_OUTPUT_MIN_QUOTE_CHARS
             and not _quote_matches_evidence_content(

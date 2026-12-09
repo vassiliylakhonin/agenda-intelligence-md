@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from jsonschema import Draft202012Validator
 
 from agenda_intelligence import a2a_adapter, http_api, services
@@ -206,3 +207,29 @@ def test_a2a_dispatch_missing_request_errors():
     }
     response = a2a_adapter.handle_jsonrpc(payload)
     assert response["error"]["code"] == -32602
+
+
+@pytest.mark.parametrize(
+    "fields,quote,matched",
+    [
+        ({"content": "Depot handled 115 deliveries."}, "15 deliveries", False),
+        ({"content": "Depot handled -5 degrees during loading."}, "5 degrees during loading", False),
+        ({"content": "Depot handled 1 500 tonnes."}, "500 tonnes", False),
+        ({"content": "The depot logged", "summary": "the daily shipments."}, "logged the daily shipments", False),
+        ({"content": "The depot logged the daily shipments."}, "logged the daily shipments", True),
+        ({"content": "Depot handled 115 deliveries."}, "115 deliveries", True),
+        ({"summary": "Depot handled 115 deliveries."}, "115 deliveries", True),
+        ({"content": "In 2025, 500 tonnes were moved."}, "500 tonnes", True),
+    ],
+)
+def test_grounded_output_quotes_preserve_field_and_token_boundaries(fields, quote, matched):
+    audit = _grounded_audit()
+    audit["evidence"][0].pop("content")
+    audit["evidence"][0].update(fields)
+    audit["claims"][0]["supporting_quotes"][0]["quote"] = quote
+    result = services.agent_output_verification(audit)
+    assert result["valid"]
+    response = result["response"]
+    assert response["grounded_claim_count"] == int(matched)
+    assert response["verdict"] == ("verify_before_relay" if matched else "block_unsafe_claims")
+    assert bool(response["unsafe_claims"]) != matched
