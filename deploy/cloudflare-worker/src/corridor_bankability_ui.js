@@ -1,15 +1,24 @@
 import { PAYMENT_CLIENT_SCRIPT } from "./payment-client.js";
+import { AGENDA_PUBLIC_ORIGIN } from "./web-discovery.js";
+
+const BANKABILITY_PAGE_PATH = "/corridor-bankability-screener";
+const BANKABILITY_CANONICAL_URL = AGENDA_PUBLIC_ORIGIN + BANKABILITY_PAGE_PATH;
 import { BASE_USDC_CONTRACT, BASE_USDC_WALLET, SUPPORT_CONTACT_EMAIL, TIER_BANKABILITY_DOSSIER_USDC_AMOUNT, VERSION } from "./profiles.js";
 
 export function handleBankabilityUiRequest(request, env = {}) {
   const url = new URL(request.url);
   const origin = url.origin;
+  const isPublicSite = url.hostname === new URL(AGENDA_PUBLIC_ORIGIN).hostname;
+  if (isPublicSite && (url.pathname !== BANKABILITY_PAGE_PATH || origin !== AGENDA_PUBLIC_ORIGIN)) {
+    return Response.redirect(BANKABILITY_CANONICAL_URL + url.search, 308);
+  }
 
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${isPublicSite ? `<link rel="canonical" href="${BANKABILITY_CANONICAL_URL}">` : ""}
   <meta name="description" content="Free illustrative Trans-Caspian financing scenario. Compare supplied debt and coverage assumptions with example thresholds. Not a lender assessment.">
   <title>Trans-Caspian Corridor Financing Scenario Demo • Agenda Intelligence</title>
   <style>
