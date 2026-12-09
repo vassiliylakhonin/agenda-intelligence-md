@@ -416,8 +416,15 @@ def _find_quote_fragment(fragment: str, source: str, start: int = 0) -> tuple[in
     word_end = r"(?!\w)" if re.match(r"\w", fragment[-1]) else ""
     # Decimal and grouping separators are not word characters. Do not accept
     # "5 tonnes" inside "1.5 tonnes", or "1" at the start of "1,500".
-    number_start = r"(?<!\d[.,])" if fragment[0].isdecimal() else ""
+    number_start = r"(?<!\d[.,])(?<![+\-−])" if fragment[0].isdecimal() else ""
     number_end = r"(?![.,]\d)" if fragment[-1].isdecimal() else ""
+    # A space can group thousands (including NBSP and narrow NBSP). Look
+    # for a three-digit group, never across punctuation such as "2025, 500".
+    group_space = r"[ \u00a0\u202f]"
+    if re.match(r"\d{3}(?!\d)", fragment):
+        number_start += rf"(?<!\d{group_space})"
+    if fragment[-1].isdecimal():
+        number_end += rf"(?!{group_space}\d{{3}}(?!\d))"
     pattern = word_start + number_start + re.escape(fragment) + word_end + number_end
     match = re.compile(pattern).search(source, start)
     return match.span() if match else None

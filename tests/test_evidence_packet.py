@@ -357,3 +357,22 @@ def test_quote_requires_a_nonblank_complete_fragment(quoted, matched):
     else:
         assert response["packet_status"] == "packet_incomplete"
         assert "start_char" not in check and "end_char" not in check
+
+
+@pytest.mark.parametrize(
+    "source,quoted,matched",
+    [
+        ("The loading temperature was -5 degrees.", "5 degrees", False),
+        ("The loading temperature was −5 degrees.", "5 degrees", False),
+        ("The loading temperature was -5 degrees.", "-5 degrees", True),
+        ("The depot handled 1 500 tonnes.", "500 tonnes", False),
+        ("The depot handled 1\u00a0500 tonnes.", "500 tonnes", False),
+        ("The depot handled 1\u202f500 tonnes.", "1 500 tonnes", True),
+        ("The depot handled 1 500 tonnes.", "1", False),
+        ("In 2025, 500 tonnes moved.", "500 tonnes", True),
+        ("In 2025, 500 tonnes moved.", "2025", True),
+    ],
+)
+def test_quote_preserves_the_numeric_sign_and_thousands_group(source, quoted, matched):
+    result = mcp_server.verify_quotes({"sources": [{"evidence_id": "s", "quote": quoted}]}, {"s": source})
+    assert result["results"][0]["status"] == ("present" if matched else "absent")
