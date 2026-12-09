@@ -69,3 +69,36 @@ rejects mixed classifications. No existing Vault rollups automatically consume
 these new fields. A traffic label can be self-declared; even an ordered external
 tag is not a person, customer, payment or proof of adoption. Missing or untagged
 journeys remain unlinked, not zero conversions.
+
+### First result: choose an operation, not a sector
+
+The public [fleet directory](https://agendamcp.dpdns.org/.well-known/fleet.json) publishes
+`a2a_first_run` v1. Choose `verify_quote` when comparing a draft quote or figure
+with an excerpt that the caller supplies, irrespective of topic. Use
+`route_corridor_sanctions` only for actual sanctions orientation. If the intent is
+unclear, ask; do not guess from words such as rail, port or minerals.
+
+Match the returned profile against `gates[].profile`. Copy `onboarding_card` from that
+same row, not from generated text. Follow the ordered `steps` exactly. Each step resolves
+an extension by URI on the card, then reads `path` inside its `params`. For a quote,
+request requirements, check free status, then submit one free evaluation only if
+the caller opted in and remaining attempts are positive. Stop on a missing, non-free
+or refused step. Do not fall back to payment or retry the evaluation. The sanctions
+route ends after input requirements; it does not run screening.
+
+The dependency-free [Node reference client](../../deploy/cloudflare-worker/scripts/a2a-first-run.js)
+implements the plan (Node 22+). It separates the model's choice of intent from
+network requests; do not send confidential text without the caller's agreement.
+An evaluation compares supplied material and cannot verify the source independently
+or authorize forwarding.
+
+```js
+import {firstRun} from './deploy/cloudflare-worker/scripts/a2a-first-run.js';
+
+const result = await firstRun({
+  intent: 'verify_quote',
+  draftQuote: 'Rail dispatches rose by 46% in May.',
+  sourceExcerpt: 'Rail dispatches rose by 19% in May.',
+  allowFreeAttempt: true, // omit to inspect readiness without spending an attempt
+});
+```

@@ -1,3 +1,4 @@
+import { A2A_FIRST_RUN } from './a2a-first-run.js';
 import {containsQuoteFragment} from './quote-fragment.js';
 import {COPPER_CASE_PATH, COPPER_DOSSIER_PATH, copperCaseHtml, copperDossier} from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT, PORTFOLIO_EVENT, portfolioScript, recordPortfolioEvent } from "./portfolio-analytics.js";
@@ -6462,6 +6463,7 @@ function fleetDirectoryResponse() {
     repository: REPOSITORY_URL,
     documentation: DOCS_URL,
     public_research: PUBLIC_RESEARCH_LINKS,
+    a2a_first_run: A2A_FIRST_RUN,
     gates: [
       {
         profile: "kazakhstan",
