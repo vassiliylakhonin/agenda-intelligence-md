@@ -1,13 +1,13 @@
 // Presentation only: task selection never changes a service decision or evidence.
 export const PRODUCT_WORKFLOWS = Object.freeze({
   agenda: {
-    group: 'Choose a review', task: 'Find the review for my task',
+    group: 'Choose a review', task: 'Find a review for my question (free)',
     bring: 'The question, proposed next decision and geography. Then prepare the selected profile’s structured inputs.',
     get: 'Suggested review modules and an evidence plan.',
     next: 'Open the selected profile and inspect its required inputs before submitting a dossier.'
   },
   corridor_sanctions_assistant: {
-    group: 'Choose a review', task: 'Prepare a corridor review request',
+    group: 'Choose a review', task: 'Route a corridor trade question (free)',
     bring: 'Your corridor question, route, cargo and decision stage; keep unknown facts explicit.',
     get: 'A suggested evidence-review gate and the inputs it needs.',
     next: 'Prepare the selected gate’s dossier; routing does not evaluate or clear the shipment.'
@@ -20,19 +20,19 @@ export const PRODUCT_WORKFLOWS = Object.freeze({
   },
   agentic_interaction_trust: {
     owner: 'Agent operator / security reviewer',
-    group: 'Review agent work', task: 'Review another agent’s proposed action',
+    group: 'Review agent work', task: 'Check what evidence supports an agent’s permissions',
     bring: 'The declared actor, requested action, target, authorization and dated evidence.',
     get: 'Missing identity, authority and action-scope evidence before execution.',
     next: 'Have the action owner resolve the gaps and obtain the required authorization.'
   },
   agent_financial_guard: {
-    group: 'Review agent work', task: 'Review a wallet action before signing',
+    group: 'Wallet and escrow demos', task: 'Review a wallet action before signing',
     bring: 'The transaction network, recipient, amount, method, intent and any supplied policy limits.',
     get: 'Local transaction risk flags and explicit gaps in policy, history and screening.',
     next: 'Resolve the reported gaps with the wallet owner before signing; the review does not enforce limits.'
   },
   m2m_escrow_arbiter: {
-    group: 'Review agent work', task: 'Review evidence of a delivered artifact',
+    group: 'Wallet and escrow demos', task: 'Review evidence of a delivered artifact',
     bring: 'Deal terms, specification, expected hash/schema, actual artifact and delivery evidence.',
     get: 'Hash and schema findings, reported delivery timing and missing evidence for the dispute reviewer.',
     next: 'Have the authorized parties review the delivery and settlement separately; no payout is executed.'
@@ -152,11 +152,18 @@ export function reviewDeltaHtml(previous, current, escape) {
     '<p>Compared with the previous successful check on this page. Changed inputs can change scope; a disappearing item does not establish factual verification or permission.</p></section>';
 }
 
-export function taskChooserHtml(directory, escape) {
+export function taskChooserHtml(directory, escape, { priorityLinks = [] } = {}) {
+  const renderLinks = links => '<ul>' + links.map(({ href, label }) =>
+    '<li><a href="' + escape(href) + '">' + escape(label) + '</a></li>').join('') + '</ul>';
+  const linksFor = group => Object.entries(PRODUCT_WORKFLOWS).filter(([, work]) => work.group === group)
+    .flatMap(([profile, work]) => {
+      const gate = directory.gates.find(item => item.profile === profile);
+      return gate ? [{ href: profile === 'agenda' ? '#profile-console' : gate.canonical_endpoint + '/', label: work.task }] : [];
+    });
   return '<section aria-label="Choose by task" class="task-chooser"><h2>What do you need to do?</h2>' +
-    ['Review agent work', 'Prepare a dossier', 'Choose a review'].map(group => '<h3>' + group + '</h3><ul>' +
-      Object.entries(PRODUCT_WORKFLOWS).filter(([, work]) => work.group === group).map(([profile, work]) => {
-        const gate = directory.gates.find(item => item.profile === profile);
-        return gate ? '<li><a href="' + escape(gate.canonical_endpoint) + '/">' + escape(work.task) + '</a></li>' : '';
-      }).join('') + '</ul>').join('') + '</section>';
+    (priorityLinks.length ? '<h3>Start with a worked example</h3>' + renderLinks(priorityLinks) : '') +
+    ['Prepare a dossier', 'Review agent work', 'Choose a review'].map(group =>
+      '<h3>' + group + '</h3>' + renderLinks(linksFor(group))).join('') +
+    '<details><summary>Wallet and escrow demos</summary><p>Evidence review only. These tools do not sign transactions or release funds.</p>' +
+    renderLinks(linksFor('Wallet and escrow demos')) + '</details></section>';
 }

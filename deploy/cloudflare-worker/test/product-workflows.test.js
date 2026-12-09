@@ -63,7 +63,10 @@ test('all twelve product pages publish task intake, a valid console and inspecta
     for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(match[1]);
     if (profile === 'agenda') {
       assert.ok(html.includes('What do you need to do?'));
-      for (const target of publicTargets()) assert.ok(html.includes('href="'+target.origin+'/"'), target.workerName);
+      for (const target of publicTargets()) {
+        if (target.origin === 'https://agendamcp.dpdns.org') continue;
+        assert.ok(html.includes('href="'+target.origin+'/"'), target.workerName);
+      }
     }
     if (['agent_financial_guard','m2m_escrow_arbiter'].includes(profile)) continue;
     const encoded = html.match(/id="profile-request"[^>]*>([\s\S]*?)<\/textarea>/)[1];
@@ -92,6 +95,30 @@ test('all twelve product pages publish task intake, a valid console and inspecta
     assert.equal(elements['profile-response'].hidden, false);
   }
 }));
+
+test('homepage review directory prioritizes real examples and sends routing to the free form', async () => {
+  const env = configured('agenda');
+  const request = path => handleRequest(new Request('https://agendamcp.dpdns.org' + path, {headers:{accept:'text/html'}}), env);
+  const home = await (await request('/')).text();
+  const menu = home.split('id="review-directory"')[1].split('Writing the deliverable itself?')[0];
+  assert.match(menu, /Start with a worked example.*Check what changed in a sample eCMR exchange.*Spot missing or conflicting supplier documents.*Prepare a dossier/s);
+  const links = [
+    ['/research/ecmr-d25a-handoff?source=agenda-home#line-matching','line-matching'],
+    ['/supplier-review?source=agenda-home#supplier-sample','supplier-sample']
+  ];
+  for (const [href, id] of links) {
+    assert.ok(menu.includes('href="' + href + '"'));
+    const page = await request(href.split('#')[0]);
+    assert.equal(page.status, 200);
+    assert.ok((await page.text()).includes('id="' + id + '"'));
+  }
+  assert.match(menu, /href="#profile-console">Find a review for my question \(free\)/);
+  assert.match(home, /id="profile-console"/);
+  assert.match(menu, /href="https:\/\/corridor-sanctions-assistant.agendamcp.dpdns.org\/">Route a corridor trade question \(free\)/);
+  assert.match(menu, /Check what evidence supports an agent’s permissions/);
+  assert.match(menu, /href="https:\/\/vizier.agendamcp.dpdns.org\/playground#missing-grant">See Vizier flag a missing signed permission/);
+  assert.match(menu, /<details><summary>Wallet and escrow demos<\/summary>.*Review a wallet action before signing.*Review evidence of a delivered artifact.*<\/details>/s);
+});
 
 test('summary preserves service routes and all gaps without granting permission or interpreting failures', () => {
   const output = WORKED_EXAMPLES.agent_output_verification;
