@@ -910,8 +910,12 @@ def grounded_check(request_json: dict) -> dict:
         # Same blind spot as the evidence-packet check: negation cues are stopwords
         # and never reach the coverage ratio, so a claim can contradict the corpus
         # sentence it matches and still score as grounded.
+        affirmative, negative = corpus_index.conflicting_excerpts(claim["claim_text"])
+        if affirmative:
+            status = "weakly_grounded" if status == "grounded" else status
+            owner_actions.append(_conflicting_excerpt_action(claim_id, affirmative, negative))
         polarity_conflict: list[str] = []
-        if status == "grounded" and best_corpus_id is not None:
+        if not affirmative and status == "grounded" and best_corpus_id is not None:
             polarity_conflict = corpus_index.polarity_conflicts(claim["claim_text"], best_corpus_id)
             if polarity_conflict:
                 status = "weakly_grounded"
@@ -1031,6 +1035,13 @@ def discover_evidence_sources(request_json: dict, *, limit: int = 5) -> dict:
     return {"implemented": True, "valid": True, "errors": [], "response": response}
 
 
+def _conflicting_excerpt_action(claim_id: str, affirmative: list[str], negative: list[str]) -> str:
+    return (
+        f"Resolve conflicting excerpts for claim {claim_id}: affirmative in {', '.join(affirmative)}; "
+        f"negative in {', '.join(negative)}. Check dates, scope and applicability before using the claim."
+    )
+
+
 def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = False) -> dict:
     """Check an AI-output evidence packet before human review.
 
@@ -1146,8 +1157,13 @@ def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = 
         # approve it": the cue is a stopword and never reaches the coverage ratio.
         # Where the claim and its best-matching passage disagree on negation, the
         # packet is not complete, whatever the overlap says.
+        affirmative, negative = source_index.conflicting_excerpts(claim["text"], valid_source_ids)
+        if affirmative:
+            lexical_status = "weak" if lexical_status == "supported" else lexical_status
+            review_issues.append("explicit_evidence_conflict")
+            add_action(_conflicting_excerpt_action(claim_id, affirmative, negative))
         polarity_conflict: list[str] = []
-        if lexical_status == "supported" and best_source_id:
+        if not affirmative and lexical_status == "supported" and best_source_id:
             polarity_conflict = source_index.polarity_conflicts(claim["text"], best_source_id)
             if polarity_conflict:
                 lexical_status = "weak"
@@ -1170,7 +1186,7 @@ def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = 
                 f"disagree on negation ({', '.join(polarity_conflict)}); confirm the claim "
                 f"asserts what the source asserts."
             )
-        elif lexical_status == "weak":
+        elif lexical_status == "weak" and not affirmative:
             review_issues.append("lexical_support_weak")
             add_action(f"Review the claim-to-source mapping for claim {claim_id}; lexical support is weak.")
         elif lexical_status == "unsupported" and valid_source_ids:
@@ -1280,7 +1296,8 @@ def build_repair_prompt(request_json: dict, response_json: dict | None = None) -
     if packet_status == "packet_complete":
         return (
             "# Evidence Packet Status: Complete\n\n"
-            "No repair needed: all claims and quotes satisfy the evidence-packet contract."
+            "No deterministic repair flagged by the evidence-packet checks. "
+            "Factuality was not assessed; human review is still required before relying on the claims."
         )
 
     claims_by_id = {c.get("claim_id"): c for c in request_json.get("claims", []) or []}
@@ -1350,6 +1367,11 @@ def build_repair_prompt(request_json: dict, response_json: dict | None = None) -
                     "- **Negation / Polarity Conflict**: The claim and its matching source sentence "
                     "disagree on polarity (negation/denial cues). "
                     "Verify that the claim asserts what the source asserts."
+                )
+            elif issue == "explicit_evidence_conflict":
+                lines.append(
+                    "- **Conflicting Excerpts**: Supplied excerpts assert and deny the same plainly stated "
+                    "proposition. Compare their dates and scope before relying on the claim."
                 )
             elif issue == "lexical_support_bound_direction_mismatch":
                 lines.append("- **Bound Direction**: Review the upper/lower bound against its cited context.")

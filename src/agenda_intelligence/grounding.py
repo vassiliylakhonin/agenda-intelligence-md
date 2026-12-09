@@ -644,6 +644,7 @@ class _IndexedDocument:
     sentence_anchors: tuple[frozenset[str], ...]
     table_anchors: frozenset[str]
     sentence_polarity_terms: tuple[frozenset[str], ...]
+    explicit_polarity: dict[str, set[bool]]
     reported_quantities: dict[tuple[str, str], set[Decimal]]
 
 
@@ -676,6 +677,11 @@ class GroundingIndex:
                         reported_quantities.setdefault(context, set()).add(value)
             sentences = tuple(sentence for sentence, _ in contexts)
             sentence_terms = tuple(frozenset(_matching_terms(sentence)[0]) for sentence in sentences)
+            explicit_polarity: dict[str, set[bool]] = {}
+            for sentence, anchor in contexts:
+                if not anchor and (polarity := _literal_polarity(sentence)) is not None:
+                    key, negative = polarity
+                    explicit_polarity.setdefault(key, set()).add(negative)
             indexed[document_id] = _IndexedDocument(
                 text=text,
                 terms=term_set,
@@ -688,6 +694,7 @@ class GroundingIndex:
                 sentence_anchors=tuple(frozenset(anchor) for _, anchor in contexts),
                 table_anchors=frozenset(term for _, anchor in contexts for term in anchor),
                 sentence_polarity_terms=tuple(frozenset(_polarity_terms(sentence)) for sentence in sentences),
+                explicit_polarity=explicit_polarity,
                 reported_quantities=reported_quantities,
             )
             for term in term_set:
@@ -750,6 +757,25 @@ class GroundingIndex:
         if len(best_excerpt) > 300:
             best_excerpt = best_excerpt[:297].rstrip() + "..."
         return best_excerpt
+
+    def conflicting_excerpts(
+        self, claim_text: str, document_ids: Optional[Iterable[str]] = None
+    ) -> tuple[list[str], list[str]]:
+        """Return affirmative and negative excerpt IDs for the same spelled-out proposition."""
+        polarity = _literal_polarity(claim_text)
+        if polarity is None:
+            return [], []
+        key, _ = polarity
+        affirmative, negative = set(), set()
+        for doc_id in self._documents if document_ids is None else document_ids:
+            values = self._documents[doc_id].explicit_polarity.get(key, ())
+            if False in values:
+                affirmative.add(doc_id)
+            if True in values:
+                negative.add(doc_id)
+        if not affirmative or not negative:
+            return [], []
+        return sorted(affirmative), sorted(negative)
 
     def polarity_conflicts(self, claim_text: str, document_id: str) -> list[str]:
         """Compare each explicit sentence/semicolon clause to its closest sentence.
@@ -916,6 +942,45 @@ def _polarity_cues(text: str) -> set[str]:
     source can share every content term while asserting opposite things.
     """
     return set(_POLARITY_CUE_PATTERN.findall(_grounded_normalize(text)))
+
+
+_LITERAL_NEGATION = re.compile(r"\b(?:not|не)\b")
+_ENGLISH_NEGATION_AUX = re.compile(r"\b(?:am|is|are|was|were|have|has|had|do|does|did|can|will|must) $")
+_RUSSIAN_NEGATION_STATUS = re.compile(
+    r"^ (?:открыт[аоы]?|закрыт[аоы]?|одобрен[аоы]?|принят[аоы]?|"
+    r"разреш[её]н[аоы]?|введ[её]н[аоы]?|доступ(?:ен|на|но|ны)|действу(?:ет|ют))\b"
+)
+_LITERAL_POSITIVE_GUARD = re.compile(
+    r"\b(?:not only|не только|if|unless|whether|when|may|might|could|should|"
+    r"and|or|but|said|says|reported|reports|claimed|claims|если|когда|ли|может|и|или|но|"
+    r"сказал|сказала|сообщил|сообщила|заявил|заявила)\b"
+)
+
+
+def _literal_polarity(text: str) -> tuple[str, bool] | None:
+    """Single plain proposition with one optional, standalone not/не.
+
+    Keep token order, numerals, units and scope; do not stem words or assume
+    equivalence of paraphrases. Leave quoted, conditional and compound
+    propositions to review rather than treating their clauses as assertions.
+    """
+    normalized = _grounded_normalize(text).rstrip(".!?").strip()
+    if not normalized or not re.fullmatch(r"[\w -]+", normalized) or _LITERAL_POSITIVE_GUARD.search(normalized):
+        return None
+    cues = _POLARITY_CUE_PATTERN.findall(normalized)
+    negation = list(_LITERAL_NEGATION.finditer(normalized))
+    if len(cues) != len(negation) or len(negation) > 1:
+        return None
+    if negation:
+        match = negation[0]
+        if match[0] == "not" and not _ENGLISH_NEGATION_AUX.search(normalized[: match.start()]):
+            return None
+        if match[0] == "не" and not _RUSSIAN_NEGATION_STATUS.match(normalized[match.end() :]):
+            return None
+    key = " ".join(_LITERAL_NEGATION.sub(" ", normalized).split())
+    if len(_grounded_content_terms(key)) < 3:
+        return None
+    return key, bool(negation)
 
 
 def _bounded_quote_difference(expected: str, actual: str, *, limit: int = 240) -> str:

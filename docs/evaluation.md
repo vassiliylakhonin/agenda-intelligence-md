@@ -208,3 +208,19 @@ The `evidence-audit.schema.json` enforces a stable `claim_type` enum derived fro
 - Benchmark numbers above cover 20 cases. Broader coverage requires more domains and adversarial cases.
 - Heuristic score weights (25, 25, 20, 15, 15) are hand-tuned and not calibrated against expert judgment. Do not treat scores as authoritative quality ratings.
 - Cyrillic and Arabic exact-match cases are regression tests for Unicode tokenization, not language-quality benchmarks. Morphology, translation, cross-language entailment, and unfamiliar language coverage are not measured.
+
+
+### Explicit evidence conflicts
+
+The local packet and grounded checks route to review when supplied passages
+affirm and deny the same plainly worded proposition (word order and scope
+preserved; an English auxiliary + `not` or Russian `не` before a short set of
+status predicates may differ). This is
+not entailment, source ranking, or resolution of the conflict. Different
+periods or entities, conditional statements, reported speech and paraphrases
+are not treated as equivalent propositions. The packet check only considers
+cited excerpts; the corpus check considers its explicitly supplied corpus.
+
+A `packet_complete` serves only as a deterministic scope result. The repair
+prompt retains the factuality and human-review boundary when it did not find a
+deterministic repair. MCP transport success does not mean a packet passed.
