@@ -12,11 +12,14 @@ test('Aktau case exposes primary sources, qualified arithmetic and a public inqu
   assert.match(response.headers.get('content-type'),/^text\/html/);
   const html=await response.text();
   for(const token of [root+path,'€55m − €35m − €10m','not proof of a funding shortfall',
-    'psd/53786.html','BDSM2516w.pdf#page=7','claim-ledger.md','mailto:', 'Vassiliy Lakhonin'])
+    'psd/53786.html','BDSM2516w.pdf#page=7','€10.4 million','private working papers','global-gateway-trans-caspian-transport-corridor-and-connectivity-investors-forum-key-deliverables_en','mailto:', 'Vassiliy Lakhonin'])
     assert.ok(html.includes(token),token);
   assert.ok(html.includes(`rel="canonical" href="${root}${path}"`));
   const article=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
   assert.equal(article['@type'],'Article');
+  assert.equal(article.citation.length,3);
+  assert.ok(article.citation.some(url => new URL(url).hostname === 'www.eeas.europa.eu'));
+  assert.doesNotMatch(html,/corridor-bankability-analyst|€9[.,]6m/);
   assert.equal(article.author.url,root+'/work-with-vassiliy');
   assert.equal((await get(path,'HEAD')).status,200);
   assert.equal(await (await get(path,'HEAD')).text(),'');
