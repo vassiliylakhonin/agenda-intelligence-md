@@ -108,14 +108,8 @@ test("A2A form errors offer the same executable free status request as discovery
   assert.equal(task.metadata.trial_status.availability.remaining_attempts, WORKER_TRIAL_LIMIT);
 });
 
-for (const [profile, filename] of [
-  ["critical_minerals_due_diligence", "critical-minerals-a2a.json"],
-  ["kazakhstan", "a2a-trial.json"],
-  ["agent_output_verification", "a2a-trial.json"],
-  ["agentic_interaction_trust", "a2a-trial.json"],
-  ["gulf_maritime_exposure", "a2a-trial.json"],
-  ["dual_use_technology_export", "a2a-trial.json"],
-]) {
+for (const profile of Object.keys(TRIAL_PROFILES)) {
+  const filename = profile === 'critical_minerals_due_diligence' ? 'critical-minerals-a2a.json' : 'a2a-trial.json';
   test(profile + " publishes and accepts its raw JSON A2A trial example", async () => {
     const env = envFor(profile);
     const card = await (await handleRequest(new Request(origin + "/.well-known/agent-card.json"), env)).json();

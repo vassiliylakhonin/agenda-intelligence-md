@@ -102,3 +102,10 @@ const result = await firstRun({
   allowFreeAttempt: true, // omit to inspect readiness without spending an attempt
 });
 ```
+
+Trial-enabled fleet cards all expose both `status_wire_request` and
+`evaluation_wire_request` in the free-trial extension. The complete synthetic body
+is downloadable from the same host. This addition does not change the free
+orientation routes: use their plain text requests for orientation, without
+spending a trial. A synthetic evaluation is a separate action and still requires
+caller opt-in, a positive quota, and the existing product admission.
