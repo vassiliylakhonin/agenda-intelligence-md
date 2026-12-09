@@ -20,6 +20,7 @@ _RULES = {
     "quote_source_not_declared": ("Quoted source is not declared by the claim", "error"),
     "quote_absent": ("Declared quote is absent from its source", "error"),
     "lexical_support_polarity_mismatch": ("Claim and source disagree on negation", "warning"),
+    "explicit_evidence_conflict": ("Supplied excerpts explicitly disagree", "warning"),
     "lexical_support_weak": ("Claim has weak lexical support", "warning"),
     "lexical_support_unsupported": ("Claim lacks lexical support", "warning"),
     "lexical_support_bound_direction_mismatch": ("Claim and source bound directions differ", "warning"),
