@@ -1,3 +1,4 @@
+import { publishedSnapshotFixture } from './snapshot-test-fixture.js';
 import {readFileSync} from 'node:fs';
 import {__resetCache as resetSnapshotCache} from '../src/upstream_snapshot.js';
 import test from 'node:test';
@@ -43,7 +44,7 @@ test('public CIS response distinguishes fresh empty name screening from stale un
  try {
   for (const stale of [false,true]) {
    resetSnapshotCache();
-   const snapshot={schema_version:'sanctions-name-index-compact.v1',generated_at_utc:new Date(Date.now()-(stale?100:1)*3600000).toISOString(),summary:{source_count:1,name_count:1},src:[['US OFAC','SDN']],entries:[['UNRELATED PERSON',0]]};
+   const snapshot=publishedSnapshotFixture(new Date(Date.now()-(stale?100:1)*3600000).toISOString());
    globalThis.fetch=async()=>new Response(JSON.stringify(snapshot),{status:200});
    const res=await handleRequest(new Request('https://example.test/v1/cis-secondary-sanctions/exposure',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(request)}),{AGENT_PROFILE:'cis_secondary_sanctions',VIZIER_DISABLED:'1',SNAPSHOT_INDEX_URL:'https://snapshot.test/index.json'});
    assert.equal(res.status,200);
