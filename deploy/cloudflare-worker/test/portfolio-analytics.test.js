@@ -128,3 +128,43 @@ test('the public copper HTML is discoverable without indexing the dossier downlo
   assert.ok(sitemap.includes('<loc>'+origin+COPPER_CASE_PATH+'</loc>'));
   for(const text of [directory,guide,sitemap]) assert.ok(!text.includes(COPPER_DOSSIER_PATH));
 });
+
+test('Mointy case counts visible views and trusted contact clicks without counting portfolio actions', async () => {
+  const {MOINTY_CASE_PATH} = await import('../src/mointy-rail-case.js');
+  const response = await handleRequest(new Request(origin+MOINTY_CASE_PATH+'?src=linkedin'));
+  assert.equal(response.status,200);
+  const html = await response.text();
+  assert.match(html,/<body data-portfolio-page="mointy">/);
+  assert.match(html,/<script src="\/work-with-vassiliy\/analytics.js" defer>/);
+  assert.match(html,/<a data-portfolio-action="mointy_contact_click" href="\/work-with-vassiliy#contact">/);
+  const sent=[], listeners={};
+  const document={body:{dataset:{portfolioPage:'mointy'}},referrer:'',visibilityState:'hidden',
+    addEventListener:(name,listener)=>{listeners[name]=listener;}};
+  vm.runInNewContext(portfolioScript,{
+    URL, URLSearchParams, navigator:{}, window:{}, location:{search:'?src=linkedin&private=ignored',hash:''}, document,
+    fetch:(url,init)=>{assert.equal(url,PORTFOLIO_EVENT); sent.push(JSON.parse(init.body)); return Promise.resolve();}
+  });
+  assert.deepEqual(sent,[]);
+  document.visibilityState='visible';
+  listeners.visibilitychange();
+  listeners.visibilitychange();
+  const click=(type,action,isTrusted,button=0)=>listeners[type]({type,isTrusted,button,target:{closest:()=>({dataset:{portfolioAction:action}})}});
+  click('click','mointy_contact_click',false);
+  click('click','email_contact',true);
+  click('auxclick','mointy_contact_click',true,2);
+  assert.deepEqual(sent,[{action:'mointy_case_view',source:'linkedin',entry:'mointy'}]);
+  click('auxclick','mointy_contact_click',true,1);
+  click('click','mointy_contact_click',true);
+  assert.deepEqual(sent,[
+    {action:'mointy_case_view',source:'linkedin',entry:'mointy'},
+    {action:'mointy_contact_click',source:'linkedin',entry:'mointy'}
+  ]);
+
+  const rows=[];
+  for (const data of sent) {
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(data)),origin,x=>rows.push(x))).status,204);
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify({...data,entry:'page'})),origin,()=>assert.fail())).status,400);
+  }
+  assert.equal((await recordPortfolioEvent(invoke(JSON.stringify({action:'mointy_case',source:'linkedin',entry:'mointy'})),origin,()=>assert.fail())).status,400);
+  assert.equal(rows.length,2);
+});
