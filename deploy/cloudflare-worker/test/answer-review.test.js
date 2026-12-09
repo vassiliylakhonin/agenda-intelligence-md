@@ -192,3 +192,35 @@ test('typographic quotes and simple Markdown source links retain the same checks
     assert.equal(reviewAnswer({...input,answer}).route,'revise',answer);
   }
 });
+
+test('MCP quotation review refuses altered word and number fragments but preserves literal complete spans', async () => {
+  const check = (quote, source) => ({
+    answer: `The shipment record says "${quote}" [s1].`,
+    sources: [{source_id:'s1',text:source}],
+  });
+  const examples = [
+    ['15 tonnes', 'The shipment weighed 115 tonnes.'],
+    ['5 tonnes', 'The correction was −5 tonnes.'],
+    ['500 tonnes', 'The shipment weighed 1\u202f500 tonnes.'],
+    ['50 tonnes', 'The correction was 0.50 tonnes.'],
+    ['warehouses', 'The record lists glasswarehouses.'],
+  ];
+  for (const [quote, source] of examples) {
+    const result = reviewAnswer(check(quote, source));
+    assert.equal(result.route,'revise',quote);
+    assert.deepEqual(result.findings.map(f=>f.code),['quote_not_found'],quote);
+  }
+  for (const [quote, source] of [
+    ['115 tonnes','The shipment weighed 115 tonnes.'],
+    ['−5 tonnes','The correction was −5 tonnes.'],
+    ['1 500 tonnes','The shipment weighed 1\u202f500 tonnes.'],
+    ['500 tonnes','In 2025, 500 tonnes were shipped.'],
+    ['café orders','The log lists cafe\u0301   orders.'],
+    ['15 tonnes','115 tonnes were planned. 15 tonnes were shipped.'],
+  ]) assert.equal(reviewAnswer(check(quote, source)).route,'human_review',quote);
+  const env=environment();
+  const rpc=await (await tool(env,'review_answer',check(...examples[0]))).json();
+  assert.equal(rpc.result.structuredContent.evaluation.route,'revise');
+  assert.equal(rpc.result.structuredContent.evaluation.authorization_granted,false);
+  assert.equal(await count(env),1);
+});
