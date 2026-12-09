@@ -61,7 +61,8 @@ def test_official_mcp_client_can_check_and_execute_each_profile_without_http_ada
                             status = await session.call_tool("free_trial_status", {})
                             assert not status.is_error
                             before = status.structured_content["availability"]["remaining_attempts"]
-                            assert before == (5 if profile == "agent_output_verification" else 2)
+                            assert status.structured_content["terms"]["attempts_per_network"] == 10
+                            assert before == 10
                             invalid = await session.call_tool("free_trial", {})
                             assert invalid.is_error and invalid.structured_content is None
                             example = trial.meta["com.agenda/readiness"]["example_arguments"]
