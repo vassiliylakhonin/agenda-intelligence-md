@@ -223,3 +223,17 @@ def test_quarter_key_not_exposed_as_literal_discovery_word():
     from agenda_intelligence.discovery import claim_patterns
 
     assert all(not pattern["literal"].startswith("numquarter-") for pattern in claim_patterns("Revenue Q3 2026"))
+
+
+@pytest.mark.parametrize("reported,expected", [(2025, "source_review_required"), (500, "packet_complete")])
+def test_named_year_label_cannot_double_as_the_measurement(reported, expected):
+    source = "Annual revenue for 2025 is recorded below.\n\n| Year | Revenue |\n|---|---|\n|2025|500|"
+    request = {
+        "claims": [{"claim_id": "c", "text": f"Revenue in 2025 was {reported}.", "source_ids": ["s"]}],
+        "sources": [{"source_id": "s", "text": source}],
+    }
+    result = check_evidence_packet(request)
+    assert result["valid"]
+    assert result["response"]["packet_status"] == expected
+    checks = result["response"]["claims"][0]["lexical_support"]["table_checks"]
+    assert checks[0]["unmatched_numbers"] == (["2025"] if reported == 2025 else [])

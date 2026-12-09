@@ -236,7 +236,14 @@ def test_quote_against_unknown_corpus_id():
         )
     )
     item = result["response"]["results"][0]
+    assert result["valid"]
     assert item["quote_checks"][0]["status"] == "missing_corpus_text"
+    assert item["coverage"] >= 0.75
+    assert item["grounding_status"] == "ungrounded"
+    assert result["response"]["grounding_signal"] == "ungrounded"
+    assert result["response"]["owner_actions"] == [
+        "Supply corpus text for quote source(s) cited by claim c1: doc-missing."
+    ]
 
 
 def test_example_request_is_valid_and_mixed():

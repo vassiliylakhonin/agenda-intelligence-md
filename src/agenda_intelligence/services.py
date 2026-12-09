@@ -23,7 +23,11 @@ from agenda_intelligence import grounding as _grounding
 from agenda_intelligence import upstream_opensanctions
 from agenda_intelligence.eval import score_before_after
 from agenda_intelligence.evidence_ledger import EvidenceLedger
-from agenda_intelligence.grounding import GroundingIndex, _quote_check
+from agenda_intelligence.grounding import (
+    GroundingIndex,
+    _find_quote_fragment,
+    _quote_check,
+)
 
 from .critical_minerals import STAGE_TIERS, review_mineral_dossier
 from .derived_numbers import check_derivations
@@ -412,21 +416,23 @@ def _normalize_quote_text(value) -> str:
     return text.strip(" \t\"'.,;:!?()[]{}")
 
 
-def _evidence_item_content_text(item) -> str:
+def _evidence_item_content_fields(item) -> list[str]:
     if not isinstance(item, dict):
-        return ""
-    parts = [
-        item[field] for field in AGENT_OUTPUT_QUOTE_CONTENT_FIELDS if isinstance(item.get(field), str) and item[field]
+        return []
+    # Each field is a separate supplied excerpt. Concatenation could create a
+    # phrase that never occurs verbatim in any field.
+    return [
+        normalized
+        for field in AGENT_OUTPUT_QUOTE_CONTENT_FIELDS
+        if isinstance(item.get(field), str) and (normalized := _normalize_quote_text(item[field]))
     ]
-    return _normalize_quote_text("\n".join(parts))
 
 
 def _quote_matches_evidence_content(quote_text, item) -> bool:
     needle = _normalize_quote_text(quote_text)
     if len(needle) < AGENT_OUTPUT_MIN_QUOTE_CHARS:
         return False
-    haystack = _evidence_item_content_text(item)
-    return bool(haystack) and needle in haystack
+    return any(_find_quote_fragment(needle, field) is not None for field in _evidence_item_content_fields(item))
 
 
 def _claim_has_matched_quote(claim: dict, evidence_by_id: dict) -> bool:
@@ -512,7 +518,7 @@ def agent_output_verification(request_json: dict) -> dict:
             continue
         mismatch = any(
             isinstance(quote, dict)
-            and _evidence_item_content_text(evidence_by_id.get(quote.get("evidence_id")))
+            and _evidence_item_content_fields(evidence_by_id.get(quote.get("evidence_id")))
             and len(_normalize_quote_text(quote.get("quote") or quote.get("text") or ""))
             >= AGENT_OUTPUT_MIN_QUOTE_CHARS
             and not _quote_matches_evidence_content(
@@ -886,16 +892,17 @@ def grounded_check(request_json: dict) -> dict:
             quote_checks.append({"corpus_id": cid, **details})
             quote_statuses.append(details["status"])
 
-        # Status rules, in order: coverage baseline; verbatim quotes upgrade;
-        # a misquote overrides everything; unmatched numbers cap at weak.
+        # Quote presence validates the quotation, not support for the claim.
+        # A missing quotation source is no more grounded than an absent quote.
         if best_coverage >= 0.75:
             status = "grounded"
         elif best_coverage >= 0.4:
             status = "weakly_grounded"
         else:
             status = "ungrounded"
-        # Quote presence validates the quotation, not support for the claim.
-        if "absent" in quote_statuses:
+        missing_quote_source = "missing_corpus_text" in quote_statuses
+        absent_quote = "absent" in quote_statuses
+        if missing_quote_source or absent_quote:
             status = "ungrounded"
         if unmatched_numbers and status == "grounded":
             status = "weakly_grounded"
@@ -915,12 +922,19 @@ def grounded_check(request_json: dict) -> dict:
         if best_corpus_id is not None and match.best_passage:
             best_passage = {"corpus_id": best_corpus_id, "excerpt": match.best_passage}
 
-        if "absent" in quote_statuses:
+        if missing_quote_source:
+            missing_ids = sorted(
+                {check["corpus_id"] for check in quote_checks if check["status"] == "missing_corpus_text"}
+            )
+            owner_actions.append(
+                f"Supply corpus text for quote source(s) cited by claim {claim_id}: {', '.join(missing_ids)}."
+            )
+        if absent_quote:
             owner_actions.append(
                 f"Fix or remove misquoted fragment(s) cited by claim {claim_id}: "
                 "quote not found in the named corpus text."
             )
-        if status == "ungrounded" and "absent" not in quote_statuses:
+        if status == "ungrounded" and not (missing_quote_source or absent_quote):
             owner_actions.append(
                 f"Supply corpus text that supports claim {claim_id}, rephrase it to match the evidence, or remove it."
             )
@@ -1096,9 +1110,9 @@ def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = 
                 if status == "absent":
                     structural_issues.append(f"quote_absent:{source_id}")
                     add_action(f"Fix or remove the quote from source {source_id} in claim {claim_id}.")
-                exact_start = sources[source_id]["text"].find(quote["text"])
-                if exact_start >= 0:
-                    details.update(start_char=exact_start, end_char=exact_start + len(quote["text"]))
+                exact_span = _find_quote_fragment(quote["text"], sources[source_id]["text"])
+                if status == "present" and exact_span is not None:
+                    details.update(start_char=exact_span[0], end_char=exact_span[1])
                 quote_checks.append({"source_id": source_id, **details})
                 continue
             quote_checks.append({"source_id": source_id, "status": status})

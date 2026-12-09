@@ -419,7 +419,7 @@ Check whether quoted fragments appear in caller-provided source text.
 }
 ```
 
-The MCP tool does not fetch URLs. It only checks quote presence against text supplied by the caller, and it does not verify factual truth.
+The MCP tool does not fetch URLs. It only checks quote presence in caller-supplied text and does not verify factual truth. A blank or punctuation-only excerpt does not count as a quote; a matching fragment cannot start or end inside a word or number.
 
 ---
 
@@ -445,7 +445,7 @@ Check whether a caller-supplied corpus of source texts lexically supports each c
 }
 ```
 
-Returns per-claim `grounding_status` (`grounded` / `weakly_grounded` / `ungrounded`), term coverage against the best-matching corpus document, a best-matching passage excerpt, numeric values not found anywhere in the corpus, verbatim quote checks, and owner actions, plus an overall `grounding_signal`.
+Returns per-claim `grounding_status` (`grounded` / `weakly_grounded` / `ungrounded`), term coverage against the best-matching corpus document, a best-matching passage excerpt, numeric values not found anywhere in the corpus, verbatim quote checks, and owner actions, plus an overall `grounding_signal`. A declared quote whose corpus ID is missing leaves its claim `ungrounded`, even when other corpus text matches the claim.
 
 Deterministic and local-text only: term overlap plus verbatim quote presence. It does not fetch sources, score source reliability, or verify factual truth — grounding in a wrong corpus does not make a claim true, and paraphrased support can be under-detected. `human_review_required` is always `true`. Request contract: `schemas/v1/grounded-check-request.schema.json`; response contract: `schemas/v1/grounded-check-response.schema.json`.
 
