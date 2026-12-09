@@ -313,3 +313,47 @@ def test_grounded_check_also_flags_a_claim_that_negates_its_corpus():
     claim = result["response"]["results"][0]
     assert claim["grounding_status"] == "weakly_grounded"
     assert any("disagree on negation" in action for action in result["response"]["owner_actions"])
+
+
+@pytest.mark.parametrize(
+    "quoted,matched",
+    [
+        ("  ", False),
+        ("\u00ad", False),
+        ("...", False),
+        ("15 deliveries", False),
+        ("5 tonnes", False),
+        ("1", False),
+        ("continental", False),
+        ("15 deliveries ... dispatch", False),
+        ("115 deliveries ... dispatch", True),
+        ("115 deliveries", True),
+        ("1.5 tonnes", True),
+        ("intercontinental", True),
+    ],
+)
+def test_quote_requires_a_nonblank_complete_fragment(quoted, matched):
+    source = "The depot handled 115 deliveries, each weighing 1.5 tonnes. Intercontinental dispatch resumed."
+    request = {
+        "claims": [
+            {
+                "claim_id": "depot",
+                "text": source,
+                "source_ids": ["log"],
+                "quotes": [{"source_id": "log", "text": quoted}],
+            }
+        ],
+        "sources": [{"source_id": "log", "text": source}],
+    }
+    result = mcp_server.check_evidence_packet(request)
+    assert result["valid"]
+    response = result["response"]
+    check = response["claims"][0]["quote_checks"][0]
+    assert check["status"] == ("present" if matched else "absent")
+    if matched:
+        assert response["packet_status"] == "packet_complete"
+        if quoted in source:
+            assert source[check["start_char"] : check["end_char"]] == quoted
+    else:
+        assert response["packet_status"] == "packet_incomplete"
+        assert "start_char" not in check and "end_char" not in check

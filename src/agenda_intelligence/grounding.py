@@ -13,6 +13,7 @@ import io
 import math
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
@@ -407,34 +408,40 @@ def _quote_normalization_variants(text: str) -> tuple[str, ...]:
     return tuple(sorted({_normalize_quote_chars(variant) for variant in raw_variants}))
 
 
-def _quote_matches_source(quote_text: str, source_text: str) -> bool:
-    """Check whether a quoted fragment appears in source text.
+def _find_quote_fragment(fragment: str, source: str, start: int = 0) -> tuple[int, int] | None:
+    """Find a complete token fragment, not a substring of a word or number."""
+    if not fragment or not any(character.isalnum() for character in fragment):
+        return None
+    word_start = r"(?<!\w)" if re.match(r"\w", fragment[0]) else ""
+    word_end = r"(?!\w)" if re.match(r"\w", fragment[-1]) else ""
+    # Decimal and grouping separators are not word characters. Do not accept
+    # "5 tonnes" inside "1.5 tonnes", or "1" at the start of "1,500".
+    number_start = r"(?<!\d[.,])" if fragment[0].isdecimal() else ""
+    number_end = r"(?![.,]\d)" if fragment[-1].isdecimal() else ""
+    pattern = word_start + number_start + re.escape(fragment) + word_end + number_end
+    match = re.compile(pattern).search(source, start)
+    return match.span() if match else None
 
-    Supports:
-    1. Verbatim exact normalized substring.
-    2. Typographical quote and dash normalization.
-    3. Ellipsis-separated fragments (e.g. 'part 1 ... part 2' or 'part 1 … part 2').
-       Each non-empty segment must appear in chronological order in the source text.
-    """
+
+def _quote_matches_source(quote_text: str, source_text: str) -> bool:
+    """Check for nonempty normalized token fragments, optionally using ellipses."""
     if not quote_text or not source_text:
         return False
 
     for norm_quote in _quote_normalization_variants(quote_text):
         for norm_source in _quote_normalization_variants(source_text):
-            if norm_quote in norm_source:
+            if _find_quote_fragment(norm_quote, norm_source) is not None:
                 return True
 
             ellipsis_parts = [p.strip() for p in re.split(r"\s*(?:\.{3,}|…)\s*", norm_quote) if p.strip()]
             if len(ellipsis_parts) > 1:
                 current_idx = 0
-                matched_all = True
                 for part in ellipsis_parts:
-                    found_idx = norm_source.find(part, current_idx)
-                    if found_idx == -1:
-                        matched_all = False
+                    found = _find_quote_fragment(part, norm_source, current_idx)
+                    if found is None:
                         break
-                    current_idx = found_idx + len(part)
-                if matched_all:
+                    current_idx = found[1]
+                else:
                     return True
 
     return False
@@ -1144,15 +1151,27 @@ def _table_cell_checks(claim: str, source: str) -> list[dict]:
         return bool(label and re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", normalized))
 
     checks = []
+    claim_mentions = _numeric_mentions(claim)
     for headers, row in _table_rows(source):
         if not row[0] or not named(row[0]):
             continue
         for column, (header, cell) in enumerate(zip(headers[1:], row[1:]), 1):
             if not header or not named(header):
                 continue
-            labels = _numeric_fact_keys(row[0] + " " + header)
-            allowed = _numeric_fact_keys(cell) | labels
-            unmatched = sorted({m["display"] for m in _numeric_mentions(claim) if m["key"] not in allowed})
+            label_counts = Counter(mention["key"] for label in (row[0], header) for mention in _numeric_mentions(label))
+            cell_facts = _numeric_fact_keys(cell)
+            unmatched_values: set[str] = set()
+            for mention in claim_mentions:
+                key = mention["key"]
+                if key in cell_facts:
+                    continue
+                # A year in a row label can explain that selector, but not a
+                # second occurrence of the same value stated as the result.
+                if label_counts[key]:
+                    label_counts[key] -= 1
+                else:
+                    unmatched_values.add(mention["display"])
+            unmatched = sorted(unmatched_values)
             checks.append(
                 {
                     "row": row[0],
