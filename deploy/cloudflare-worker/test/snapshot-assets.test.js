@@ -1,3 +1,4 @@
+import { publishedSnapshotFixture } from './snapshot-test-fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../src/index.js';
@@ -75,7 +76,7 @@ test('CIS screening and dependency health consume the bound asset with no same-z
     SNAPSHOT_ASSETS: { fetch: async request => {
       reads++;
       assert.equal(new URL(request.url).pathname, path);
-      return Response.json({ generated_at_utc: generated, src: [['US OFAC', 'SDN']], entries: [['EXAMPLE LISTED NAME', 0]] });
+      return Response.json(publishedSnapshotFixture(generated));
     }}
   };
   try {

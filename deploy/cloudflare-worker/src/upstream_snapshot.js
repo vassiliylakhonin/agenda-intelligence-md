@@ -168,13 +168,42 @@ async function fetchWithTimeout(url, init, timeoutMs, fetchImpl = fetch) {
 // Module-global parsed-index cache (per isolate). Built once, reused until TTL.
 let INDEX_CACHE = null;
 
-function buildIndex(raw) {
-  const src = Array.isArray(raw.src) ? raw.src : [];
-  // `types` and the third element of each row arrive with compact index v2.
-  // A v1 index has neither; those rows resolve to "unknown" rather than being
-  // labelled, because the wrong type is worse than an absent one.
-  const types = Array.isArray(raw.types) ? raw.types : [];
-  const entries = Array.isArray(raw.entries) ? raw.entries : [];
+// These names are part of the compact publisher contract (scripts/sanctions_name_index.py).
+const PUBLISHED_SOURCES = [
+  ["US OFAC", "SDN"],
+  ["US OFAC", "Consolidated non-SDN"],
+  ["European Union", "EU consolidated financial sanctions"],
+  ["United Kingdom FCDO", "UK Sanctions List"]
+];
+const MAX_TABLE_SIZE = 32768; // source and type indexes are stored as signed Int16.
+
+function buildIndex(raw, requirePublishedCoverage) {
+  const typed = raw?.schema_version === "sanctions-name-index-compact.v2";
+  if (!typed && raw?.schema_version !== "sanctions-name-index-compact.v1") {
+    throw new Error("unexpected compact schema");
+  }
+  const { src, entries, summary } = raw;
+  const types = typed ? raw.types : [];
+  if (!Array.isArray(src) || !src.length || src.length > MAX_TABLE_SIZE ||
+      !Array.isArray(entries) || !entries.length ||
+      summary?.source_count !== src.length || summary?.name_count !== entries.length ||
+      !Array.isArray(types) || types.length > MAX_TABLE_SIZE ||
+      (typed && (!types.length || types.some(type => typeof type !== "string" || !type.trim())))) {
+    throw new Error("empty or inconsistent source, name or type tables");
+  }
+  const sourceKeys = new Set();
+  for (const pair of src) {
+    if (!Array.isArray(pair) || pair.length !== 2 ||
+        pair.some(value => typeof value !== "string" || !value.trim())) {
+      throw new Error("invalid source table row");
+    }
+    sourceKeys.add(JSON.stringify(pair));
+  }
+  if (sourceKeys.size !== src.length ||
+      (requirePublishedCoverage && PUBLISHED_SOURCES.some(pair => !sourceKeys.has(JSON.stringify(pair))))) {
+    throw new Error("duplicate or missing required source lists");
+  }
+  const occupied = new Set();
   const names = new Array(entries.length);
   const srcIdx = new Int16Array(entries.length);
   const typeIdx = new Int16Array(entries.length);
@@ -183,12 +212,24 @@ function buildIndex(raw) {
   const postings = new Map();
   for (let i = 0; i < entries.length; i++) {
     const row = entries[i];
+    if (!Array.isArray(row) || row.length !== (typed ? 3 : 2) ||
+        typeof row[0] !== "string" || !row[0].trim() ||
+        !Number.isInteger(row[1]) || row[1] < 0 || row[1] >= src.length ||
+        (typed && (!Number.isInteger(row[2]) || row[2] < 0 || row[2] >= types.length))) {
+      throw new Error("invalid compact name row");
+    }
     const name = row[0];
     names[i] = name;
-    srcIdx[i] = row[1] | 0;
-    typeIdx[i] = row.length > 2 ? row[2] | 0 : -1;
+    srcIdx[i] = row[1];
+    typeIdx[i] = typed ? row[2] : -1;
     const norm = normalizeName(name);
-    if (!exact.has(norm)) exact.set(norm, i);
+    if (norm) {
+      occupied.add(row[1]);
+      const previous = exact.get(norm);
+      if (previous === undefined) exact.set(norm, i);
+      else if (Array.isArray(previous)) previous.push(i);
+      else exact.set(norm, [previous, i]);
+    }
     const toks = significantTokens(norm);
     tokenCount[i] = Math.min(toks.length, 255);
     const seen = new Set();
@@ -203,6 +244,7 @@ function buildIndex(raw) {
       list.push(i);
     }
   }
+  if (occupied.size !== src.length) throw new Error("one or more declared lists contain no searchable names");
   // Drop corporate-noise tokens with oversized postings.
   for (const [tok, list] of postings) {
     if (list.length > MAX_TOKEN_POSTINGS) postings.delete(tok);
@@ -229,9 +271,26 @@ function matchInIndex(index, name, maxMatches) {
 
   const exactIdx = index.exact.get(qNorm);
   if (exactIdx !== undefined) {
-    out.push(makeMatch(index, exactIdx, 1));
-    taken.add(exactIdx);
+    const exactRows = Array.isArray(exactIdx) ? exactIdx : [exactIdx];
+    const sources = new Set();
+    // Spend the bounded result budget on distinct lists first. Repeated rows
+    // from a single list must not hide an exact match in a different one.
+    for (const idx of exactRows) {
+      if (out.length >= maxMatches) break;
+      const sourceIndex = index.srcIdx[idx];
+      if (sources.has(sourceIndex)) continue;
+      out.push(makeMatch(index, idx, 1));
+      taken.add(idx);
+      sources.add(sourceIndex);
+    }
+    for (const idx of exactRows) {
+      if (out.length >= maxMatches) break;
+      if (taken.has(idx)) continue;
+      out.push(makeMatch(index, idx, 1));
+      taken.add(idx);
+    }
   }
+  if (out.length >= maxMatches) return out.slice(0, maxMatches);
 
   const qTokens = significantTokens(qNorm);
   if (qTokens.length >= 2) {
@@ -321,14 +380,17 @@ export async function matchCounterparty(env, options = {}) {
   // Same-zone Worker Routes cannot reliably be invoked by a Worker fetch.
   // Read the exact deployed asset locally rather than reaching the Pages CNAME
   // origin or relying on a public request back to this Worker.
-  const boundSnapshot = env.AGENT_PROFILE === 'cis_secondary_sanctions' &&
-    url === `https://${SNAPSHOT_HOST}${SNAPSHOT_PATH}`;
+  const publishedUrl = url === `https://${SNAPSHOT_HOST}${SNAPSHOT_PATH}`;
+  const cisProfile = env.AGENT_PROFILE === "cis_secondary_sanctions";
+  const requirePublishedCoverage = publishedUrl || cisProfile;
+  const boundSnapshot = cisProfile && publishedUrl;
   if (boundSnapshot && !env.SNAPSHOT_ASSETS?.fetch) return degradedResult('snapshot asset binding unavailable');
   const source = boundSnapshot ? 'worker_assets' : 'network';
   const fetchImpl = boundSnapshot
     ? (target, init) => env.SNAPSHOT_ASSETS.fetch(new Request(target, init))
     : fetch;
   const fresh = INDEX_CACHE && INDEX_CACHE.url === url && INDEX_CACHE.source === source &&
+    INDEX_CACHE.requirePublishedCoverage === requirePublishedCoverage &&
     Date.now() - INDEX_CACHE.builtAt < cacheTtlMs;
   if (!fresh) {
     let response;
@@ -362,9 +424,10 @@ export async function matchCounterparty(env, options = {}) {
       return degradedResult("snapshot index is malformed JSON");
     }
     try {
-      INDEX_CACHE = { url, source, builtAt: Date.now(), index: buildIndex(raw), digest: await sha256Jcs(raw) };
+      const index = buildIndex(raw, requirePublishedCoverage);
+      INDEX_CACHE = { url, source, requirePublishedCoverage, builtAt: Date.now(), index, digest: await sha256Jcs(raw) };
     } catch (error) {
-      return degradedResult(`snapshot index build failed: ${error && error.name ? error.name : "unknown"}`);
+      return degradedResult(`snapshot index validation or build failed: ${error instanceof Error ? error.message : "unknown"}`);
     }
   }
 
