@@ -57,3 +57,24 @@ test('public CIS response distinguishes fresh empty name screening from stale un
   }
  } finally {globalThis.fetch=previousFetch;resetSnapshotCache();}
 });
+
+test('hosted output verification cannot join fields or clip a quotation to support it', async () => {
+ for (const [quote, evidence, allowedExcerpt] of [
+  ['15 tonnes',{content:'The shipment weighed 115 tonnes.'},false],
+  ['15 tonnes',{content:'The correction was −15 tonnes; revised: −25 tonnes.'},false],
+  ['500 tonnes',{excerpt:'The shipment weighed 1\u00a0500 tonnes.'},false],
+  ['rail cargo cleared',{text:'The record lists rail cargo',snippet:'cleared by a different reviewer.'},false],
+  ['rail cargo cleared',{summary:'RAIL CARGO CLEARED.',text:'An independent note.'},true],
+ ]) {
+  const payload={claims:[{claim_id:'c1',claim:'Shipment records were supplied.',support_level:'direct',
+   evidence_ids:['e1'],supporting_quotes:[{evidence_id:'e1',quote}]}],evidence:[{evidence_id:'e1',...evidence}]};
+  const response=await handleRequest(new Request('https://example.test/v1/agent-output/verification',{
+   method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)
+  }),{AGENT_PROFILE:'agent_output_verification',VIZIER_DISABLED:'1'});
+  assert.equal(response.status,200);
+  const data=await response.json();
+  assert.equal(data.authorization_granted,false);
+  if (allowedExcerpt) assert.deepEqual(data.unsafe_claims,[],quote);
+  else { assert.equal(data.verdict,'block_unsafe_claims',quote);assert.equal(data.unsafe_claims[0].claim_id,'c1'); }
+ }
+});

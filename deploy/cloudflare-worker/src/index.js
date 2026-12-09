@@ -1,3 +1,4 @@
+import {containsQuoteFragment} from './quote-fragment.js';
 import {COPPER_CASE_PATH, COPPER_DOSSIER_PATH, copperCaseHtml, copperDossier} from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT, PORTFOLIO_EVENT, portfolioScript, recordPortfolioEvent } from "./portfolio-analytics.js";
 import { ECMR_CASE_PATH, ecmrCaseHtml } from './ecmr-d25a-case.js';
@@ -5775,8 +5776,9 @@ function evidenceItemContentText(item) {
 function quoteMatchesEvidenceContent(quoteText, item) {
   const needle = normalizeQuoteText(quoteText);
   if (needle.length < AGENT_OUTPUT_MIN_QUOTE_CHARS) return false;
-  const haystack = evidenceItemContentText(item);
-  return haystack.length > 0 && haystack.includes(needle);
+  return AGENT_OUTPUT_QUOTE_CONTENT_FIELDS.some(field =>
+    typeof item?.[field] === "string" && containsQuoteFragment(normalizeQuoteText(item[field]), needle)
+  );
 }
 
 function claimHasMatchedQuote(claim, evidenceById) {
