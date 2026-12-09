@@ -6426,6 +6426,14 @@ function a2aResultForDecisionPoliciesList(params) {
   return decisionGateTask("decision_policies_list", decisionPolicyCatalog());
 }
 
+// Canonical, read-only discovery is independent of the calling MCP host.
+const PUBLIC_RESEARCH_LINKS = Object.freeze({
+  directory_url: 'https://agendamcp.dpdns.org/project-directory#featured-cases',
+  catalog_url: 'https://agendamcp.dpdns.org/.well-known/ai-catalog.json',
+  catalog_capability: 'read-public-case',
+  access: 'read-only',
+});
+
 function fleetDirectoryResponse() {
   return {
     fleet_name: "Agenda Intelligence Risk Triage Fleet",
@@ -6433,6 +6441,7 @@ function fleetDirectoryResponse() {
     total_gates: 12,
     repository: REPOSITORY_URL,
     documentation: DOCS_URL,
+    public_research: PUBLIC_RESEARCH_LINKS,
     gates: [
       {
         profile: "kazakhstan",
@@ -13890,7 +13899,8 @@ function mcpResourceRead(uri) {
           schema_version: "v1",
           version: VERSION,
           product: "Agenda Intelligence MD",
-          documentation_url: REPOSITORY_URL
+          documentation_url: REPOSITORY_URL,
+          public_research: PUBLIC_RESEARCH_LINKS
         },
         null,
         2

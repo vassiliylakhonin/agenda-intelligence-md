@@ -56,3 +56,33 @@ test('specialists and disabled research do not advertise a nonexistent research 
   const specialist = await request('/.well-known/ai-catalog.json',env,host).then(r=>r.json());
   assert.ok(!specialist.entries.some(x=>x.capabilities?.includes('read-public-case')));
 });
+
+test('MCP fleet and manifest lead to the canonical read-only case catalog, not a tool call', async () => {
+  async function rpc(method, params) {
+    const res = await handleRequest(new Request(origin + '/mcp/agent', {
+      method: 'POST',
+      headers: {'content-type':'application/json', accept:'application/json, text/event-stream'},
+      body: JSON.stringify({jsonrpc:'2.0', id:1, method, params}),
+    }), {AGENT_PROFILE:'agenda'});
+    assert.equal(res.status,200);
+    const body = await res.json();
+    assert.ok(!body.error, JSON.stringify(body.error));
+    return body.result;
+  }
+  const result = await rpc('tools/call', {name:'fleet_directory', arguments:{}});
+  const linked = result.structuredContent.public_research;
+  assert.equal(result.isError, false);
+  assert.deepEqual(JSON.parse(result.content[0].text).public_research, linked);
+  assert.deepEqual(linked, {
+    directory_url: origin + '/project-directory#featured-cases',
+    catalog_url: origin + '/.well-known/ai-catalog.json',
+    catalog_capability: 'read-public-case',
+    access: 'read-only',
+  });
+  const resource = await rpc('resources/read', {uri:'agenda://manifest'});
+  assert.deepEqual(JSON.parse(resource.contents[0].text).public_research, linked);
+  const list = await rpc('tools/list', {});
+  assert.ok(!list.tools.some(tool => tool.name.includes('mointy')), 'Article is not a tool');
+  const directory = await request(new URL(linked.directory_url).pathname,{AGENT_PROFILE:'agenda'});
+  assert.match(await directory.text(),/id="featured-cases"/);
+});
