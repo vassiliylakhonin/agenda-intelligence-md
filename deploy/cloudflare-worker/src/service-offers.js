@@ -6,6 +6,9 @@ export function serviceOffersHtml(escape, email, repository) {
   const samples = repository + '/tree/main/examples/service-engagement';
   return `<section id="scoped-services" aria-label="Work with a person"><h2>Need a finished piece of work?</h2>
   <p>Start with one defined assignment, an accountable reviewer and agreed acceptance criteria. These are service offers to test, not validated customer outcomes. Scope, availability and price require a written quote; an API payment does not buy these services.</p>
+  <div class="card"><h3>eCMR exchange acceptance review</h3>
+  <p>Preparing a freight-system handoff? Start with one anonymized exchange and the fields your team needs to preserve. Get a discrepancy table and repeatable acceptance checks, without replacing your current platform.</p>
+  <a href="https://agendamcp.dpdns.org/work-with-vassiliy#freight-handoff-review">Scope a one-exchange review</a> · <a href="https://agendamcp.dpdns.org/research/ecmr-d25a-handoff#line-matching">See the synthetic example</a></div>
   <div class="card"><h3>Project Document Desk</h3>
   <p>For transport and infrastructure project teams: one evidence-structured draft or review of your own proposal against its tender and credential pack.</p>
   <p>You receive an editable draft, requirements matrix, source and calculation locators, open questions and one agreed revision. A named expert verifies and signs off the result.</p>

@@ -702,7 +702,7 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
   </div>` : ""}
   ${handoffTargets.length ? handoffHtml(handoffTargets,escapeHtml) : ''}
   ${serviceOffersHtml(escapeHtml,SUPPORT_CONTACT_EMAIL,REPOSITORY_URL)}
-  <h2>API evaluations and existing paid services</h2>
+  <h2>API access and operation prices</h2>
   <div class="card"><p>${escapeHtml(priceLine)} <a href="/terms#access">Shared trial, payment and service terms</a> · <a href="/.well-known/x402">Current operation prices</a> · <a href="/sample-dossier">Synthetic sample dossier</a></p></div>
 
   <details style="margin: 20px 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; background: #fafafa;">
@@ -713,11 +713,11 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
       <p>Free connectivity check — lists tools without evaluating evidence or requesting payment:</p>
       <pre>${escapeHtml(`curl -sS '${origin}/mcp' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' --data-binary '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`)}</pre>
       <p>Read <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/deployment/hosted-quickstart.md">the hosted MCP / A2A quickstart</a> for initialization, heartbeat and paid-call handling.</p>
-      <p>${freeFinancialEvaluation ? 'Standard free A2A request, subject to the hosted quota.' : 'Paid A2A request. <a href="/terms#access">Admission, HTTP 402 and recovery terms</a>.'} Saved examples do not submit an evaluation.</p>
+      <p>${routingTool ? 'Free A2A orientation request. Rate limits and any configured credentials still apply.' : freeFinancialEvaluation ? 'Standard free A2A request, subject to the hosted quota.' : env.BILLING_MODE === 'pay_per_call' ? 'Paid A2A evaluation. <a href="/terms#access">Admission, HTTP 402 and recovery terms</a>.' : 'Check the selected operation’s admission terms before evaluation.'} Saved examples do not submit an evaluation.</p>
       <p><a href="${origin}/.well-known/agent-card.json">Get the structured A2A request and headers from the agent card</a>${freeTrial ? ` or <a href="${trialTerms.endpoint}">get the matching free-trial input and A2A example</a>` : ''}. Use the JSON data part as shown; ordinary prose does not supply a gate’s required evidence.</p>
       <pre style="margin: 0; overflow-x: auto;">${escapeHtml(tryItCurl)}</pre>
       <p>Keep continuation tokens private. <a href="/terms#task-access">Task access and recovery</a>.</p>
-      <p>Illustrative successful A2A 1.0 envelope. ${freeFinancialEvaluation ? 'The service admits standard evaluations within the hosted quota.' : 'Paid admission is required. An unpaid request receives a JSON-RPC error.'} Domain outcome and source dates vary.</p>
+      <p>Illustrative successful A2A 1.0 envelope. ${routingTool ? 'The routing example does not require payment. Other named operations have separate admission.' : freeFinancialEvaluation ? 'The service admits standard evaluations within the hosted quota.' : env.BILLING_MODE === 'pay_per_call' ? 'An unpaid request to this paid operation is not admitted.' : 'Admission depends on the selected operation.'} Domain outcome and source dates vary.</p>
       <pre>${escapeHtml(JSON.stringify({jsonrpc: "2.0", id: sampleRequest?.id ?? "example", result: {task: {id: "example-task", contextId: "example-context", ...sampleOutput.result}}}, null, 2))}</pre>
     </div>
   </details>
@@ -726,7 +726,7 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
   <ul class="endpoints">
     <li><span class="label">Source freshness and configured dependencies:</span> <a href="${origin}/health/dependencies">/health/dependencies</a></li>
     <li><span class="label">Sample dossier:</span> <a href="${origin}/sample-dossier">/sample-dossier</a></li>
-    <li><span class="label">API payment:</span> <a href="${origin}/v1/settle">/v1/settle</a></li>
+    <li><span class="label">Legacy payment activation and recovery:</span> <a href="${origin}/v1/settle">/v1/settle</a></li>
     <li><span class="label">AI catalog:</span> <a href="${origin}/.well-known/ai-catalog.json">/.well-known/ai-catalog.json</a></li>
     <li><span class="label">Agent card:</span> <a href="${origin}/.well-known/agent-card.json">/.well-known/agent-card.json</a></li>
     <li><span class="label">MCP card:</span> <a href="${origin}/.well-known/mcp/server-card.json">/.well-known/mcp/server-card.json</a></li>

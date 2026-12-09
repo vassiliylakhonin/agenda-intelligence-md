@@ -17,7 +17,7 @@ export const TIER_BANKABILITY_DOSSIER_USDC = 25.00;
 
 export const CORRIDOR_BOTTLENECK_MAP = {
   "Aktau-Baku": "Aktau-Baku Caspian feeder crossing: water level drop (current levels require dated operator evidence) restricting vessel draft, wind-induced weather delays, and port turnaround times.",
-  "Khorgos-Aktau": "Khorgos-Aktau rail transit: 1520mm / 1435mm gauge interchange at Dostyk/Altynkol and domestic wagon availability on Kazakhstan Temir Zholy (KTZ).",
+  "Khorgos-Aktau": "For a Khorgos–Aktau rail scenario, verify where the actual service changes gauge, which terminal handles the transfer, and whether wagons are available. Do not substitute a different border crossing.",
   "Baku-Poti": "Baku-Poti Trans-Caucasus rail spine: Baku-Tbilisi-Kars (BTK) tunnel capacity and Georgian mountain pass single-track limits.",
   "Poti-Constanta": "Poti-Constanta Black Sea maritime leg: feeder schedule reliability, weather closures, and Romanian container terminal congestion at Constanta.",
   "MULTI_LEG": "Trans-Caspian multimodal interfaces: synchronization between railway wagons, port container yards, and maritime feeder schedules across 3 customs jurisdictions."
@@ -239,45 +239,44 @@ export function generateBankabilityScreen(request = {}, isPaid = false, origin =
     return baseResponse;
   }
 
-  // When paid: synthesize the full 7-section IFI Bankability Memo and financial waterfall
-  const fullMemoMarkdown = `# IFI Corridor Bankability & Investment Memorandum
+  // Optional illustrative memo and financial waterfall based on supplied assumptions.
+  const fullMemoMarkdown = `# Corridor Financing Scenario Memo
 **Project**: ${projectName}  
 **Corridor Leg**: ${corridorLeg}  
-**Target Financial Institution**: European Bank for Reconstruction and Development (EBRD) / Asian Development Bank (ADB)  
-**Scope**: Illustrative internal scenario; no EBRD, ADB or EU template certification
+**Scope**: Illustrative scenario only. No lender engagement, verified financing commitment, or investment recommendation is implied.
 
 ---
 
-## 1. Executive Summary & Investment Thesis
-The proposed ${projectName} comprises a total capital expenditure of \$${capexUsdM}M USD, seeking \$${ifiDebtUsdM}M USD in senior secured non-sovereign project finance. The project represents a critical strategic node on the Trans-Caspian International Transport Route (TITR / Middle Corridor). 
+## 1. Scenario summary
+The caller supplied capital expenditure of \$${capexUsdM}M USD and assumed senior debt of \$${ifiDebtUsdM}M USD. The demo does not establish that the project exists, that financing is available, or that it is critical to the corridor.
 
-**Bankability Verdict**: **${bankabilityStatus}**  
+**Illustrative threshold result**: ${bankabilityStatus === "BANKABLE_CORE" ? "Meets example thresholds" : "Review scenario flags"}
 Minimum Debt Service Coverage Ratio (DSCR): **${dscrMin.toFixed(2)}x** against an illustrative internal screening floor of ${DSCR_FLOOR.toFixed(2)}x. Senior leverage stands at **${(debtShare * 100).toFixed(1)}%**.
 
 ---
 
 ## 2. Debt Waterfall & Financial Profile (15-Year Horizon)
 - **Total Capex**: \$${capexUsdM}M USD
-- **Senior IFI Debt Tranche**: \$${ifiDebtUsdM}M USD (${(debtShare * 100).toFixed(1)}%)
-- **Sponsor Equity Commitment**: \$${(capexUsdM - ifiDebtUsdM).toFixed(1)}M USD (${(100 - debtShare * 100).toFixed(1)}%)
-- **Minimum DSCR**: ${dscrMin.toFixed(2)}x
+- **Assumed senior debt**: \$${ifiDebtUsdM}M USD (${(debtShare * 100).toFixed(1)}%)
+- **Funding remainder (capex minus assumed debt; not committed equity)**: \$${(capexUsdM - ifiDebtUsdM).toFixed(1)}M USD (${(100 - debtShare * 100).toFixed(1)}%)
+- **Minimum DSCR supplied by caller**: ${dscrMin.toFixed(2)}x
 - **Debt Service Reserve Account (DSRA)**: Illustrative 6-month principal-only estimate; interest, fees and lender requirements excluded (~${(ifiDebtUsdM / 15 * 0.5).toFixed(2)}M USD cash funded).
 - **Illustrative Cash Sweep Option**: Discuss a 50% free cash flow sweep if DSCR drops below ${DSCR_NON_SOVEREIGN_FLOOR.toFixed(2)}x.
 
 ---
 
 ## 3. Corridor Bottlenecks & Hydrological Sensitivity
-Primary physical and regulatory chokepoint on this segment:
+Possible constraint to check on this segment:
 > ${primaryBottleneck}
 
 Obtain current operator and port records to assess draft capacity, load factors and terminal buffers; no site-specific operating limit has been verified.
 
 ---
 
-## 4. Covenant & Condition Precedent Matrix
-${checks.map((c) => `- **${c.test}**: ${c.result} (Observed: ${c.observed_dscr || c.observed_debt_share_pct + "%" || "N/A"}, Threshold: ${c.threshold})`).join("\n")}
+## 4. Illustrative threshold checks
+${checks.map((c) => `- **${c.test}**: ${c.result} (Observed: ${c.observed_dscr != null ? c.observed_dscr + "x" : c.observed_debt_share_pct != null ? c.observed_debt_share_pct + "%" : "N/A"}, Threshold: ${c.threshold})`).join("\n")}
 
-### Outstanding Conditions Precedent:
+### Items to verify:
 ${conditions.map((c, i) => `${i + 1}. ${c}`).join("\n")}
 
 ---

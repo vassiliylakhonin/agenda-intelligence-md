@@ -10,7 +10,8 @@ export function handleBankabilityUiRequest(request, env = {}) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trans-Caspian Corridor Bankability Screener • Agenda Intelligence</title>
+  <meta name="description" content="Free illustrative Trans-Caspian financing scenario. Compare supplied debt and coverage assumptions with example thresholds. Not a lender assessment.">
+  <title>Trans-Caspian Corridor Financing Scenario Demo • Agenda Intelligence</title>
   <style>
     :root {
       --bg: #f3f5f9;
@@ -223,16 +224,14 @@ export function handleBankabilityUiRequest(request, env = {}) {
     <header>
       <div>
         <div class="logo">
-          🚂 Trans-Caspian Corridor Bankability Screener
-          <span class="badge-live">Base Mainnet (8453)</span>
+          Trans-Caspian Corridor Financing Scenario Demo
+          <span class="badge-live">Free demo</span>
         </div>
         <p style="color:var(--muted); font-size:13px; margin-top:4px;">
-          Deterministic project finance covenants, Caspian hydrology bottleneck triage, and IFI memorandum generator.
+          Explore how supplied financing assumptions compare with example thresholds. The demo does not forecast cash flows, verify inputs, or assess lender readiness.
         </p>
       </div>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <button class="btn btn-secondary" id="btnConnect" style="width:auto; padding:8px 16px;">Connect Brave Wallet</button>
-      </div>
+      <p><a href="/work-with-vassiliy#central-asia-research">Discuss a source-backed project review</a></p>
     </header>
 
     <div class="grid">
@@ -240,7 +239,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
       <div class="card">
         <div class="card-title">
           <span>📝 Project Parameters</span>
-          <span style="font-size:12px; color:var(--muted);">Freemium Teaser</span>
+          <span style="font-size:12px; color:var(--muted);">Free scenario</span>
         </div>
 
         <label>Project Title</label>
@@ -261,14 +260,14 @@ export function handleBankabilityUiRequest(request, env = {}) {
             <input type="number" id="capexUsdM" value="45.0" step="0.5" min="1">
           </div>
           <div>
-            <label>Senior IFI Debt ($M USD)</label>
+            <label>Assumed senior debt ($M USD)</label>
             <input type="number" id="ifiDebtUsdM" value="31.5" step="0.5" min="1">
           </div>
         </div>
 
         <div class="row">
           <div>
-            <label>Projected Min DSCR</label>
+            <label>Assumed minimum DSCR</label>
             <input type="number" id="dscrMin" value="1.30" step="0.01" min="0.5">
           </div>
           <div>
@@ -284,10 +283,10 @@ export function handleBankabilityUiRequest(request, env = {}) {
 
         <label class="checkbox-row">
           <input type="checkbox" id="sovereignGuarantee">
-          <span>Asserted Sovereign Guarantee (Decree / MoF Backing)</span>
+          <span>Assume a sovereign guarantee (not verified)</span>
         </label>
 
-        <button class="btn" id="btnScreen">⚡ Screen Corridor Bankability</button>
+        <button class="btn" id="btnScreen">Run free scenario</button>
 
         <div class="zero-retention">
           Evaluation is stateless. Transport and usage telemetry follow the published privacy policy; this is not a zero-retention guarantee.
@@ -297,20 +296,20 @@ export function handleBankabilityUiRequest(request, env = {}) {
       <!-- Right: Evaluation Results & x402 Payment Unlock -->
       <div class="card">
         <div class="card-title">
-          <span>📊 IFI Bankability Evaluation</span>
+          <span>Illustrative threshold comparison</span>
           <span id="tierBadge" class="badge-live" style="background:rgba(56,189,248,0.15); color:var(--accent); border-color:rgba(56,189,248,0.3);">
-            Free Teaser
+            Free preview
           </span>
         </div>
 
         <!-- KPI Grid -->
         <div class="kpi-grid">
           <div class="kpi-item">
-            <div class="kpi-label">Verdict</div>
+            <div class="kpi-label">Scenario result</div>
             <div class="kpi-val" id="kpiVerdict" style="color:var(--good); font-size:14px; margin-top:8px;">ILLUSTRATIVE EXAMPLE</div>
           </div>
           <div class="kpi-item">
-            <div class="kpi-label">DSCR vs 1.20x Floor</div>
+            <div class="kpi-label">Supplied DSCR</div>
             <div class="kpi-val" id="kpiDscr">1.30x</div>
           </div>
           <div class="kpi-item">
@@ -322,12 +321,12 @@ export function handleBankabilityUiRequest(request, env = {}) {
         <!-- Bottlenecks & Hydrology Warning -->
         <div class="notice-box" id="bottleneckNotice">
           <strong>Hydrological &amp; Chokepoint Sensitivity:</strong>
-          <span id="bottleneckText">Click 'Screen Corridor Bankability' to evaluate against Trans-Caspian physical bottlenecks.</span>
+          <span id="bottleneckText">Run the free scenario to see a qualitative note for the selected corridor segment. It is not live monitoring.</span>
         </div>
 
         <!-- Covenant Matrix Table -->
         <div style="font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">
-          Credit Committee Covenant Checks:
+          Example thresholds, not reviewed lender terms:
         </div>
         <table id="covenantTable">
           <thead>
@@ -364,7 +363,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
         <div class="unlock-banner" id="unlockBanner">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
             <div>
-              <h4 style="font-size:15px; color:var(--text); font-weight:700;">Unlock Scenario Memo and JSON Schedule</h4>
+              <h4 style="font-size:15px; color:var(--text); font-weight:700;">Optional scenario memo and JSON schedule</h4>
               <p style="font-size:12px; color:var(--muted); margin-top:2px;">
                 Includes an illustrative 15-year JSON debt schedule and Markdown scenario memo. Assumptions: 15-year tenor, 5.5% interest rate. No Excel/PDF file or lender certification.
               </p>
@@ -382,6 +381,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
           <details>
             <summary>Browser wallet payment or recovery (legacy)</summary>
             <p>This path needs both a Base USDC transfer and a signature for the exact request. Do not send a standalone transfer.</p>
+            <button class="btn btn-secondary" id="btnConnect" style="width:auto; padding:8px 16px;">Connect browser wallet</button>
             <button class="btn btn-pay" id="btnPayUnlock">Pay ${TIER_BANKABILITY_DOSSIER_USDC_AMOUNT} USDC in a Base wallet</button>
             <div id="payStatus" role="status" style="font-size:12px; color:var(--muted); margin-top:8px; text-align:center; font-family:var(--font-mono);"></div>
           </details>
@@ -418,7 +418,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
           </div>
 
           <div style="font-size:13px; font-weight:600; color:var(--accent); margin-top:16px;">
-            📄 EBRD / ADB Investment Memorandum
+            Illustrative scenario memo (not lender-issued)
           </div>
           <div class="memo-container" id="memoText"></div>
         </div>
@@ -536,7 +536,7 @@ ${PAYMENT_CLIENT_SCRIPT}
 
     // Run Free Screen
     btnScreen.onclick = async function() {
-      btnScreen.innerText = "Simulating Covenants...";
+      btnScreen.innerText = "Checking example thresholds...";
       document.getElementById("kpiVerdict").innerText = "Not evaluated";
       document.getElementById("kpiDscr").innerText = "—";
       document.getElementById("kpiLeverage").innerText = "—";
@@ -555,12 +555,17 @@ ${PAYMENT_CLIENT_SCRIPT}
       } catch (e) {
         alert("Screening failed: " + e.message);
       } finally {
-        btnScreen.innerText = "⚡ Screen Corridor Bankability";
+        btnScreen.innerText = "Run free scenario";
       }
     };
 
     function renderTeaser(data) {
-      document.getElementById("kpiVerdict").innerText = data.bankability_status || "UNKNOWN";
+      var scenarioLabels = {
+        BANKABLE_CORE: "Meets example thresholds",
+        CONDITIONALLY_BANKABLE: "Scenario flags to review"
+      };
+      document.getElementById("kpiVerdict").innerText = scenarioLabels[data.bankability_status] ||
+        (data.bankability_status ? "Review scenario flags" : "Not evaluated");
       if (data.bankability_status === "BANKABLE_CORE") {
         document.getElementById("kpiVerdict").style.color = "var(--good)";
       } else if (data.bankability_status === "CONDITIONALLY_BANKABLE") {
@@ -664,7 +669,7 @@ ${PAYMENT_CLIENT_SCRIPT}
 
           unlockedView.style.display = "block";
           renderFullDossier(data.full_dossier);
-          alert("🎉 Bankability Dossier successfully unlocked via Base USDC!");
+          alert("🎉 Scenario export is ready.");
         } else {
           throw new Error("No unlocked dossier returned");
         }
@@ -702,7 +707,7 @@ ${PAYMENT_CLIENT_SCRIPT}
       var blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "IFI-Bankability-Memorandum.md";
+      a.download = "Corridor-Financing-Scenario.md";
       a.click();
     };
 

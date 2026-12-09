@@ -21,7 +21,7 @@ export function ecmrCaseHtml(origin, escapeHtml) {
 <dt>11</dt><dd>Passed XML validation, but the sender-to-receiver comparison flagged a change, missing value, or ambiguous match.</dd>
 <dt>5</dt><dd>Unchanged or equivalent in the fields tested; passed both checks.</dd>
 <dt>4</dt><dd>Rejected by the XML parser or schema. One used <code>TNE</code>; the tested weight field’s code list allows <code>KGM</code>.</dd>
-</dl><p><a href="${DEMO}">Reproduce the replay: code, XML pairs and per-case results</a>. For a specific handoff, <a href="/work-with-vassiliy#freight-handoff-review">ask about a one-pair review</a>.</p></section>
+</dl><p><a href="${DEMO}">Reproduce the replay: code, XML pairs and per-case results</a>. For a specific handoff, <a href="/work-with-vassiliy#freight-handoff-review">scope an independent acceptance review</a>.</p></section>
 <section id="line-matching" aria-labelledby="line-matching-heading">
 <h2 id="line-matching-heading">Both XML files pass. The goods lines still need review.</h2>
 <p>In a second synthetic example, two goods lines have equal weights and package counts. The receiver reorders the lines and assigns new sequence numbers. Both files pass the D25A schema, and a comparison by sequence number, weight and count alone sees no change.</p>
@@ -31,5 +31,5 @@ export function ecmrCaseHtml(origin, escapeHtml) {
 <h2>Evidence and limits</h2><p>Both sides were tested against 28 unmodified XSDs from the locally supplied schema bundle. Its entry point, <code>eCMR_100pD25A.xsd</code>, declares version <code>100.D25A</code>. The repo records the exact bundle fingerprint and does not redistribute it.</p>
 <p>Only selected roles, location codes, reference and cargo fields were compared. The experiment does not establish legal compliance, approval by UNECE, deployment, compatibility with any GIZ/Expertise France implementation, field error rates or time savings.</p>
 <h2>What would make this a field pilot?</h2><p>Start with an operator’s exact profile and a consented anonymized before/after pair. Then use held-out pairs to compare against the operator’s existing checks. Proceed only if it finds material missed changes or reduces full review time without dropping important checks.</p>
-</article></main><footer><a href="/work-with-vassiliy#freight-handoff-review">Discuss a scoped freight-data review</a> · <a href="/project-directory">More independent examples</a></footer></body></html>`;
+</article></main><footer><a href="/work-with-vassiliy#freight-handoff-review">Request a scoped eCMR review</a> · <a href="/project-directory">More independent examples</a></footer></body></html>`;
 }

@@ -84,3 +84,15 @@ test('public example and research have their own canonical URLs without indexing
   const catalog = await (await get(root,'/.well-known/ai-catalog.json')).json();
   assert.equal(catalog.entries.at(-1).url,root+'/project-directory');
 });
+
+test('home, case and directory distinguish the free demo from scoped eCMR work', async () => {
+  const [home, replay, directory]=await Promise.all(
+    ['/', '/research/ecmr-d25a-handoff', '/project-directory'].map(async path=>(await get(root,path)).text()));
+  assert.match(home, /Free A2A orientation request/);
+  assert.match(home, /Legacy payment activation and recovery/);
+  assert.match(home, /Scope a one-exchange review/);
+  assert.match(replay, /Synthetic Kazakhstan–Uzbekistan example/);
+  assert.match(replay, /Request a scoped eCMR review/);
+  assert.match(directory, /Corridor financing scenario demo/);
+  assert.match(directory, /Discuss an eCMR exchange acceptance review/);
+});
