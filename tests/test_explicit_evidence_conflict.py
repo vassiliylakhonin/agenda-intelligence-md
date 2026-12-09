@@ -9,7 +9,11 @@ from pathlib import Path
 import pytest
 
 from agenda_intelligence import mcp_server
-from agenda_intelligence.services import build_repair_prompt, check_evidence_packet, grounded_check
+from agenda_intelligence.services import (
+    build_repair_prompt,
+    check_evidence_packet,
+    grounded_check,
+)
 
 A = "The freight terminal is open for container shipments in 2025."
 B = "The freight terminal is not open for container shipments in 2025."
@@ -25,10 +29,19 @@ def packet(claim, texts, *, ids=None):
     return {"claims": [{"claim_id": "terminal", "text": claim, "source_ids": ids}], "sources": sources}
 
 
-@pytest.mark.parametrize("claim, excerpts", [
-    (A, [A, B]), (A, [B, A]), (B, [A, B]), (B, [B, A]),
-    (A, [f"{A} {B}"]), (A, [f"{B} {A}"]), (RU_A, [RU_A, RU_B]), (RU_B, [RU_A, RU_B]),
-])
+@pytest.mark.parametrize(
+    "claim, excerpts",
+    [
+        (A, [A, B]),
+        (A, [B, A]),
+        (B, [A, B]),
+        (B, [B, A]),
+        (A, [f"{A} {B}"]),
+        (A, [f"{B} {A}"]),
+        (RU_A, [RU_A, RU_B]),
+        (RU_B, [RU_A, RU_B]),
+    ],
+)
 def test_explicit_conflict_always_routes_to_review(claim, excerpts):
     request = packet(claim, excerpts)
     response = check_evidence_packet(request)["response"]
@@ -40,15 +53,19 @@ def test_explicit_conflict_always_routes_to_review(claim, excerpts):
     assert "negative in" in response["owner_actions"][0]
 
 
-@pytest.mark.parametrize("claim, excerpts", [
-    (A, [A, A]), (B, [B, B]),
-    (A, [A, B.replace("container", "passenger")]),
-    (A, [A, B.replace("2025", "2024")]),
-    (A, [A, B.replace("not", "not only")]),
-    (A, [A, A[:-1] + " if the bridge opens.", B[:-1] + " if the bridge opens."]),
-    (A, [A, "The guide quotes, “" + B + "”"]),
-    ("The operator reported that " + A, ["The operator reported that " + A, "The operator reported that " + B]),
-])
+@pytest.mark.parametrize(
+    "claim, excerpts",
+    [
+        (A, [A, A]),
+        (B, [B, B]),
+        (A, [A, B.replace("container", "passenger")]),
+        (A, [A, B.replace("2025", "2024")]),
+        (A, [A, B.replace("not", "not only")]),
+        (A, [A, A[:-1] + " if the bridge opens.", B[:-1] + " if the bridge opens."]),
+        (A, [A, "The guide quotes, “" + B + "”"]),
+        ("The operator reported that " + A, ["The operator reported that " + A, "The operator reported that " + B]),
+    ],
+)
 def test_agreeing_or_different_excerpts_stay_clear(claim, excerpts):
     r = check_evidence_packet(packet(claim, excerpts))["response"]
     assert r["packet_status"] == "packet_complete"
