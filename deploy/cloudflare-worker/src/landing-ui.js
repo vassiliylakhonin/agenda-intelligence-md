@@ -88,7 +88,7 @@ function landingHtml(request, env, externalClient = false) {
     : `<pre>${escapeHtml(JSON.stringify(value, null, 2))}</pre>`;
 
   const presentation = {
-    agenda: ["Supplier, AI Citation & Shipment Evidence Review | Agenda Intelligence", "See what evidence is missing from a supplier file, an AI report or a Middle Corridor shipment, and what to ask for next.", null],
+    agenda: ["eCMR Freight Handoff Review | Agenda Intelligence", "Compare one electronic road consignment note before and after exchange. Find missing fields and unmatched cargo lines before a new partner or route goes live.", null],
     kazakhstan: ["Aktau–Baku and Middle Corridor Shipment Document Review", "Check an Aktau–Baku or other Middle Corridor shipment file before signature, dispatch or bank review.", "kazakhstan"],
     agentic_interaction_trust: ["AI Agent Identity and Delegation Evidence Review", "Give the tool owner a list of missing identity, delegation and action-scope evidence before an external agent request reaches execution.", "agentic_interaction_trust"],
     agent_output_verification: ["AI Citation Checker | Output Verification", "Check AI-generated citations against the source excerpts you supply. Find missing references and mismatched quotes before sharing an answer or report.", "agent_output_verification"],
@@ -263,10 +263,9 @@ function landingHtml(request, env, externalClient = false) {
   .task-chooser li a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
   .home-tasks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:24px 0 16px; }
   .home-tasks .card { margin:0; padding:18px; }
-  .home-tasks .home-supplier { grid-column:1/-1; border-color:var(--accent); }
   .home-tasks h2 { color:var(--fg); font-size:19px; letter-spacing:normal; text-transform:none; margin:0 0 8px; }
   .home-tasks p:last-child { margin-bottom:0; }
-  .home-task-price,.home-help { color:var(--muted); font-size:14px; }
+  .home-help { color:var(--muted); font-size:14px; }
   .home-question { width:100%; display:block; margin-top:4px; padding:10px; font:inherit; border:1px solid var(--line); border-radius:6px; }
   #review-directory { margin:22px 0; }
   @media (max-width:550px) { .home-tasks { grid-template-columns:1fr; } }
@@ -302,8 +301,8 @@ ${agendaHome ? `${agendaEditorialCss}
 .agenda-home .home-page-links a {display:inline-flex;align-items:center;min-height:2.75rem;text-decoration:underline}
 .agenda-home .home-tasks {gap:1rem;margin:1.5rem 0 1rem}
 .agenda-home .home-tasks h2 {font:700 1.35rem/1.2 var(--agenda-serif)}
-.agenda-home .home-supplier {border-color:var(--line);border-inline-start:3px solid var(--accent)}
-.agenda-home .home-supplier-actions {display:flex;flex-wrap:wrap;gap:.5rem}
+.agenda-home .home-freight-actions {display:flex;flex-wrap:wrap;gap:.5rem}
+.agenda-home .home-freight-note {color:var(--muted);font-size:.925rem;margin:.6rem 0 1.25rem}
 .agenda-home .primary-action {min-height:2.75rem;align-items:center;border-radius:5px;font-weight:650}
 .agenda-home .primary-action-main {box-shadow:none}
 .agenda-home main > :where(section,details,div) {min-width:0}
@@ -321,8 +320,13 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
 <main>
   ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
   ${agendaHome ? '<p class="agenda-kicker">Evidence review tools by Vassiliy Lakhonin</p>' : ''}
-  <h1>${agendaHome ? 'Find missing evidence before you sign, ship, or publish' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
+  <h1>${agendaHome ? 'Check an eCMR handoff before go-live' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
+  ${agendaHome ? `<div class="home-freight-actions">
+    <a class="primary-action primary-action-main" href="/research/ecmr-d25a-handoff?source=agenda-home#line-matching">See the discrepancies in one exchange</a>
+    <a class="primary-action" href="/work-with-vassiliy#freight-handoff-review">Scope a one-exchange review</a>
+  </div>
+  <p class="home-freight-note">The public example uses synthetic data. A scoped review compares one anonymized pair against agreed acceptance checks, without certifying the exchange.</p>` : ''}
   ${agendaHome ? `<nav class="home-page-links" aria-label="On this page"><a href="#start-here">Review examples</a> <a href="#published-research">Published research</a> <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a> <a href="${origin}/trust">Trust &amp; limitations</a> <a href="${origin}/privacy">Privacy</a> <a href="${origin}/terms">Terms</a></nav>` : ''}
 
   ${isKazakhstan ? `<section id="shipment-evidence-review" aria-label="One shipment file, not a corridor forecast">
@@ -394,25 +398,19 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
   </section>` : ''}
 
   ${agendaHome ? `<section class="home-tasks" id="start-here" aria-label="Choose a review example">
-    <article class="card home-supplier">
+    <article class="card">
       <h2>Check a supplier’s documents</h2>
       <p>Get a source register, missing or conflicting evidence, and a list of documents to request. In the example, the questionnaire declares $2 million of cover and the certificate shows $1 million.</p>
-      <p class="home-task-price">Supplier Evidence Desk · $99 indicative price for one supplier, up to five files and 20 pages. Fee and delivery date agreed in writing.</p>
-      <p class="home-supplier-actions"><a class="primary-action primary-action-main" href="/supplier-review?source=agenda-home#supplier-sample">See the supplier review sample</a> <a class="primary-action" href="/supplier-review?source=agenda-home#supplier-quote">Request a written quote</a></p>
+      <p><a href="/supplier-review?source=agenda-home#supplier-sample">See the supplier review sample</a> · <a href="/supplier-review?source=agenda-home#supplier-quote">Request a written quote</a></p>
     </article>
     <article class="card">
       <h2>Check citations in an AI report</h2>
       <p>See where a quote or number differs from the source excerpt.</p>
       <p><a href="https://output-verification.agendamcp.dpdns.org/?source=agenda-home#one-claim-review">See the citation example</a></p>
     </article>
-    <article class="card">
-      <h2>Check an Aktau–Baku shipment dossier</h2>
-      <p>See which documents are missing and what to request before review.</p>
-      <p><a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/?source=agenda-home&amp;example=1#worked-example">See the shipment example</a></p>
-    </article>
   </section>
   <p class="home-help" id="access-summary">Saved examples use no trial attempts. Question routing is free. Human review required.</p>
-  <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a></p>
+  <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/?source=agenda-home&amp;example=1#worked-example">See the Aktau–Baku shipment example</a></p>
   <section class="home-research" aria-labelledby="published-research">
     <h2 id="published-research">Published research cases</h2>
     <ul>${publishedCaseListHtml(escapeHtml)}</ul>
