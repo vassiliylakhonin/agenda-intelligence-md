@@ -4,6 +4,13 @@
 
 - Add a reference map for all six CAREC corridors and named source plans for the China–Kyrgyzstan checkpoints, the China–Kyrgyzstan–Uzbekistan railway and M41 in Surkhandarya, alongside the existing Trans-Caspian plan. Add Kyrgyz Customs, the Kyrgyz Cabinet, the Uzbekistan Roads Committee, the World Bank documents host and CAREC CPMM to the bounded research catalog. Record coarse source and draft stages without logging requests or identifiers. Reference-only requests do not start a job; no deployment, quota or pricing change is implied by the repository update.
 
+## 1.27.2 — 2026-12-09
+
+### Python, CLI and local MCP
+
+- Reject empty or partial quotations, including fragments that drop a sign or start inside a grouped value. Require the named quote source to be supplied.
+- Require a quotation to occur within one supplied evidence field rather than across concatenated fields.
+- Do not accept a number repeated from a row or column label as evidence for the selected cell value.
 - Add opt-in `check-source-freshness`: re-fetches evidence-packet source URLs and reports `source_changed` (claim not rechecked), `fetch_failed` or `no_url` instead of a silent pass. Local CLI only; the packet schema and hosted workers are unchanged.
 - `check-source-freshness` now ignores citation numbers, `[citation needed]` and `[edit]` markers when comparing, and adds `changes` snippets to `source_changed` results (closest page sentence plus words removed and added). Other edits, including date and number formatting, still count as change.
 - `check-source-freshness` now compares only the sentences that claims quote (`claims[].quotes[]`, expanded to the whole supplied-text sentence) for each source, so an edit to a neighbouring sentence no longer flags the source. `rest_of_text_changed` still reports it for information. Sources nobody quotes, or `--whole-text`, keep the whole-text comparison. Result entries gain `scope`, `quotes_checked`, `sentences_checked` and `quotes_missing`.
