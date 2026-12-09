@@ -11,7 +11,18 @@ test('replay computes changes without silently reconciling incomparable data', (
   const data = replayResult();
   assert.deepEqual(data.series.map(x => x.change2023To2024Hours), [5.5, -6.6, -17]);
   assert.equal(data.possibleSourceDiscrepancy.status, 'comparability_unknown');
-  assert.notEqual(data.possibleSourceDiscrepancy.chartHours, data.possibleSourceDiscrepancy.inboundTextHours);
+  assert.equal(data.possibleSourceDiscrepancy.publishedDiscrepancy, true);
+  assert.equal(data.possibleSourceDiscrepancy.differenceHours, 0.5);
+  assert.equal(data.possibleSourceDiscrepancy.inboundTextHours, 76.4);
+  const inbound = data.altynkolInboundRail;
+  assert.equal(inbound.direction, 'inbound');
+  assert.equal(inbound.statistic, 'mean');
+  assert.equal(inbound.checkpointCode, 'P53-2');
+  assert.deepEqual(inbound.series.map(({ year, hours, observationCount }) => [year, hours, observationCount]), [[2023, 76.9, 147], [2024, 59.9, 150]]);
+  assert.equal(inbound.change2023To2024Percent, -22.1);
+  assert.equal(inbound.series[0].source, data.sources.report2023Appendix);
+  assert.equal(inbound.series[1].source, data.sources.report2024Appendix);
+  assert.deepEqual(data.series[2].hours.slice(1), inbound.series.map(row => row.hours));
 });
 
 test('public page, reusable data and canonical URLs are consistent', async () => {
@@ -20,6 +31,7 @@ test('public page, reusable data and canonical URLs are consistent', async () =>
   const html = await page.text();
   assert.ok(html.includes('<link rel="canonical" href="' + origin + CAREC_REPLAY_PATH + '">'));
   for (const expected of ['Vassiliy Lakhonin', '76.9', '76.4', '2022', 'GitHub', 'No CAREC Institute or ADB affiliation']) assert.ok(html.includes(expected), expected);
+  for (const expected of ['76.9 hours for 2023 and 59.9 for 2024', '147 observations for 2023', '150 for 2024', '22.1%', 'differ by 30 minutes', 'does not treat it as a typo', 'CPMM-Annual-Report-2024.pdf#page=35', 'CPMM-Annual-Report-2024.pdf#page=52', '"dateModified":"2026-12-09"']) assert.ok(html.includes(expected), expected);
   const data = await request(CAREC_REPLAY_PATH + '.json');
   assert.equal(data.status, 200);
   assert.deepEqual(await data.json(), replayResult());
