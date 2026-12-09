@@ -1,18 +1,15 @@
+import {trialProfile} from './trial-profiles.js';
+
 // Opt-in transport extension; the fixed product evaluator and quota stay shared.
 export const A2A_TRIAL_KEY = "com.agenda/free-trial";
 export const A2A_TRIAL_URI =
   "https://agendamcp.dpdns.org/extensions/free-trial/v1";
 
-const A2A_EXAMPLE_PROFILES = new Set([
-  "agent_output_verification", "agentic_interaction_trust",
-  "gulf_maritime_exposure", "dual_use_technology_export", "kazakhstan",
-]);
-
 export function a2aTrialExamplePath(profile) {
   if (profile === "critical_minerals_due_diligence") {
     return "/.well-known/examples/critical-minerals-a2a.json";
   }
-  return A2A_EXAMPLE_PROFILES.has(profile) ? "/.well-known/examples/a2a-trial.json" : null;
+  return trialProfile(profile) ? "/.well-known/examples/a2a-trial.json" : null;
 }
 
 export function isA2ATrial(payload) {
