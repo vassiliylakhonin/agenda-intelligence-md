@@ -1,4 +1,4 @@
-import { agendaNavCss, agendaNavHtml } from './site-nav.js';
+import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH } from './web-discovery.js';
 import { TRIAL_NEXT_STEPS_SCRIPT } from './trial-next-steps.js';
@@ -289,16 +289,34 @@ button:hover { border-color:var(--accent); }
 #profile-console button { padding:8px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer;margin:8px 4px 8px 0; }
 #profile-run { background:var(--accent);color:#fff;border-color:var(--accent); }
 #profile-run:hover { background:var(--accent-hover); }
-${agendaHome ? agendaNavCss : ''}
+${agendaHome ? `${agendaEditorialCss}
+.agenda-home {
+  --fg:var(--agenda-ink); --muted:var(--agenda-muted); --line:var(--agenda-line);
+  --bg:var(--agenda-paper); --card:var(--agenda-surface); --accent:var(--agenda-link);
+  --accent-hover:var(--agenda-link-hover); --accent-soft:var(--agenda-soft);
+  --sans:var(--agenda-sans); --shadow:none; --radius:6px;
+}
+.agenda-home > main > .tagline {font-size:1.12rem;max-width:68ch;margin-bottom:1rem}
+.agenda-home .home-page-links {display:flex;flex-wrap:wrap;gap:.25rem 1.2rem}
+.agenda-home .home-page-links a {display:inline-flex;align-items:center;min-height:2.75rem;text-decoration:underline}
+.agenda-home .home-tasks {gap:1rem;margin:1.5rem 0 1rem}
+.agenda-home .home-tasks h2 {font:700 1.35rem/1.2 var(--agenda-serif)}
+.agenda-home .home-supplier {border-color:var(--line);border-inline-start:3px solid var(--accent)}
+.agenda-home .primary-action {min-height:2.75rem;align-items:center;border-radius:5px;font-weight:650}
+.agenda-home .primary-action-main {box-shadow:none}
+.agenda-home main > :where(section,details,div) {min-width:0}
+.agenda-home main > :where(section,details,div):not(.home-tasks) {max-width:52rem}
+${agendaNavCss}` : ''}
 </style>
 </head>
-<body>
+<body${agendaHome ? ' class="agenda-editorial agenda-home"' : ''}>
 ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site"><a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">All projects</a><a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>`}
 <main>
   ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
+  ${agendaHome ? '<p class="agenda-kicker">Evidence review tools by Vassiliy Lakhonin</p>' : ''}
   <h1>${agendaHome ? 'Find missing evidence before you sign, ship, or publish' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
-  ${agendaHome ? `<nav aria-label="On this page"><a href="#start-here">Review examples</a> · <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a> · <a href="${origin}/trust">Trust &amp; limitations</a> · <a href="${origin}/privacy">Privacy</a> · <a href="${origin}/terms">Terms</a></nav>` : ''}
+  ${agendaHome ? `<nav class="home-page-links" aria-label="On this page"><a href="#start-here">Review examples</a> <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a> <a href="${origin}/trust">Trust &amp; limitations</a> <a href="${origin}/privacy">Privacy</a> <a href="${origin}/terms">Terms</a></nav>` : ''}
 
   ${isKazakhstan ? `<section id="shipment-evidence-review" aria-label="One shipment file, not a corridor forecast">
     <p><strong>One shipment file, not a corridor forecast.</strong> Bring this route, this cargo and these counterparties. Get missing-document categories, evidence-readiness triage and suggested next actions for a human reviewer, not a decision to sign or ship.</p>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { handleRequest } from '../src/index.js';
 import { handleResearch } from "../src/research-http.js";
 import { PUBLIC_PROJECT_GROUPS } from '../src/web-discovery.js';
+import { PUBLIC_RESEARCH_CASES } from '../src/public-research-cases.js';
 
 const root = 'https://agendamcp.dpdns.org';
 const specialist = 'https://output-verification.agendamcp.dpdns.org';
@@ -23,6 +24,15 @@ test('project directory has crawlable links and no interactions or scripts to di
   assert.equal(await (await get(root,'/project-directory','HEAD')).text(),'');
   assert.equal((await get(root,'/project-directory/?a=b')).headers.get('location'),root+'/project-directory?a=b');
   assert.equal((await get(specialist,'/project-directory')).status,404);
+});
+
+test('the research heading stays correct as the case registry grows', async () => {
+  const html = await (await get(root,'/project-directory')).text();
+  const section = html.match(/<section aria-labelledby="featured-cases">([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(section);
+  assert.match(section, /<h2 id="featured-cases">Published research cases<\/h2>/);
+  assert.deepEqual(Array.from(section.matchAll(/<h3><a href="([^"]+)">/g), match => match[1]),
+    PUBLIC_RESEARCH_CASES.map(({path}) => path));
 });
 
 test('search discovery connects public project pages without changing general robots policy', async () => {

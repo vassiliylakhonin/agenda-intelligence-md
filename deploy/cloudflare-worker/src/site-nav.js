@@ -4,6 +4,30 @@ const items = [
   ['services', '/work-with-vassiliy', 'Work with Vassiliy'],
 ];
 
+// Palette and layout shared by the public home and directory, not specialist consoles.
+export const agendaEditorialCss = `
+.agenda-editorial {
+  --agenda-paper:#faf9f5; --agenda-surface:#fffefa;
+  --agenda-ink:#192722; --agenda-muted:#43534a; --agenda-line:#cbd6ce;
+  --agenda-link:#174a39; --agenda-link-hover:#12382b; --agenda-soft:#eef3ee;
+  --agenda-width:68rem; --agenda-gutter:clamp(1rem,4vw,2.25rem);
+  --agenda-serif:Georgia,serif; --agenda-sans:system-ui,sans-serif;
+  margin:0; background:var(--agenda-paper); color:var(--agenda-ink);
+  font:1rem/1.65 var(--agenda-sans);
+}
+.agenda-editorial > main {
+  box-sizing:border-box; width:100%; max-width:var(--agenda-width);
+  margin:auto; padding:1.25rem var(--agenda-gutter) 3rem;
+}
+.agenda-editorial > main > h1 {
+  font:700 clamp(2.15rem,6vw,4rem)/1.12 var(--agenda-serif);
+  letter-spacing:-.025em; max-width:23ch; margin:.7rem 0 1rem;
+}
+.agenda-editorial > main a {text-underline-offset:.2em}
+.agenda-editorial > main a:focus-visible {outline:2px solid var(--agenda-link);outline-offset:3px}
+.agenda-editorial > main > .agenda-kicker {margin:0;font-size:.9rem;font-weight:650;color:var(--agenda-muted)}
+`;
+
 export const agendaNavCss = `
 .agenda-masthead {
   box-sizing:border-box; width:100%; max-width:none; margin:0;
@@ -12,7 +36,7 @@ export const agendaNavCss = `
 }
 .agenda-masthead .agenda-nav {
   display:flex; align-items:center; flex-wrap:wrap; gap:.25rem clamp(.5rem,2vw,1.35rem);
-  box-sizing:border-box; max-width:68rem; margin:auto; padding:.5rem clamp(1rem,4vw,2.25rem);
+  box-sizing:border-box; max-width:var(--agenda-width,68rem); margin:auto; padding:.5rem var(--agenda-gutter,clamp(1rem,4vw,2.25rem));
 }
 .agenda-masthead .agenda-nav a {
   box-sizing:border-box; display:inline-flex; align-items:center; min-height:2.75rem;
