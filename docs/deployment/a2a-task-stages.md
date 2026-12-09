@@ -40,3 +40,32 @@ instrumentation stays unmeasured; old HTTP successes are never backfilled into
 evaluations. Event counts are not unique people, tasks or conversion. Keep stage
 counts separate from usage, payments and durable trial-completion reconciliation.
 Existing request schemas, admission and response outcome contracts remain intact.
+
+## Opt-in A2A first-result journey
+
+`trace_id` is a request identifier, not a user identifier. When no valid
+caller trace was supplied, one server-generated identifier is reused throughout
+the HTTP request, including catalogue/trial response metadata and stage logs.
+A new request without a caller trace gets a new identifier.
+
+To measure the optional first-result journey, a native client may generate a
+fresh random UUIDv4, then send the same `X-Agenda-Journey-Id` header on the Agent
+Card GET, `Show input requirements` A2A request, and first evaluation request on
+the same origin/product. Do not use an account ID, IP, email, fingerprint,
+deterministic identifier, or credential; discard the UUID after that journey.
+This header is separate from `X-Trace-Id`; it never affects admission,
+authentication or the result. The same optional header is allowed by the public browser preflight; never persist it as a browser or customer ID.
+
+The Worker records only a scoped digest, not this header's raw value.
+Version 1 divides tags by host, product and UTC day. Its only journey stages
+are card discovery, read-only requirements and an observed genuine completed
+evaluation (excluding native trial replays). One-tag ordering can be calculated
+offline by running `node scripts/summarize-a2a-journeys.js events.json` from
+`deploy/cloudflare-worker` with a private authorized JSON array of flattened
+Worker event objects. Never publish that input file. The script emits counts
+only, requires a card → requirements → completed sequence in 30 minutes,
+deduplicates the tag, splits owner tests/probes/external candidates/unknown and
+rejects mixed classifications. No existing Vault rollups automatically consume
+these new fields. A traffic label can be self-declared; even an ordered external
+tag is not a person, customer, payment or proof of adoption. Missing or untagged
+journeys remain unlinked, not zero conversions.

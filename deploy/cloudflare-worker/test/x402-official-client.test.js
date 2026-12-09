@@ -172,7 +172,7 @@ for (const campaignExhausted of [false, true]) test(`official @x402/mcp settles 
     const headers = { "content-type": "application/json", "cf-connecting-ip": "192.0.2.71" };
     if (campaignExhausted) {
       env.WORKER_FREE_TRIAL = "1";
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 10; i++) {
         const trial = await handleRequest(new Request("https://example.test/v1/agent-output/trial", {
           method: "POST", headers, body: JSON.stringify(input),
         }), env);

@@ -8,8 +8,8 @@ import { recordTrialCompletion } from './trial-receipts.js';
 import {evaluationAmount,financialGuardFreePilot} from './pricing-policy.js';
 
 export { OUTPUT_TRIAL_PATH };
-export const OUTPUT_TRIAL_LIMIT = 5;
-export const WORKER_TRIAL_LIMIT = 2;
+export const WORKER_TRIAL_LIMIT = 10;
+export const OUTPUT_TRIAL_LIMIT = WORKER_TRIAL_LIMIT;
 export function trialAttemptLimit(profile) {
   return profile === 'agent_output_verification' ? OUTPUT_TRIAL_LIMIT : WORKER_TRIAL_LIMIT;
 }

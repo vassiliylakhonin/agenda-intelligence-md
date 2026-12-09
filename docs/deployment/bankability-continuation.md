@@ -3,7 +3,7 @@
 `POST /v1/corridor-bankability/screen` and hosted MCP tool
 `corridor_bankability_screen` return a free illustrative threshold screen.
 This compatibility product is separate from the standalone Corridor Bankability
-Analyst. Its preview does not consume the five-check Output Verification trial.
+Analyst. Its preview does not consume the ten-check Output Verification trial.
 
 An unpaid successful hosted result adds `continuation`:
 

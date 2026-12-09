@@ -1,3 +1,4 @@
+import {WORKER_TRIAL_LIMIT} from '../src/output-trial.js';
 import {withLandingScripts} from './helpers/landing-browser.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -66,33 +67,33 @@ test('the Financial Guard form lists missing fields and keeps the input',async()
   assert.equal(requests.length,1);
 }));
 
-test('Output receives five campaign attempts, including legacy reservations; other profiles retain two',async()=>quiet(async()=>{
+test('All products receive ten campaign attempts, retaining prior reservations',async()=>quiet(async()=>{
   const env=configured('agent_output_verification');
   let terms=await (await get(env)).json();
-  // First two requests use the already deployed campaign key. Raising the limit
-  // must grant three more, never reset or replace those existing reservations.
-  for(let i=0;i<2;i++) assert.equal((await post(env,terms.example_request)).status,200);
+  // First five requests use the existing campaign key. Raising the limit
+  // grants five more, never resetting existing reservations.
+  for(let i=0;i<5;i++) assert.equal((await post(env,terms.example_request)).status,200);
   terms=await (await get(env)).json();
-  assert.equal(terms.attempts_per_network,5);
-  assert.equal(terms.availability.remaining_attempts,3);
+  assert.equal(terms.attempts_per_network,10);
+  assert.equal(terms.availability.remaining_attempts,5);
   const rest=await Promise.all(Array.from({length:10},(_,i)=>post(env,terms.example_request,{'x-client-id':'changed-'+i,'user-agent':'Runtime/'+i})));
-  assert.equal(rest.filter(r=>r.status===200).length,3);
-  assert.equal(rest.filter(r=>r.status===429).length,7);
+  assert.equal(rest.filter(r=>r.status===200).length,5);
+  assert.equal(rest.filter(r=>r.status===429).length,5);
   const blocked=await (await get(env)).json();
   assert.equal(blocked.availability.remaining_attempts,0);
-  assert.match((await rest.find(r=>r.status===429).json()).error,/5 campaign attempts/);
+  assert.match((await rest.find(r=>r.status===429).json()).error,/10 campaign attempts/);
   const other=await (await get(configured('agenda'))).json();
-  assert.equal(other.attempts_per_network,2);
+  assert.equal(other.attempts_per_network,10);
   const access=await (await get(env,'/.well-known/x402')).json();
-  assert.equal(access.x_agenda_access.free_trial.attempts_per_network,5);
+  assert.equal(access.x_agenda_access.free_trial.attempts_per_network,10);
   const openapi=await (await get(env,'/api/openapi.json')).json();
-  assert.match(openapi.paths['/v1/agent-output/trial'].post.description,/5 reserved attempts/);
+  assert.match(openapi.paths['/v1/agent-output/trial'].post.description,/10 reserved attempts/);
 }));
 
 test('a refused retry preserves the completed review and its optional feedback binding',async()=>quiet(async()=>{
   const {elements,context,requests}=await browser();
   const run=()=>context.runProfileExample({preventDefault(){}});
-  await run();await run();
+  for(let i=0;i<WORKER_TRIAL_LIMIT;i++) await run();
   const previous={summary:elements['profile-summary'].innerHTML,result:elements['profile-result'].textContent,
     attempt:context.agendaFeedbackAttempt,input:elements['profile-request'].value};
   await run(); // actual network quota refusal

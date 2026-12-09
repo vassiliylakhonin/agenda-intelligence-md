@@ -53,7 +53,7 @@ test('both browser forms respect a known exhausted allowance without sending ano
 test('an exhausted raw review keeps its result and shares recovery with the claim form',async()=>quiet(async()=>{
   const ui=await browser();
   ui.elements['raw-source'].value='A supplied claim.';
-  for(let i=0;i<5;i++){
+  for(let i=0;i<10;i++){
     ui.elements['raw-answer'].value='Draft '+i+': A supplied claim [s1]';
     await ui.context.runRawReview({preventDefault(){}});
   }
@@ -72,7 +72,7 @@ test('an exhausted raw review keeps its result and shares recovery with the clai
   assert.equal(preflight.tool,'review_answer');
   assert.equal(preflight.input.answer,ui.elements['raw-answer'].value);
   assert.match(ui.elements['profile-input-status'].textContent,/matches the published schema/);
-  assert.equal((await ui.env.PAYMENT_LEDGER.prepare('SELECT COUNT(*) AS n FROM output_verification_trials').first()).n,5);
+  assert.equal((await ui.env.PAYMENT_LEDGER.prepare('SELECT COUNT(*) AS n FROM output_verification_trials').first()).n,10);
 }));
 
 test('local exports keep the checked material and survive edits, refusals and a matching contradictory quote',async()=>quiet(async()=>{
@@ -149,7 +149,7 @@ test('one-claim form is opt-in to the existing Output trial and begins without e
   assert.ok(ui.html.includes('href="#one-claim-review"'));
   assert.ok(ui.html.indexOf('id="citation-demo-before"')<ui.html.indexOf('id="raw-answer"'));
   assert.ok(ui.html.includes('Copy API request'));
-  assert.ok(ui.html.includes('Up to 5 shared campaign attempts'));
+  assert.ok(ui.html.includes('Up to 10 shared campaign attempts'));
   assert.ok(ui.html.indexOf('id="citation-run"')<ui.html.indexOf('id="raw-answer"'));
   assert.equal([...ui.html.matchAll(/id="profile-review"/g)].length,1);
   assert.equal([...ui.html.matchAll(/id="profile-allowance-check"/g)].length,1);
@@ -211,8 +211,8 @@ test('five public-document owner tasks run through the bundled form, real trial 
   // Deliberately seeded usability probes, not naturally observed errors or human sessions.
   const root=new URL('../../../',import.meta.url);
   const cases=[
-    {file:'docs/deployment/output-verification-trial.md',source:'Five attempts are reserved per hashed Cloudflare connecting address for this\ntrial campaign.',
-      claim:'The trial reserves five campaign attempts per network.',before:'Two attempts are reserved',after:'Five attempts',gap:true},
+    {file:'docs/deployment/output-verification-trial.md',source:'Ten attempts are reserved per hashed Cloudflare connecting address for this\ntrial campaign.',
+      claim:'The trial reserves ten campaign attempts per network.',before:'Two attempts are reserved',after:'Ten attempts',gap:true},
     {file:'docs/integrations/rag-output.md',source:'No wallet, API key,\nmodel call, remote retrieval or account is required.',
       claim:'The local adapter requires no wallet or model API key.',before:'A wallet is required.',after:'No wallet, API key',gap:true},
     {file:'docs/deployment/output-verification-trial.md',source:'It contains no\nrequest text, source excerpts, wallet or raw IP.',
@@ -294,12 +294,12 @@ test('one-claim retries retain quota admission, last result and owner-bound opti
   ui.elements['citation-source'].value='The allowance is five attempts.';
   ui.elements['citation-quote'].value='five attempts';
   ui.elements['citation-support'].value='direct';
-  for(let i=0;i<5;i++) {
+  for(let i=0;i<10;i++) {
     ui.elements['citation-claim'].value='Review draft '+(i+1)+': The document says five attempts.';
     await run(ui);
   }
   const last=ui.elements['profile-result'].textContent;
-  ui.elements['citation-claim'].value='Review draft 6: The document says five attempts.';
+  ui.elements['citation-claim'].value='Review draft 11: The document says five attempts.';
   await run(ui);
   assert.equal(ui.responses.at(-1).code,'trial_exhausted');
   assert.equal(ui.elements['profile-result'].textContent,last);

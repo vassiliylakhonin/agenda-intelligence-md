@@ -38,7 +38,7 @@ for(const [profile,config] of Object.entries(TRIAL_PROFILES)) {
     assert.ok(validateStatus(status.result.structuredContent),JSON.stringify(validateStatus.errors));
     assert.equal(status.result.structuredContent.terms.tool,config.tool);
     assert.equal(status.result.structuredContent.local_alternative,undefined);
-    const limit=profile==='agent_output_verification'?5:2;
+    const limit=10;
     assert.equal(status.result.structuredContent.availability.remaining_attempts,limit);
     assert.equal(await count(env),0);
     const invalid=await rpcData(env,'free_trial',{});

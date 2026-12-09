@@ -2,7 +2,9 @@
 // Every claim below is bound to the live contract: schemas/v1/agentic-interaction-trust-*.schema.json,
 // the hosted free_trial/free_trial_status MCP tools and the x402 price line. Do not add
 // capability, scoring or authorization claims here; the tool grades supplied evidence only.
-export function interactionTrustTopHtml() {
+import { outputTrialEnabled, trialAttemptLimit } from './output-trial.js';
+
+export function interactionTrustTopHtml(env = {}) {
   return `<section class="card" id="missing-evidence-check" aria-labelledby="missing-evidence-check-title">
     <h2 id="missing-evidence-check-title">Not a trust score. A missing-evidence checklist.</h2>
     <p>An unknown agent asks to do something high-stakes: call a tool, move money, read a file. Before you say yes, this review checks the evidence you supply about that one interaction and lists what is missing. It checks this interaction, not the agent's history, and it does not give a reputation score.</p>
@@ -25,6 +27,6 @@ export function interactionTrustTopHtml() {
       <li><code>dated_sources</code>: the evidence you hold. Each record needs an <code>id</code>, a <code>source_type</code> (17 categories, from <code>agent_identity_claim</code> to <code>human_review_note</code>), a <code>title</code> and a <code>date</code>.</li>
       <li><code>risk_question</code>: the question you want answered, for example "Is this agent-mediated checkout ready to allow, step up, or route to human review?"</li>
     </ol>
-    <p>2 free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily. Free checks need no wallet or HTTP adapter: agents call <code>free_trial_status</code>, then <code>free_trial</code>. After the allowance, 0.01 USDC per paid check on Base.</p>
+    ${outputTrialEnabled('agentic_interaction_trust',env) ? `<p>${trialAttemptLimit('agentic_interaction_trust')} free checks per network address per product for this campaign; shared networks share the allowance and it does not reset daily. Free checks need no wallet or HTTP adapter: agents call <code>free_trial_status</code>, then <code>free_trial</code>. After the allowance, 0.01 USDC per paid check on Base.</p>` : ''}
   </section>`;
 }

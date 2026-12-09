@@ -18,7 +18,7 @@ test('task-first cards expose only enabled trials and stay valid A2A cards', () 
     assert.equal(card.description.includes('No-wallet trial:'), !routingToolForProfile(profile), profile);
     assert.deepEqual(validateAgentCard(toSpecWireCard(card)), [], profile);
     assert.equal(plan.first_evaluation.tool, TRIAL_PROFILES[profile].tool);
-    assert.equal(plan.first_evaluation.attempts_per_network, profile === 'agent_output_verification' ? 5 : 2);
+    assert.equal(plan.first_evaluation.attempts_per_network, 10);
     if (routingToolForProfile(profile)) {
       assert.match(card.x_agenda_intelligence.free_a2a_triage.scope,/free/);
       assert.equal(plan.first_call.tool,routingToolForProfile(profile));

@@ -72,7 +72,7 @@ error contract](agent-native-access.md#a2a).
 
 ## Limits, pricing and trust
 
-HTTP, MCP and A2A share the Output Verification trial: five attempts per network
+HTTP, MCP and A2A share the Output Verification trial: ten attempts per network
 and product for the campaign, plus a shared fleet daily limit. The campaign
 allowance does not reset daily; daily capacity resets at UTC midnight. An admitted
 failure can consume an attempt. Authentication and availability can vary by host.

@@ -15,7 +15,7 @@ authenticate an end user, grant a licence or authorize shipment.
 
 Read the live card's `x_agenda_intelligence.onboarding` in its A2A vendor
 extension, or list MCP tools and inspect `com.agenda/readiness`. Trial terms
-currently offer two attempts per network per product campaign; shared networks
+currently offer ten attempts per network per product campaign; shared networks
 share the allowance and the fleet has a daily capacity limit. The live terms
 and deployment authorization control availability. Discovery requires no payment.
 

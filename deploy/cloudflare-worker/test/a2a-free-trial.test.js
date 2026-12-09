@@ -1,3 +1,4 @@
+import {WORKER_TRIAL_LIMIT} from '../src/output-trial.js';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleRequest } from "../src/index.js";
@@ -104,7 +105,7 @@ test("A2A form errors offer the same executable free status request as discovery
   const task = response.result.task;
   assert.equal(task.metadata.evaluation_performed, false);
   assert.equal(task.metadata.trial_status.availability.attempt_consumed, false);
-  assert.equal(task.metadata.trial_status.availability.remaining_attempts, 2);
+  assert.equal(task.metadata.trial_status.availability.remaining_attempts, WORKER_TRIAL_LIMIT);
 });
 
 for (const [profile, filename] of [
@@ -194,6 +195,9 @@ test("A2A cannot escape a product allowance already used through HTTP", async ()
   );
   assert.equal(first.status, 200);
   assert.equal((await call(env, envelope("evaluate", input))).res.status, 200);
+  for(let i=2;i<WORKER_TRIAL_LIMIT;i++) {
+    assert.equal((await call(env, envelope("evaluate", input))).res.status, 200);
+  }
   const exhausted = await call(env, envelope("evaluate", input));
   assert.equal(exhausted.res.status, 429);
   assert.equal(exhausted.body.error.data.code, "trial_exhausted");

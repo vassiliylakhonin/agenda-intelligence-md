@@ -17,8 +17,7 @@ const example = async env => (await (await handleRequest(new Request(origin+'/v1
 
 test('network exhaustion has a precise campaign reason and is not an execution failure', async () => capture(async events => {
   const env=envFor(),body=await example(env);
-  assert.equal((await post(env,body)).status,200);
-  assert.equal((await post(env,body)).status,200);
+  for(let i=0;i<10;i++) assert.equal((await post(env,body)).status,200);
   events.length=0;
   const response=await post(env,body),result=await response.json();
   assert.equal(response.status,429);
@@ -53,17 +52,16 @@ test('daily capacity returns a UTC reset hint without consuming the fresh networ
   assert.equal(events.find(e=>e?.stage==='preview_failed').failure_family,'trial_admission');
   assert.equal(events.find(e=>e?.stage==='preview_failed').trial_limit_reason,'daily_capacity_exhausted');
   assert.equal((await env.PAYMENT_LEDGER.prepare('SELECT COUNT(*) AS n FROM output_verification_trials').first()).n,1000);
-  // Moving old capacity out of today's window must leave both fresh attempts.
+  // Moving old capacity out of today's window must leave all fresh attempts.
   await env.PAYMENT_LEDGER.prepare("UPDATE output_verification_trials SET reserved_day='2026-01-01'").run();
-  assert.equal((await post(env,body)).status,200);
-  assert.equal((await post(env,body)).status,200);
+  for(let i=0;i<10;i++) assert.equal((await post(env,body)).status,200);
   assert.equal((await post(env,body)).status,429);
 }));
 
 test('campaign exhaustion takes precedence when daily capacity is also full', async () => capture(async () => {
   const env=envFor(),body=await example(env),now=new Date().toISOString();
-  await post(env,body);await post(env,body);
-  await env.PAYMENT_LEDGER.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<998)
+  for(let i=0;i<10;i++) assert.equal((await post(env,body)).status,200);
+  await env.PAYMENT_LEDGER.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<990)
     INSERT INTO output_verification_trials SELECT 'capacity-'||i,'capacity-'||i,?1,?2 FROM n`)
     .bind(now.slice(0,10),now).run();
   const response=await post(env,body),result=await response.json();

@@ -139,7 +139,7 @@ test('compact review and full trial share admission; invalid input and credentia
     const response=await tool(env,'review_answer',args,headers);const body=await response.json();assert.ok(body.error||body.result?.isError);
   }
   assert.equal(await count(env),0);
-  for(let i=0;i<5;i++) {
+  for(let i=0;i<10;i++) {
     const body=await (await tool(env,'review_answer',input)).json();
     assert.equal(body.result.isError,false);const result=body.result.structuredContent;
     assert.equal(result.trial.tool,'review_answer');assert.equal(result.trial.attempt_consumed,true);
@@ -149,7 +149,7 @@ test('compact review and full trial share admission; invalid input and credentia
   const status=await (await tool(env,'free_trial_status')).json();assert.equal(status.result.structuredContent.availability.remaining_attempts,0);
   const list=await (await post(env,'tools/list')).json();const example=list.result.tools.find(t=>t.name==='free_trial')._meta['com.agenda/readiness'].example_arguments;
   const exhausted=await (await tool(env,'free_trial',example)).json();assert.equal(exhausted.result.isError,true);
-  assert.equal(JSON.parse(exhausted.result.content[0].text).http_status,429);assert.equal(await count(env),5);
+  assert.equal(JSON.parse(exhausted.result.content[0].text).http_status,429);assert.equal(await count(env),10);
 });
 test('compact review never appears on another product or when trials are disabled; production auth remains required',async()=>{
   for(const env of [{...environment(),WORKER_FREE_TRIAL:'0'}, {...environment(),AGENT_PROFILE:'market_entry_readiness'}]) {

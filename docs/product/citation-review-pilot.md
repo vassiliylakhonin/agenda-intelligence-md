@@ -17,7 +17,7 @@ original source can be trusted.
 ## Try your task
 
 1. Use public or redacted material. Check the free allowance on the page before
-   preparing input: five attempts per network for this campaign, shared by
+   preparing input: ten attempts per network for this campaign, shared by
    people on that network, with no daily reset. Checking availability is free.
 2. Paste one assertion from the answer, the original source excerpt, and its
    exact supporting quote if the answer has one. Do not manufacture a quote or

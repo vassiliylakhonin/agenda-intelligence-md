@@ -1,6 +1,6 @@
 # Native agent access
 
-All twelve hosted Agenda profiles expose one fixed free-trial evaluation. Output Verification has five campaign attempts per network/product; the others have two. HTTP, MCP and A2A share the same allowance, plus the existing fleet-wide UTC daily capacity. Changing transports, labels or sessions does not reset it. Production Bearer authentication still applies where configured.
+All twelve hosted Agenda profiles expose one fixed free-trial evaluation. Each eligible product has ten campaign attempts per network. HTTP, MCP and A2A share the same allowance, plus the existing fleet-wide UTC daily capacity. Changing transports, labels or sessions does not reset it. Production Bearer authentication still applies where configured.
 
 ## A2A
 

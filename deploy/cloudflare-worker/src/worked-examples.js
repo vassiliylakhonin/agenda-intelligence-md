@@ -9368,8 +9368,8 @@ export const FOCUSED_WORKED_EXAMPLES = {
         {
           "id": "quote.matched_excerpt",
           "claim_id": "release-date",
-          "result": "not_assessed",
-          "reason_code": "QUOTE_NOT_ASSESSED"
+          "result": "fail",
+          "reason_code": "QUOTE_MISMATCH"
         },
         {
           "id": "source.authenticity",
@@ -9389,7 +9389,6 @@ export const FOCUSED_WORKED_EXAMPLES = {
       ],
       "reason_codes": [
         "QUOTE_MISMATCH",
-        "QUOTE_NOT_ASSESSED",
         "SOURCE_NOT_AUTHENTICATED",
         "FACTUAL_TRUTH_NOT_ASSESSED",
         "DLP_NOT_ASSESSED",

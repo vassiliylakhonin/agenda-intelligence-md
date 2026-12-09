@@ -109,7 +109,7 @@ The normal terms gain an `availability` object:
 ```json
 {
   "status": "available",
-  "remaining_attempts": 2,
+  "remaining_attempts": 10,
   "checked_at": "2026-10-11T00:00:00.000Z",
   "reset_at": null,
   "advisory": true,
@@ -119,7 +119,7 @@ The normal terms gain an `availability` object:
 
 This timestamp is illustrative. `status` is `available`,
 `network_allowance_exhausted` or `daily_capacity_exhausted`. `remaining_attempts`
-is the product's remaining network allowance (0–5 for Output, 0–2 otherwise), even if today's shared
+is the product's remaining network allowance (0–10 for any eligible product), even if today's shared
 capacity is full. Only daily capacity provides an ISO UTC `reset_at`; the
 network campaign allowance does not reset daily and takes precedence when both
 limits are reached. The check is advisory: another caller on the same network
@@ -144,8 +144,7 @@ live quota is exhausted and never reserves a trial attempt.
 
 ## Quotas, privacy and cost
 
-Each Cloudflare connecting address receives five attempts for Output Verification
-and two attempts for each other product for this campaign. Shared networks share allowances; caller labels, cookies, trace
+Each Cloudflare connecting address receives ten attempts per eligible product for this campaign. Existing campaign reservations remain counted. Shared networks share allowances; caller labels, cookies, trace
 IDs and browser identities do not reset them. Network changes can change quota
 identity; this is abuse control, not verified user identity.
 
@@ -165,7 +164,7 @@ freshness and provenance boundaries. Missing/stale screening is never clearance.
 Paid REST/MCP/A2A routes retain their prices and payment admission, including
 0.05 USDC for Escrow and 0.01 USDC for other automatic evaluations. Normal
 Agenda and Corridor Assistant text routing is free without consuming a trial or
-Pro allowance; their legacy trial endpoints retain the existing campaign limits.
+Pro allowance; their legacy trial endpoints use the shared campaign policy.
 HS-code screening remains a separate 0.01 USDC operation and the Bankability full
 export remains 25 USDC with a free preview. The free editor never
 calls checkout; the optional paid action remains explicit.
@@ -288,8 +287,8 @@ unknown decisions stay unknown. Execution status and domain verdict are kept
 separate, and `insufficient_information` stays an evidence/input diagnostic.
 
 
-The 13 October Output experiment expands only that product's campaign allowance
-to five; existing reservations remain counted. Failed retries preserve the last
+The 13 October Output experiment expanded only that product's campaign allowance
+to five. The current ten-attempt allowance preserves all prior reservations. Failed retries preserve the last
 completed result and its usefulness feedback. See [Output trial](output-verification-trial.md).
 
 ## Continue after a limit or completed review (25 October 2026)
