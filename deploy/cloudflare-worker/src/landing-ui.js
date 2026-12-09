@@ -302,6 +302,7 @@ ${agendaHome ? `${agendaEditorialCss}
 .agenda-home .home-tasks {gap:1rem;margin:1.5rem 0 1rem}
 .agenda-home .home-tasks h2 {font:700 1.35rem/1.2 var(--agenda-serif)}
 .agenda-home .home-supplier {border-color:var(--line);border-inline-start:3px solid var(--accent)}
+.agenda-home .home-supplier-actions {display:flex;flex-wrap:wrap;gap:.5rem}
 .agenda-home .primary-action {min-height:2.75rem;align-items:center;border-radius:5px;font-weight:650}
 .agenda-home .primary-action-main {box-shadow:none}
 .agenda-home main > :where(section,details,div) {min-width:0}
@@ -391,7 +392,7 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
       <h2>Check a supplier’s documents</h2>
       <p>Get a source register, missing or conflicting evidence, and a list of documents to request. In the example, the questionnaire declares $2 million of cover and the certificate shows $1 million.</p>
       <p class="home-task-price">Supplier Evidence Desk · $99 indicative price for one supplier, up to five files and 20 pages. Fee and delivery date agreed in writing.</p>
-      <p><a class="primary-action primary-action-main" href="/supplier-review?source=agenda-home#supplier-sample">See the supplier review sample</a> <a class="primary-action" href="/supplier-review?source=agenda-home#supplier-quote">Request a written quote</a></p>
+      <p class="home-supplier-actions"><a class="primary-action primary-action-main" href="/supplier-review?source=agenda-home#supplier-sample">See the supplier review sample</a> <a class="primary-action" href="/supplier-review?source=agenda-home#supplier-quote">Request a written quote</a></p>
     </article>
     <article class="card">
       <h2>Check citations in an AI report</h2>

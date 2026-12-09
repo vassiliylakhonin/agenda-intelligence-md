@@ -63,6 +63,7 @@ nav{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap}a{color:#205a4c;text-underline-
 h1,h2,h3{line-height:1.15}h2{font-family:var(--agenda-serif)}h2{font-size:clamp(1.55rem,4vw,2.4rem)}
 h3{font-size:1.18rem;margin:0}p{max-width:68ch}section{border-top:1px solid #d8d9cf;padding:1.4rem 0}
 ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.1rem 2rem;padding:0}li{border-left:2px solid #d8d9cf;padding-left:.85rem}li a{font-weight:650}li p{margin:.45rem 0}.lead{font-size:1.12rem}
+@media (min-width:39rem){[aria-labelledby="featured-cases"] ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 ${agendaEditorialCss}
 ${agendaNavCss}</style>
 </head><body class="agenda-editorial">${agendaNavHtml('projects')}

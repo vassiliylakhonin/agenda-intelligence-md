@@ -48,8 +48,9 @@ export const agendaNavCss = `
 .agenda-masthead .agenda-nav a[aria-current] {border-color:#174a39;color:#192722;font-weight:700}
 .agenda-masthead .agenda-nav a:focus-visible {outline:2px solid #174a39;outline-offset:2px}
 @media (max-width:30rem) {
-  .agenda-masthead .agenda-nav {gap:.1rem .65rem;padding-top:.25rem}
-  .agenda-masthead .agenda-nav .agenda-brand {flex-basis:100%}
+  .agenda-masthead .agenda-nav {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.1rem .65rem;padding-top:.25rem}
+  .agenda-masthead .agenda-nav a {justify-self:start}
+  .agenda-masthead .agenda-nav .agenda-brand {grid-column:1/-1}
 }
 `;
 
