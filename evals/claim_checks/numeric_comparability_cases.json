@@ -1,0 +1,207 @@
+{
+  "method": "Short attributed observations frozen on 2026-12-09; dimensions are conservative reviewer annotations, not extracts inferred by code.",
+  "public_provenance": {
+    "ebrd-aktau-53786": {
+      "title": "EBRD Aktau Port Modernisation PSD",
+      "url": "https://www.ebrd.com/home/work-with-us/projects/psd/53786.html",
+      "locator": "Project ID 53786, financing text under Project Description",
+      "snapshot_note": "APIF capital grant: up to EUR 10 million.",
+      "captured_on": "2026-12-09",
+      "raw_sha256": "856dc8181511abe0d1675b754c82c2aa51c0158c3312edb9840523a2441ba29d"
+    },
+    "eeas-aktau-key-deliverables": {
+      "title": "EU Delegation Global Gateway annex",
+      "url": "https://www.eeas.europa.eu/delegations/uzbekistan/global-gateway-trans-caspian-transport-corridor-and-connectivity-investors-forum-key-deliverables_en?s=233",
+      "locator": "Annex key deliverables, Aktau Port Modernisation (Kazakhstan)",
+      "snapshot_note": "EU contribution: EUR 10.4 million, described within an EBRD loan of EUR 35M.",
+      "captured_on": "2026-12-09",
+      "raw_sha256": "942ba9a4543bf1f98f41f9d508e599ba11ebbee3e4b55beb074e75910917e63b"
+    },
+    "wb-mointy-appraisal-summary": {
+      "title": "World Bank Component 1 financing announcement",
+      "url": "https://www.worldbank.org/en/news/press-release/2026/02/19/world-bank-support-to-enhance-rail-connectivity-and-logistics-in-kazakhstan",
+      "locator": "19 February 2026 release, Component 1 financing scope",
+      "snapshot_note": "322.3 km greenfield line to be financed between Mointy and Kyzylzhar.",
+      "captured_on": "2026-12-09",
+      "raw_sha256": "5b0d44afaf84b00c53342f03af8135515f2d371cde6aa87f1c37ea2147831332"
+    },
+    "kz-mointy-design-route-options": {
+      "title": "Kazakhstan project design note, route-options table",
+      "url": "https://hearings.ndbecology.gov.kz/Public/PubHearings/LoadFile/248712#page=155",
+      "locator": "Volume 10, book 2; printed page 153, PDF page 155, construction-length row, options 1 and 4",
+      "snapshot_note": "Option 1: 366 km. Option 4: 322.3 km. Table indicates option 4 preferred.",
+      "captured_on": "2026-12-09",
+      "raw_sha256": "3391c0f987b47a9c02dda70328625951a07e325d5a7fa128118ea0c7da4d4fe4"
+    }
+  },
+  "cases": [
+    {
+      "id": "aktau-grant-ceiling-vs-annex-contribution",
+      "kind": "public_snapshot",
+      "left": {"source_id": "ebrd-aktau-53786", "value": "10", "metric": "apif_capital_grant", "reference_period": null, "unit": "eur_million", "geography": "aktau_port_kz", "scope": "project_53786", "evidence_status": "described_future_funding", "figure_basis": "ceiling", "precision": "million_display"},
+      "right": {"source_id": "eeas-aktau-key-deliverables", "value": "10.4", "metric": "eu_contribution", "reference_period": null, "unit": "eur_million", "geography": "aktau_port_kz", "scope": "project_53786", "evidence_status": "annex_description", "figure_basis": "announced_contribution", "precision": "tenth_million_display"},
+      "expected": "not_comparable",
+      "next_document": "Signed EBRD/APIF co-financing grant schedule for PSD 53786; reconcile the EU line item and identify whether the annex uses the same amount, basis and terms."
+    },
+    {
+      "id": "mointy-appraisal-vs-design-option-1",
+      "kind": "public_snapshot",
+      "left": {"source_id": "wb-mointy-appraisal-summary", "value": "322.3", "metric": "greenfield_rail_length", "reference_period": null, "unit": "km", "geography": "mointy_kyzylzhar_kz", "scope": "world_bank_component_1", "evidence_status": "appraised_financing_scope", "figure_basis": "planned_length", "precision": "tenth_km_display"},
+      "right": {"source_id": "kz-mointy-design-route-options", "value": "366", "metric": "rail_construction_length", "reference_period": "design_study_table_p153", "unit": "km", "geography": "mointy_kyzylzhar_kz", "scope": "design_alignment_option_1", "evidence_status": "design_option", "figure_basis": "planned_length", "precision": "whole_km_display"},
+      "expected": "not_comparable",
+      "next_document": "KTZ approved alignment schedule with option, endpoints, chainage convention and document revision; if the question is actual built length, obtain the as-built survey separately."
+    },
+    {
+      "id": "mointy-two-design-options",
+      "kind": "public_snapshot",
+      "left": {"source_id": "kz-mointy-design-route-options", "value": "366", "metric": "rail_construction_length", "reference_period": "design_study_table_p153", "unit": "km", "geography": "mointy_kyzylzhar_kz", "scope": "design_alignment_option_1", "evidence_status": "design_option", "figure_basis": "planned_length", "precision": "whole_km_display"},
+      "right": {"source_id": "kz-mointy-design-route-options", "value": "322.3", "metric": "rail_construction_length", "reference_period": "design_study_table_p153", "unit": "km", "geography": "mointy_kyzylzhar_kz", "scope": "design_alignment_option_4", "evidence_status": "design_option", "figure_basis": "planned_length", "precision": "tenth_km_display"},
+      "expected": "not_comparable",
+      "next_document": "KTZ approved alignment schedule with option, endpoints, chainage convention and document revision; if the question is actual built length, obtain the as-built survey separately."
+    },
+    {
+      "id": "mointy-same-number-does-not-link-scopes",
+      "kind": "public_snapshot",
+      "left": {"source_id": "wb-mointy-appraisal-summary", "value": "322.3", "metric": "greenfield_rail_length", "reference_period": null, "unit": "km", "geography": "mointy_kyzylzhar_kz", "scope": "world_bank_component_1", "evidence_status": "appraised_financing_scope", "figure_basis": "planned_length", "precision": "tenth_km_display"},
+      "right": {"source_id": "kz-mointy-design-route-options", "value": "322.3", "metric": "rail_construction_length", "reference_period": "design_study_table_p153", "unit": "km", "geography": "mointy_kyzylzhar_kz", "scope": "design_alignment_option_4", "evidence_status": "design_option", "figure_basis": "planned_length", "precision": "tenth_km_display"},
+      "expected": "not_comparable",
+      "next_document": "KTZ approved alignment schedule with option, endpoints, chainage convention and document revision; if the question is actual built length, obtain the as-built survey separately."
+    },
+    {
+      "id": "same-scope-observed-count-disagreement",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "numeric_disagreement",
+      "next_document": "Operator's signed May gate 1 outbound tally and reconciliation ledger, with container counting rule and unit."
+    },
+    {
+      "id": "same-scope-observed-count-equal",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "100.00", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "numeric_agreement",
+      "next_document": "Operator's signed May gate 1 outbound tally and reconciliation ledger, with container counting rule and unit."
+    },
+    {
+      "id": "same-agreement-committed-amount-disagreement",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-schedule-a", "value": "10", "metric": "capital_grant", "reference_period": "revision-3", "unit": "eur_million", "geography": "synthetic_terminal_a", "scope": "contract_schedule_a", "evidence_status": "signed", "figure_basis": "committed_amount", "precision": "whole_million"},
+      "right": {"source_id": "fictional-schedule-b", "value": "11", "metric": "capital_grant", "reference_period": "revision-3", "unit": "eur_million", "geography": "synthetic_terminal_a", "scope": "contract_schedule_a", "evidence_status": "signed", "figure_basis": "committed_amount", "precision": "whole_million"},
+      "expected": "numeric_disagreement",
+      "next_document": "Executed grant schedule revision 3 and any addendum for schedule A, with countersigned amounts."
+    },
+    {
+      "id": "known-mismatch-metric",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "all_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "not_comparable",
+      "next_document": "Operator's May data dictionary and outbound tally; establish the counted population before comparing."
+    },
+    {
+      "id": "known-mismatch-reference-period",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-06", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "not_comparable",
+      "next_document": "Operator's May data dictionary and outbound tally; establish the reporting month before comparing."
+    },
+    {
+      "id": "known-mismatch-unit",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "containers", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "not_comparable",
+      "next_document": "Operator's May data dictionary and outbound tally; establish the TEU basis before comparing."
+    },
+    {
+      "id": "known-mismatch-geography",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_b", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "not_comparable",
+      "next_document": "Operator's May data dictionary and outbound tally; establish the terminal before comparing."
+    },
+    {
+      "id": "known-mismatch-scope",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_all_gates", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "not_comparable",
+      "next_document": "Operator's May data dictionary and outbound tally; establish the gate boundary before comparing."
+    },
+    {
+      "id": "known-mismatch-evidence-status",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "planned", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "not_comparable",
+      "next_document": "Operator's May data dictionary and outbound tally; establish the observed versus planned status before comparing."
+    },
+    {
+      "id": "known-mismatch-figure-basis",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "maximum_capacity", "precision": "whole_teu"},
+      "expected": "not_comparable",
+      "next_document": "Operator's May data dictionary and outbound tally; establish the observed tally versus capacity before comparing."
+    },
+    {
+      "id": "known-mismatch-precision",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "nearest_ten_teu"},
+      "expected": "not_comparable",
+      "next_document": "Operator's May data dictionary and outbound tally; establish the declared rounding rule before comparing."
+    },
+    {
+      "id": "missing-scope",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": null, "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "cannot_decide",
+      "next_document": "Operator's versioned tally header and data dictionary recording explicit scope."
+    },
+    {
+      "id": "missing-reference-period",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": null, "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "cannot_decide",
+      "next_document": "Operator's versioned tally header and data dictionary recording explicit reference period."
+    },
+    {
+      "id": "missing-evidence-status",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": null, "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "cannot_decide",
+      "next_document": "Operator's versioned tally header and data dictionary recording explicit evidence status."
+    },
+    {
+      "id": "known-scope-mismatch-and-missing-period",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "110", "metric": "loaded_container_count", "reference_period": null, "unit": "teu", "geography": "synthetic_terminal_a", "scope": "inbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "not_comparable",
+      "next_document": "Outbound/inbound gate tally and its reporting period header."
+    },
+    {
+      "id": "same-value-still-missing-scope",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-dispatch-a", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": "outbound_gate_1", "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "right": {"source_id": "fictional-dispatch-b", "value": "100", "metric": "loaded_container_count", "reference_period": "2025-05", "unit": "teu", "geography": "synthetic_terminal_a", "scope": null, "evidence_status": "observed", "figure_basis": "same_count_rule", "precision": "whole_teu"},
+      "expected": "cannot_decide",
+      "next_document": "Operator's data dictionary identifying both gate coverage boundaries."
+    },
+    {
+      "id": "same-number-planned-vs-signed",
+      "kind": "synthetic",
+      "left": {"source_id": "fictional-schedule-a", "value": "10", "metric": "capital_grant", "reference_period": "revision-3", "unit": "eur_million", "geography": "synthetic_terminal_a", "scope": "contract_schedule_a", "evidence_status": "signed", "figure_basis": "committed_amount", "precision": "whole_million"},
+      "right": {"source_id": "fictional-schedule-b", "value": "10", "metric": "capital_grant", "reference_period": "revision-3", "unit": "eur_million", "geography": "synthetic_terminal_a", "scope": "contract_schedule_a", "evidence_status": "planned", "figure_basis": "announced_ceiling", "precision": "whole_million"},
+      "expected": "not_comparable",
+      "next_document": "Executed grant schedule revision 3 and earlier announcement; identify the signature date and verify whether the announced ceiling became the committed amount."
+    }
+  ]
+}
