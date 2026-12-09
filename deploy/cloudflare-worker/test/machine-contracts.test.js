@@ -144,3 +144,21 @@ test('flagship cards lead to the matching contract and distinguish regular and t
     assert.doesNotMatch(freeCard.description, /USDC per evaluation/);
   }
 });
+
+test('root exposes the optional export price but no unrelated per-call tier', async () => {
+  const manifest=await(await handleRequest(new Request('https://agendamcp.dpdns.org/.well-known/x402'),
+    {...env,AGENT_PROFILE:'agenda'})).json();
+  assert.deepEqual(Object.keys(manifest.pricing_models),['tier_bankability_dossier']);
+  assert.equal(manifest.offers.find(row=>row.tool==='strategic_risk_triage').payment_required,false);
+  const bankability=manifest.offers.find(row=>row.tool==='corridor_bankability_screen');
+  assert.equal(bankability.price_usdc,25);
+  assert.equal(bankability.payment_requirements[0].amount,'25000000');
+  assert.equal(bankability.payment_requirements[0].payTo,manifest.payTo);
+  assert.match(bankability.price_scope,/preview remains free/i);
+  assert.equal(manifest.payment_rails[0].method,'x402_v2');
+  const legacy=manifest.payment_rails.find(row=>row.method==='usdc_on_base');
+  assert.equal(legacy.settlement_endpoint,'/v1/settle');
+  assert.equal(legacy.recommended_for_new_calls,false);
+  assert.match(legacy.scope,/transfer alone does not unlock/i);
+  assert.equal(manifest.payment_rails.find(row=>row.method==='direct_invoice').recommended_for_new_calls,false);
+});
