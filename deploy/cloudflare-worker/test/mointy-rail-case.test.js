@@ -24,7 +24,7 @@ test('Mointy case ties the two lengths to comparable source records without prom
     'Financial close or drawdown is not established',
     'bookable freight capacity',
     'not proof of a delay',
-    '/work-with-vassiliy#central-asia-research',
+    '/work-with-vassiliy#contact',
   ];
   for (const fragment of requirements) assert.ok(body.includes(fragment), fragment);
   const ld = JSON.parse(body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
