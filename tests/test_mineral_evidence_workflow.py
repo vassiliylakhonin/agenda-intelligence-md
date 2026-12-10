@@ -215,3 +215,46 @@ def test_dte_compares_event_instants_without_rounding_or_guessing(row):
     if not row["linked"]:
         actions = [x["action"] for x in result["dossier_review"]["owner_actions"] if x["source_type"] == "lot_lineage"]
         assert "explicit timestamp offsets" in actions[0]
+
+
+@pytest.mark.parametrize("source_type", ["responsible_sourcing_due_diligence", "csddd_human_rights_and_esg_audit"])
+def test_sourcing_audit_counts_for_dossier_but_cannot_supply_lot_evidence(source_type):
+    request = dossier()
+    directory = ROOT / "examples/critical-minerals-due-diligence/lot-lineage"
+    request["lot_lineage"] = json.loads((directory / "pair.json").read_text())
+    audit_ref = "supplied_sources[4]"
+    request["supplied_sources"][4]["source_type"] = source_type
+    request["supplied_sources"][4][
+        "excerpt"
+    ] = "RMAP assessment of the smelter management system only; no material or lot was assessed."
+    control, _ = evaluate(request)
+    assert control["dossier_review"]["lot_lineage_review"]["status"] == "linked_as_supplied"
+    assert control["operational_decision"]["decision"] == "require_approval"
+    request["lot_lineage"]["origins"][0]["source_ref"] = audit_ref
+    disputed, flow = evaluate(request)
+    review = disputed["dossier_review"]["lot_lineage_review"]
+    assert review["issues"] == [{"code": "sourcing_audit_not_lot_evidence", "reference": audit_ref}]
+    assert review["status"] == "needs_evidence"
+    assert review["origin_verified"] is False
+    assert disputed["operational_decision"]["decision"] == "request_evidence"
+    assert flow["documentary_next_step"] == "collect_evidence"
+    assert disputed["decision_readiness_score"] == control["decision_readiness_score"]
+    assert any(
+        audit_ref in row["action"] and "lot-specific" in row["action"]
+        for row in disputed["dossier_review"]["owner_actions"]
+    )
+
+
+def test_sourcing_audit_cannot_supply_the_loading_event():
+    request = dossier()
+    filename = ROOT / "examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json"
+    request["lot_lineage"] = json.loads(filename.read_text())
+    request["lot_lineage"]["dte_container_handoff"]["loading"]["source_ref"] = "supplied_sources[4]"
+    response, _ = evaluate(request)
+    lineage = response["dossier_review"]["lot_lineage_review"]
+    assert lineage["shipment_lot_id"] is None
+    assert [issue["code"] for issue in lineage["issues"]] == [
+        "sourcing_audit_not_lot_evidence",
+        "container_loading_source_not_reviewable",
+    ]
+    assert response["operational_decision"]["decision"] == "request_evidence"

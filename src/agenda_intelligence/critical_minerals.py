@@ -307,7 +307,12 @@ def review_mineral_dossier(request: dict, taxonomy: dict) -> dict:
             actions = []
             fallback = False
             for issue in lot["issues"]:
-                if issue["code"] == "container_loading_time_not_established":
+                if issue["code"] == "sourcing_audit_not_lot_evidence":
+                    actions.append(
+                        f"Keep {issue['reference']} for responsible sourcing review. Ask the supplier for a lot-specific "
+                        "record linking the named batch to the relevant origin, processing or shipment event."
+                    )
+                elif issue["code"] == "container_loading_time_not_established":
                     actions.append(
                         f"Ask the supplier for dated loading and departure records for container {container}, "
                         "with explicit timestamp offsets and a sequence showing that loading came first."

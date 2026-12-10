@@ -242,3 +242,43 @@ test('published copper dossier matches the local MCP decisions for its exact tim
       example.issue ? [example.issue] : []);
   }
 });
+
+test('MCP counts a facility audit for sourcing review, not as evidence of a lot link', async () => {
+  const input = dossier();
+  input.lot_lineage = JSON.parse(readFileSync(new URL(
+    '../../../examples/critical-minerals-due-diligence/lot-lineage/pair.json', import.meta.url), 'utf8'));
+  const auditRef = 'supplied_sources[4]';
+  input.supplied_sources[4].excerpt = 'RMAP assessment of the smelter management system only; no material or lot was assessed.';
+  const env = environment();
+  const control = (await rpc(env, 'free_trial', input)).result.structuredContent.evaluation;
+  assert.equal(control.dossier_review.lot_lineage_review.status, 'linked_as_supplied');
+  assert.equal(control.operational_decision.decision, 'require_approval');
+  input.lot_lineage.origins[0].source_ref = auditRef;
+  const disputed = (await rpc(env, 'free_trial', input)).result.structuredContent.evaluation;
+  assert.deepEqual(disputed.dossier_review.lot_lineage_review.issues, [
+    {code: 'sourcing_audit_not_lot_evidence', reference: auditRef}
+  ]);
+  assert.equal(disputed.operational_decision.decision, 'request_evidence');
+  assert.equal(disputed.dossier_review.evidence_workflow.documentary_next_step, 'collect_evidence');
+  assert.ok(disputed.dossier_review.owner_actions.some(row => row.action.includes(auditRef) && row.action.includes('lot-specific')));
+  assert.equal(disputed.decision_readiness_score, control.decision_readiness_score);
+  assert.equal(disputed.dossier_review.lot_lineage_review.origin_verified, false);
+});
+
+test('A2A does not accept a legacy audit as the supporting source for container loading', async () => {
+  const input = dossier();
+  input.lot_lineage = JSON.parse(readFileSync(new URL(
+    '../../../examples/critical-minerals-due-diligence/lot-lineage/dte-handoff.synthetic.json', import.meta.url), 'utf8'));
+  input.supplied_sources[4].source_type = 'csddd_human_rights_and_esg_audit';
+  input.lot_lineage.dte_container_handoff.loading.source_ref = 'supplied_sources[4]';
+  const response = await send(environment(), '/message/send', a2a(input), {'a2a-version':'1.0'});
+  assert.equal(response.status, 200);
+  const task = (await response.json()).result.task;
+  const result = task.artifacts[0].parts.find(part => part.data).data;
+  const lineage = result.dossier_review.lot_lineage_review;
+  assert.equal(lineage.shipment_lot_id, null);
+  assert.deepEqual(lineage.issues.map(issue => issue.code), [
+    'sourcing_audit_not_lot_evidence', 'container_loading_source_not_reviewable'
+  ]);
+  assert.equal(result.operational_decision.decision, 'request_evidence');
+});
