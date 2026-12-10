@@ -1,7 +1,7 @@
 import {evaluationContract} from "./evaluation-contract.js";
 /**
  * Deterministic Corridor Bankability Engine for Trans-Caspian & Middle Corridor Infrastructure.
- * Evaluates IFI financing covenants, corridor bottleneck constraints, currency mismatch risk,
+ * Compares financing assumptions with illustrative thresholds and flags corridor questions,
  * and generates Freemium Teasers ($0) vs Full IFI Dossiers ($25 USDC via x402).
  */
 
@@ -18,9 +18,9 @@ export const TIER_BANKABILITY_DOSSIER_USDC = 25.00;
 export const CORRIDOR_BOTTLENECK_MAP = {
   "Aktau-Baku": "Aktau-Baku Caspian feeder crossing: water level drop (current levels require dated operator evidence) restricting vessel draft, wind-induced weather delays, and port turnaround times.",
   "Khorgos-Aktau": "For a Khorgos–Aktau rail scenario, verify where the actual service changes gauge, which terminal handles the transfer, and whether wagons are available. Do not substitute a different border crossing.",
-  "Baku-Poti": "Baku-Poti Trans-Caucasus rail spine: Baku-Tbilisi-Kars (BTK) tunnel capacity and Georgian mountain pass single-track limits.",
-  "Poti-Constanta": "Poti-Constanta Black Sea maritime leg: feeder schedule reliability, weather closures, and Romanian container terminal congestion at Constanta.",
-  "MULTI_LEG": "Trans-Caspian multimodal interfaces: synchronization between railway wagons, port container yards, and maritime feeder schedules across 3 customs jurisdictions."
+  "Baku-Poti": "Baku–Poti rail scenario via Azerbaijan and Georgia: confirm the actual border and rail-to-port handoffs, operator slots and terminal buffers. No current operating constraint has been verified.",
+  "Poti-Constanta": "Poti-Constanta Black Sea maritime leg: feeder schedule reliability, weather closures, and terminal turnaround at Constanța are items to verify, not confirmed disruptions.",
+  "MULTI_LEG": "Trans-Caspian multimodal interfaces: synchronization between railway wagons, port container yards, and maritime feeder schedules across the jurisdictions on the selected route."
 };
 
 export const HUMAN_SIGNOFF_NOTICE =
@@ -43,23 +43,23 @@ export function evaluateCovenants(dscrMin, debtShare, hasSovereignGuarantee) {
   if (debtShare === null || debtShare === undefined) {
     checks.push({
       test: "maximum_leverage",
-      threshold: `debt share at or below ${(MAX_DEBT_SHARE * 100).toFixed(0)}% of capex`,
+      threshold: `illustrative debt share at or below ${(MAX_DEBT_SHARE * 100).toFixed(0)}% of capex`,
       observed_debt_share_pct: null,
       result: "NOT_APPLICABLE",
       basis: "capex was not supplied, leverage cannot be computed"
     });
-    conditions.push("Supply total CAPEX and IFI debt so the leverage covenant can be validated.");
+    conditions.push("Supply total CAPEX and assumed debt to compute the scenario debt share.");
   } else {
     const leverageOk = debtShare <= MAX_DEBT_SHARE;
     checks.push({
       test: "maximum_leverage",
-      threshold: `debt share at or below ${(MAX_DEBT_SHARE * 100).toFixed(0)}% of capex`,
+      threshold: `illustrative debt share at or below ${(MAX_DEBT_SHARE * 100).toFixed(0)}% of capex`,
       observed_debt_share_pct: Math.round(debtShare * 1000) / 10,
       result: leverageOk ? "PASSES" : "FAILS"
     });
     if (!leverageOk) {
       conditions.push(
-        `IFI senior debt share of ${(debtShare * 100).toFixed(1)}% exceeds the ${(MAX_DEBT_SHARE * 100).toFixed(0)}% ceiling; sponsor equity contribution must be increased.`
+        `IFI senior debt share of ${(debtShare * 100).toFixed(1)}% exceeds the ${(MAX_DEBT_SHARE * 100).toFixed(0)}% illustrative threshold. Review debt sizing and possible funding sources; actual lender terms have not been verified.`
       );
     }
   }
@@ -250,8 +250,8 @@ export function generateBankabilityScreen(request = {}, isPaid = false, origin =
 ## 1. Scenario summary
 The caller supplied capital expenditure of \$${capexUsdM}M USD and assumed senior debt of \$${ifiDebtUsdM}M USD. The demo does not establish that the project exists, that financing is available, or that it is critical to the corridor.
 
-**Illustrative threshold result**: ${bankabilityStatus === "BANKABLE_CORE" ? "Meets example thresholds" : "Review scenario flags"}
-Minimum Debt Service Coverage Ratio (DSCR): **${dscrMin.toFixed(2)}x** against an illustrative internal screening floor of ${DSCR_FLOOR.toFixed(2)}x. Senior leverage stands at **${(debtShare * 100).toFixed(1)}%**.
+**Illustrative threshold result**: ${bankabilityStatus === "BANKABLE_CORE" ? "Meets the stricter example screen (DSCR ≥ 1.30x and debt share ≤ 70%)" : "Review scenario flags"}
+Caller-supplied minimum Debt Service Coverage Ratio (DSCR) assumption: **${dscrMin.toFixed(2)}x** against an illustrative internal screening floor of ${DSCR_FLOOR.toFixed(2)}x. Senior leverage stands at **${(debtShare * 100).toFixed(1)}%**.
 
 ---
 
@@ -265,16 +265,16 @@ Minimum Debt Service Coverage Ratio (DSCR): **${dscrMin.toFixed(2)}x** against a
 
 ---
 
-## 3. Corridor Bottlenecks & Hydrological Sensitivity
+## 3. Route questions to verify
 Possible constraint to check on this segment:
 > ${primaryBottleneck}
 
-Obtain current operator and port records to assess draft capacity, load factors and terminal buffers; no site-specific operating limit has been verified.
+Request current operator records for the selected segment. These are qualitative prompts; no live constraint or sensitivity calculation is provided.
 
 ---
 
 ## 4. Illustrative threshold checks
-${checks.map((c) => `- **${c.test}**: ${c.result} (Observed: ${c.observed_dscr != null ? c.observed_dscr + "x" : c.observed_debt_share_pct != null ? c.observed_debt_share_pct + "%" : "N/A"}, Threshold: ${c.threshold})`).join("\n")}
+${checks.map((c) => `- **${c.test}**: ${c.result} (Scenario input: ${c.observed_dscr != null ? c.observed_dscr + "x" : c.observed_debt_share_pct != null ? c.observed_debt_share_pct + "%" : "N/A"}, Threshold: ${c.threshold})`).join("\n")}
 
 ### Items to verify:
 ${conditions.map((c, i) => `${i + 1}. ${c}`).join("\n")}
@@ -311,7 +311,8 @@ Input figures are caller-supplied and unverified. The 15-year tenor and 5.5% int
       total_debt_service_usd_m: debtService,
       senior_debt_closing_usd_m: closing,
       required_cfads_usd_m: requiredCfads,
-      projected_dscr: dscrMin
+      target_dscr: dscrMin,
+      projected_dscr: dscrMin // Legacy alias; this is a target, not a projection.
     });
   }
 
