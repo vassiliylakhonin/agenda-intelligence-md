@@ -3,12 +3,13 @@ import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 export const ECMR_CASE_PATH = '/research/ecmr-d25a-handoff';
 const REPO = 'https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill';
 const DEMO = REPO + '/tree/main/examples/ecmr-d25a-handoff';
+const RESULTS = REPO + '/blob/main/examples/ecmr-d25a-handoff/results.json';
 const RELEASE = 'https://unece.org/trade/documents/2026/06/ecmr-d25a';
 export function ecmrCaseHtml(origin, escapeHtml) {
   const url = origin + ECMR_CASE_PATH;
   const headline = 'eCMR D25A XML validation: what a freight handoff can lose';
   const title = headline + ' | Agenda Intelligence';
-  const desc = 'UN/CEFACT eCMR D25A replay: see why XSD validation alone missed an absent carrier and ambiguous goods lines across 20 synthetic XML handoffs.';
+  const desc = 'A replay of 20 synthetic XML handoffs shows what a tested eCMR D25A schema bundle can validate and where comparison between two files is still needed.';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc)}"><link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(desc)}"><meta property="og:url" content="${escapeHtml(url)}">
@@ -17,19 +18,20 @@ export function ecmrCaseHtml(origin, escapeHtml) {
 <body data-portfolio-page="ecmr">${agendaNavHtml('projects', true)}
 <main><article><p class="kicker">Independent technical example · Electronic freight documents</p><h1>${escapeHtml(headline)}</h1>
 <p class="byline">Vassiliy Lakhonin · Synthetic Kazakhstan–Uzbekistan example</p>
-<p>An electronic road consignment note (eCMR) can pass XML Schema (XSD) validation even when a freight handoff loses data. In this replay, the sender includes a carrier and the receiver’s XML omits it, yet both files pass the <a href="${RELEASE}">UN/CEFACT eCMR D25A</a> schema. For this handoff’s agreed comparison, the missing value needs a human review. XML validation alone cannot tell whether one system preserved another’s data.</p>
+<p>An electronic road consignment note (eCMR) can pass XML Schema (XSD) validation even when a freight handoff loses data. In this replay, the sender includes a carrier and the receiver’s XML omits it, yet both files pass the locally supplied eCMR D25A XSD bundle tested here (version <code>100.D25A</code>; see the <a href="${RELEASE}">UNECE release listing</a>). For this handoff’s agreed comparison, the missing value needs a human review. XML validation alone cannot tell whether one system preserved another’s data.</p>
 <section class="panel"><h2>20 synthetic handoffs</h2><dl>
-<dt>11</dt><dd>Passed XML validation, but the sender-to-receiver comparison flagged a change, missing value, or ambiguous match.</dd>
+<dt>11</dt><dd>Both XML files passed validation against the tested bundle, but the pair needed review for a change, missing value, or unconfirmed line identity. This includes an unchanged control with no agreed line key.</dd>
 <dt>5</dt><dd>Unchanged or equivalent in the fields tested; passed both checks.</dd>
 <dt>4</dt><dd>Rejected by the XML parser or schema. One used <code>TNE</code>; the tested weight field’s code list allows <code>KGM</code>.</dd>
-</dl><p><a href="${DEMO}">Reproduce the replay: code, XML pairs and per-case results</a>. For a specific handoff, <a data-portfolio-action="ecmr_contact_click" href="/work-with-vassiliy#freight-handoff-review">scope an independent acceptance review</a>.</p></section>
+</dl><p><a href="${DEMO}">Inspect the replay code, synthetic XML pairs and reproduction instructions</a>. For a specific handoff, <a data-portfolio-action="ecmr_contact_click" href="/work-with-vassiliy#freight-handoff-review">scope an independent acceptance review</a>.</p></section>
 <section id="line-matching" aria-labelledby="line-matching-heading">
 <h2 id="line-matching-heading">Both XML files pass. The goods lines still need review.</h2>
-<p>In a second synthetic example, two goods lines have equal weights and package counts. The receiver reorders the lines and assigns new sequence numbers. Both files pass the D25A schema, and a comparison by sequence number, weight and count alone sees no change.</p>
+<p>In a second synthetic example, two goods lines have equal weights and package counts. The receiver reorders the lines and assigns new sequence numbers. Both files pass the tested D25A XSD bundle, and a comparison by sequence number, weight and count alone sees no change.</p>
 <p><strong>Handoff result:</strong> Without an agreed stable line key, send the pair to review. The result means the lines could not be matched reliably, not that the schema failed or a real carrier lost data.</p>
-<p><a href="${DEMO}/fixtures/equal_mass_reordered_renumbered">Inspect the two synthetic XML files</a> · <a href="${DEMO}/results.json">See the replay results</a>.</p>
+<p><a href="${DEMO}/fixtures/equal_mass_reordered_renumbered">Inspect the two synthetic XML files</a> · <a href="${RESULTS}">See the replay results</a>.</p>
 </section>
-<h2>Evidence and limits</h2><p>Both sides were tested against 28 unmodified XSDs from the locally supplied schema bundle. Its entry point, <code>eCMR_100pD25A.xsd</code>, declares version <code>100.D25A</code>. The repo records the exact bundle fingerprint and does not redistribute it.</p>
+<h2>Evidence and limits</h2><p>Both sides were tested against 28 unmodified XSDs from the locally supplied schema bundle. Its entry point, <code>eCMR_100pD25A.xsd</code>, declares version <code>100.D25A</code>. The repo records the exact byte fingerprint and does not redistribute the bundle. The fingerprint is not a UNECE-published checksum; the tested bundle was not independently matched to the public download.</p>
+<p>A full replay of XSD validation requires the matching schema archive. Without it, public CI regenerates the synthetic fixtures and rechecks comparisons for the 16 pairs previously accepted by the schema. That offline check does not rerun XSD validation.</p>
 <p>Only selected roles, location codes, reference and cargo fields were compared. The experiment does not establish legal compliance, approval by UNECE, deployment, compatibility with any GIZ/Expertise France implementation, field error rates or time savings.</p>
 <h2>What would make this a field pilot?</h2><p>Start with an operator’s exact profile and a consented anonymized before/after pair. Then use held-out pairs to compare against the operator’s existing checks. Proceed only if it finds material missed changes or reduces full review time without dropping important checks.</p>
 </article></main><footer><a data-portfolio-action="ecmr_contact_click" href="/work-with-vassiliy#freight-handoff-review">Request a scoped eCMR review</a> · <a href="/project-directory">More independent examples</a></footer><script src="${PORTFOLIO_SCRIPT}" defer></script></body></html>`;
