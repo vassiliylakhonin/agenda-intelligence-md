@@ -1,6 +1,6 @@
 export const PORTFOLIO_SCRIPT = '/work-with-vassiliy/analytics.js';
 export const PORTFOLIO_EVENT = '/work-with-vassiliy/event';
-const CHANNELS = ['linkedin', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'other', 'unknown'];
+const CHANNELS = ['linkedin', 'youtube', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'other', 'unknown'];
 const PORTFOLIO_ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'mointy_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact'];
 const PORTFOLIO_ENTRIES = ['research', 'freight', 'contact', 'page'];
 // Case entries are separate from outgoing portfolio-to-case clicks.
@@ -27,7 +27,7 @@ export const portfolioScript = `(() => {
       try {
         const host = new URL(document.referrer).hostname.toLowerCase();
         const from = d => host === d || host.endsWith('.' + d);
-        const table = {linkedin:['linkedin.com','lnkd.in'],github:['github.com'],google:['google.com','google.kz'],
+        const table = {linkedin:['linkedin.com','lnkd.in'],youtube:['youtube.com','youtu.be'],github:['github.com'],google:['google.com','google.kz'],
           bing:['bing.com'],chatgpt:['chatgpt.com','chat.openai.com'],claude:['claude.ai'],gemini:['gemini.google.com'],
           perplexity:['perplexity.ai'],agenstry:['agenstry.com'],agenda:['agendamcp.dpdns.org']};
         source = Object.keys(table).find(k => table[k].some(from)) || 'other';

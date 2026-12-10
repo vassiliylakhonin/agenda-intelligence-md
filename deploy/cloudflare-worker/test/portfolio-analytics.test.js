@@ -51,6 +51,9 @@ test('browser analytics honors tags, categorizes referrer, skips opt-out, does n
   assert.deepEqual(a.map(e=>JSON.parse(e.body)),[{action:'page_view',source:'github',entry:'research'}, {action:'email_freight',source:'github',entry:'research'}]);
   assert.ok(a.every(e=>e.credentials==='omit' && e.referrerPolicy==='origin' && e.url===PORTFOLIO_EVENT));
   assert.equal(JSON.parse(run('https://gemini.google.com/private','')[0].body).source,'gemini');
+  assert.equal(JSON.parse(run('', '?src=youtube')[0].body).source,'youtube');
+  assert.equal(JSON.parse(run('https://m.youtube.com/shorts/sample','')[0].body).source,'youtube');
+  assert.equal(JSON.parse(run('https://youtube.com.other.example/path','')[0].body).source,'other');
   assert.equal(JSON.parse(run('https://linkedin.com.other.example/path','')[0].body).source,'other');
   assert.equal(run('','',{globalPrivacyControl:true}).length,0);
 });
@@ -213,3 +216,15 @@ for (const [entry, path, destination, links] of [
     }
   });
 }
+
+test('YouTube source keeps case-view and contact signals without logging URL or account data', async () => {
+  const events = [];
+  for (const action of ['aktau_case_view','aktau_contact_click']) {
+    const row = {action,source:'youtube',entry:'aktau'};
+    const response = await recordPortfolioEvent(invoke(JSON.stringify(row), {
+      'referer':'https://agendamcp.dpdns.org/research/aktau-port-financing?src=youtube&secret=not-logged'
+    }),origin,event=>events.push(event));
+    assert.equal(response.status,204);
+    assert.deepEqual(events.at(-1),{event:'agenda_portfolio_engagement',event_version:1,...row});
+  }
+});
