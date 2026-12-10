@@ -22,6 +22,8 @@ test("portfolio HTML is readable without scripts, including default and explicit
     const json = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
     assert.equal(json["@type"], "ProfilePage");
     assert.equal(json.mainEntity.name, "Vassiliy Lakhonin");
+    assert.ok(json.mainEntity.sameAs.includes("https://orcid.org/0000-0002-7967-8150"));
+    assert.match(html, /href="https:\/\/orcid\.org\/0000-0002-7967-8150" rel="me"[^>]*>ORCID<\/a>/);
   }
   const head = await request(portfolio, undefined, "HEAD");
   assert.equal(head.status, 200);

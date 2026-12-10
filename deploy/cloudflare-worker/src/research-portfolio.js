@@ -22,7 +22,8 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
       url,
       sameAs: [
         "https://github.com/vassiliylakhonin",
-        "https://www.linkedin.com/in/vassiliy-lakhonin/"
+        "https://www.linkedin.com/in/vassiliy-lakhonin/",
+        "https://orcid.org/0000-0002-7967-8150"
       ]
     }
   };
@@ -86,7 +87,7 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
 ${agendaNavHtml('services')}
 <main id="main-content">
   <div class="hero">
-    <p class="agenda-kicker">Independent research by Vassiliy Lakhonin</p>
+    <p class="agenda-kicker">Independent research by Vassiliy Lakhonin · <a href="https://orcid.org/0000-0002-7967-8150" rel="me" aria-label="Vassiliy Lakhonin on ORCID">ORCID</a></p>
     <h1>Central Asia transport &amp; trade research</h1>
     <p class="lead">I review freight data before an integration goes live and check the evidence behind transport and infrastructure decisions in Central Asia.</p>
     <p class="location">Independent researcher based in Almaty, Kazakhstan</p>
