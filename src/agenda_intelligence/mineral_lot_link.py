@@ -2,6 +2,8 @@
 
 from .mineral_dte_handoff import resolve_mineral_container
 
+SOURCING_AUDIT_TYPES = {"responsible_sourcing_due_diligence", "csddd_human_rights_and_esg_audit"}
+
 
 def review_mineral_lot_link(lineage, source_reviews):
     shipment, transformation, origins = (lineage[k] for k in ("shipment", "transformation", "origins"))
@@ -10,13 +12,26 @@ def review_mineral_lot_link(lineage, source_reviews):
     def add(code, reference):
         issues.append({"code": code, "reference": reference})
 
-    eligible = {row["source_ref"] for row in source_reviews if row["status"] == "eligible_for_review"}
+    eligible, sourcing_audits = set(), set()
+    for row in source_reviews:
+        if row["status"] == "eligible_for_review":
+            destination = sourcing_audits if row.get("source_type") in SOURCING_AUDIT_TYPES else eligible
+            destination.add(row["source_ref"])
+    handoff = lineage.get("dte_container_handoff")
+    loading = handoff.get("loading") if handoff is not None else None
+    audit_refs_used = {}
     for record in (shipment, transformation, *origins):
-        if record["source_ref"] not in eligible:
-            add("record_not_reviewable", record["source_ref"])
+        ref = record["source_ref"]
+        if ref in sourcing_audits:
+            audit_refs_used[ref] = None
+        elif ref not in eligible:
+            add("record_not_reviewable", ref)
+    if loading is not None and loading["source_ref"] in sourcing_audits:
+        audit_refs_used[loading["source_ref"]] = None
+    for ref in audit_refs_used:
+        add("sourcing_audit_not_lot_evidence", ref)
     outputs = set(transformation["output_lot_ids"])
     inputs = transformation["input_lot_ids"]
-    handoff = lineage.get("dte_container_handoff")
     lot = resolve_mineral_container(shipment, handoff, eligible, add) if handoff is not None else shipment["lot_id"]
     if lot is not None and lot not in outputs:
         add("shipment_output_link_missing", lot)

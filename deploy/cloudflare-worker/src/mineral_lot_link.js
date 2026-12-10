@@ -1,15 +1,25 @@
 import { resolveMineralContainer } from './mineral_dte_handoff.js';
 
+const SOURCING_AUDIT_TYPES = new Set(['responsible_sourcing_due_diligence', 'csddd_human_rights_and_esg_audit']);
+
 // Checks caller-supplied links only. Never resolves URLs, verifies credentials, or infers origin.
 export function reviewMineralLotLink(lineage, sourceReviews) {
   const { shipment, transformation, origins } = lineage;
   const issues = [];
   const add = (code, reference) => issues.push({code, reference});
-  const eligible = new Set(sourceReviews.filter(row => row.status === 'eligible_for_review').map(row => row.source_ref));
-  for (const record of [shipment, transformation, ...origins]) {
-    if (!eligible.has(record.source_ref)) add('record_not_reviewable', record.source_ref);
+  const eligible = new Set(), sourcingAudits = new Set();
+  for (const row of sourceReviews) if (row.status === 'eligible_for_review') {
+    (SOURCING_AUDIT_TYPES.has(row.source_type) ? sourcingAudits : eligible).add(row.source_ref);
   }
   const handoff = lineage.dte_container_handoff;
+  const auditRefsUsed = new Set();
+  for (const record of [shipment, transformation, ...origins]) {
+    if (sourcingAudits.has(record.source_ref)) auditRefsUsed.add(record.source_ref);
+    else if (!eligible.has(record.source_ref)) add('record_not_reviewable', record.source_ref);
+  }
+  const loadingRef = handoff?.loading?.source_ref;
+  if (sourcingAudits.has(loadingRef)) auditRefsUsed.add(loadingRef);
+  for (const ref of auditRefsUsed) add('sourcing_audit_not_lot_evidence', ref);
   const lot = handoff ? resolveMineralContainer(shipment, handoff, eligible, add) : shipment.lot_id;
   if (lot !== null && !transformation.output_lot_ids.includes(lot)) add('shipment_output_link_missing', lot);
   for (const ids of [transformation.input_lot_ids, transformation.output_lot_ids]) {

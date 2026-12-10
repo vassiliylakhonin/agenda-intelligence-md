@@ -185,3 +185,18 @@ The check only handles one supplied loading event with one quantity-class
 entry. It does not prove that this is the latest or only real-world loading,
 check subsequent unloading, verify credential signatures, or reconcile mass
 balance. Inputs without the new field still use explicit lot IDs.
+
+### Keep facility assurance separate from lot evidence
+
+A responsible-sourcing audit can count toward dossier coverage for the sourcing
+review. It cannot support a lot link when used as the source of an origin,
+transformation, shipment, or container loading record. The reviewer receives
+`sourcing_audit_not_lot_evidence` with the source reference and a request for a
+lot-specific record. The documentary score does not change solely because the
+same evidence was referenced in the wrong place.
+
+This is a check of the declared source type (including the legacy audit alias);
+it does not recognise a mislabelled audit from prose, authenticate the audit, or
+establish origin. The [UNTP/RMI pilot description](https://metals.untp.unece.org/communities/responsible-mineral-smelters-and-refiners/)
+likewise distinguishes smelter/refiner assessments from verification of material
+or mines. These tests use synthetic data and do not establish UNTP conformance.
