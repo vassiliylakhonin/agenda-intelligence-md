@@ -12,7 +12,7 @@ test('Aktau case exposes primary sources, qualified arithmetic and a public inqu
   assert.match(response.headers.get('content-type'),/^text\/html/);
   const html=await response.text();
   for(const token of [root+path,'€55m − €35m − €10m','not proof of a funding shortfall',
-    'psd/53786.html','BDSM2516w.pdf#page=7','berths 3 and 12','two ship-to-shore cranes','€10.4 million','24570098','applicable taxes (including VAT)','private working papers','mailto:', 'Vassiliy Lakhonin'])
+    'psd/53786.html','BDSM2516w.pdf#page=7','berths 3 and 12','two ship-to-shore cranes','€10.4 million','describes this contribution as within the €35 million loan','24570098','applicable taxes (including VAT)','private working papers','mailto:', 'Vassiliy Lakhonin'])
     assert.ok(html.includes(token),token);
   assert.ok(html.includes(`rel="canonical" href="${root}${path}"`));
   const article=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);

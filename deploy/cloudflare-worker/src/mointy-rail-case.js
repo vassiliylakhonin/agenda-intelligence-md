@@ -4,7 +4,7 @@ import { PORTFOLIO_SCRIPT } from './portfolio-analytics.js';
 
 export const MOINTY_CASE_PATH = '/research/mointy-kyzylzhar-railway';
 export const MOINTY_CASE_TITLE = 'Mointy–Kyzylzhar: why 322.3 km and 366 km both appear';
-export const MOINTY_CASE_DESCRIPTION = 'Trace two published lengths for the Mointy–Kyzylzhar railway to different route options, and distinguish funding approval and track joining from freight availability.';
+export const MOINTY_CASE_DESCRIPTION = 'See how the two published lengths match different design options, and which milestones do not establish that freight can be booked.';
 
 const sources = {
   routeOptions: 'https://hearings.ndbecology.gov.kz/Public/PubHearings/LoadFile/248712#page=155',
@@ -65,7 +65,7 @@ ${agendaNavCss}</style></head>
 <div class="compare" aria-label="Route lengths in the published records">
 <div><p class="label">Project appraisal · Option 4 in design note</p>
 <p class="value">322.3 km</p><p>The alignment length in the ${link('aiibAppraisal', 'AIIB appraisal, §4.1', '#page=28')}.</p></div>
-<div><p class="label">Regional update · Option 1 in design note</p>
+<div><p class="label">Regional update · Same figure as option 1 in design note</p>
 <p class="value">366 km</p><p>The figure repeated in the ${link('region', 'Karaganda region’s December update')}.</p></div>
 </div>
 <p>The ${link('routeOptions', 'design note’s route-options table')} lists 366 km for option 1 and 322.3 km for option 4. It shows why the two figures are not interchangeable. The newer regional release does not explain why it uses 366 km, and neither figure is an as-built survey.</p>
