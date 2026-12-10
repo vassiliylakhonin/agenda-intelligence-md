@@ -252,13 +252,14 @@ export function handleBankabilityUiRequest(request, env = {}) {
         </div>
 
         <label>Project Title</label>
-        <input type="text" id="projectName" value="Aktau Port Dry Bulk Expansion Phase II">
+        <input type="text" id="projectName" value="Fictional port financing example">
+        <p style="color:var(--muted); font-size:12px;">The prefilled project and figures are fictional. They do not describe an actual Aktau project.</p>
 
         <label>Corridor Segment / Node</label>
         <select id="corridorLeg">
           <option value="Aktau-Baku" selected>Aktau-Baku (Caspian Maritime Feeder &amp; Port)</option>
           <option value="Khorgos-Aktau">Khorgos-Aktau (Kazakhstan Rail Spine &amp; Gauge Interchange)</option>
-          <option value="Baku-Poti">Baku-Poti (Trans-Caucasus &amp; BTK Single-Track)</option>
+          <option value="Baku-Poti">Baku-Poti (Azerbaijan–Georgia rail to port)</option>
           <option value="Poti-Constanta">Poti-Constanta (Black Sea Maritime Feeder)</option>
           <option value="MULTI_LEG">MULTI_LEG (Trans-Caspian Multimodal End-to-End)</option>
         </select>
@@ -318,7 +319,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
             <div class="kpi-val" id="kpiVerdict" style="color:var(--good); font-size:14px; margin-top:8px;">ILLUSTRATIVE EXAMPLE</div>
           </div>
           <div class="kpi-item">
-            <div class="kpi-label">Supplied DSCR</div>
+            <div class="kpi-label">Minimum DSCR assumption</div>
             <div class="kpi-val" id="kpiDscr">1.30x</div>
           </div>
           <div class="kpi-item">
@@ -329,20 +330,20 @@ export function handleBankabilityUiRequest(request, env = {}) {
 
         <!-- Bottlenecks & Hydrology Warning -->
         <div class="notice-box" id="bottleneckNotice">
-          <strong>Hydrological &amp; Chokepoint Sensitivity:</strong>
+          <strong>Route questions to verify:</strong>
           <span id="bottleneckText">Run the free scenario to see a qualitative note for the selected corridor segment. It is not live monitoring.</span>
         </div>
 
         <!-- Covenant Matrix Table -->
         <div style="font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">
-          Example thresholds, not reviewed lender terms:
+          Example thresholds, not lender terms. The stricter result also requires positive debt of at most 70% of capital cost and assumed DSCR of at least 1.30x.
         </div>
         <table id="covenantTable">
           <thead>
             <tr>
-              <th>Covenant Test</th>
+              <th>Illustrative check</th>
               <th>Threshold</th>
-              <th>Observed</th>
+              <th>Scenario value</th>
               <th>Result</th>
             </tr>
           </thead>
@@ -354,7 +355,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
               <td style="color:var(--good);">PASSES</td>
             </tr>
             <tr>
-              <td>Non-Sovereign Margin</td>
+              <td>Additional DSCR threshold</td>
               <td>1.30x</td>
               <td>1.30x</td>
               <td style="color:var(--good);">PASSES</td>
@@ -419,7 +420,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
                   <th>Total Service</th>
                   <th>Closing Debt</th>
                   <th>Req. CFADS</th>
-                  <th>DSCR</th>
+                  <th>Target DSCR</th>
                 </tr>
               </thead>
               <tbody id="waterfallRows"></tbody>
@@ -592,11 +593,12 @@ ${PAYMENT_CLIENT_SCRIPT}
 
       var covenantRows = document.getElementById("covenantRows");
       covenantRows.innerHTML = "";
+      var checkLabels = { minimum_dscr_floor: "Minimum DSCR floor", non_sovereign_dscr_margin: "Additional DSCR threshold", maximum_leverage: "Maximum leverage" };
       (data.covenant_checks || []).forEach(function(c) {
         var tr = document.createElement("tr");
         var resColor = c.result === "PASSES" ? "var(--good)" : (c.result === "FAILS" ? "var(--bad)" : "var(--warn)");
-        var observed = c.observed_dscr ? c.observed_dscr.toFixed(2) + "x" : (c.observed_debt_share_pct ? c.observed_debt_share_pct + "%" : "N/A");
-        tr.innerHTML = "<td>" + c.test.replace(/_/g, " ") + "</td><td>" + c.threshold + "</td><td>" + observed + "</td><td style='color:" + resColor + "; font-weight:700;'>" + c.result + "</td>";
+        var observed = c.observed_dscr != null ? c.observed_dscr.toFixed(2) + "x" : (c.observed_debt_share_pct != null ? c.observed_debt_share_pct + "%" : "N/A");
+        tr.innerHTML = "<td>" + (checkLabels[c.test] || c.test.replace(/_/g, " ")) + "</td><td>" + c.threshold + "</td><td>" + observed + "</td><td style='color:" + resColor + "; font-weight:700;'>" + c.result + "</td>";
         covenantRows.appendChild(tr);
       });
     }
@@ -705,7 +707,7 @@ ${PAYMENT_CLIENT_SCRIPT}
           "<td style='font-weight:700;'>$" + row.total_debt_service_usd_m.toFixed(2) + "M</td>" +
           "<td>$" + row.senior_debt_closing_usd_m.toFixed(2) + "M</td>" +
           "<td>$" + row.required_cfads_usd_m.toFixed(2) + "M</td>" +
-          "<td style='color:var(--accent); font-weight:700;'>" + (row.projected_dscr == null ? "Not applicable" : row.projected_dscr.toFixed(2) + "x") + "</td>";
+          "<td style='color:var(--accent); font-weight:700;'>" + ((row.target_dscr ?? row.projected_dscr) == null ? "Not applicable" : (row.target_dscr ?? row.projected_dscr).toFixed(2) + "x") + "</td>";
         wfRows.appendChild(tr);
       });
     }
