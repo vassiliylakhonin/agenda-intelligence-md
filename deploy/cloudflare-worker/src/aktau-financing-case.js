@@ -1,3 +1,4 @@
+import { PORTFOLIO_SCRIPT } from './portfolio-analytics.js';
 import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { webPageHead } from './web-discovery.js';
@@ -32,7 +33,7 @@ a:focus-visible{outline:3px solid #155680;outline-offset:3px}h1,h2{line-height:1
 caption{text-align:left;font-weight:700;padding:.72rem}th,td{vertical-align:top;text-align:left;padding:.65rem .72rem;border-top:1px solid #d4e0ea}thead th{background:#edf4f8}
 td:nth-child(2){font-variant-numeric:tabular-nums;min-width:8rem}.case-contact{padding:1rem 1.2rem;background:white;border:1px solid #d4e0ea;border-radius:.55rem;margin-top:1.5rem}
 .case-contact h2{margin-top:0}.button{display:inline-block;background:#164864;color:white;border-radius:.4rem;padding:.5rem .8rem}.quiet{color:#40596b}
-${agendaNavCss}</style></head><body>
+${agendaNavCss}</style></head><body data-portfolio-page="aktau">
 ${agendaNavHtml('projects', true)}
 <main><article>
 <p class="kicker">Middle Corridor infrastructure · Public-source research case</p>
@@ -60,6 +61,6 @@ ${agendaNavHtml('projects', true)}
 <p class="quiet">Independent worked analysis from public sources, not a client deliverable, an investment recommendation, or an assessment of the current funding position. The underlying draft has no recorded external human sign-off.</p>
 <section class="case-contact" id="contact" aria-labelledby="contact-title"><h2 id="contact-title">Need a review of another infrastructure project?</h2>
 <p>Send the project, the decision it will inform and the public disclosures you already have. I can scope a review of what the records support, which figures are comparable and what your team still needs to confirm.</p>
-<p><a class="button" href="mailto:${escapeHtml(contactEmail)}?subject=Infrastructure%20research%20inquiry%20%7C%20Aktau%20case">Discuss a project with Vassiliy</a> · <a href="${RESEARCH_PORTFOLIO_PATH}">See other research and tools</a></p>
-</section></article></main><footer><a href="/trust">Scope and limitations</a> · <a href="/privacy">Privacy</a></footer></body></html>`;
+<p><a class="button" data-portfolio-action="aktau_contact_click" href="mailto:${escapeHtml(contactEmail)}?subject=Infrastructure%20research%20inquiry%20%7C%20Aktau%20case">Discuss a project with Vassiliy</a> · <a href="${RESEARCH_PORTFOLIO_PATH}">See other research and tools</a></p>
+</section></article></main><footer><a href="/trust">Scope and limitations</a> · <a href="/privacy">Privacy</a></footer><script src="${PORTFOLIO_SCRIPT}" defer></script></body></html>`;
 }

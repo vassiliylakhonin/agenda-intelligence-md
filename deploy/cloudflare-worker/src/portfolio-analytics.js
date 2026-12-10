@@ -1,17 +1,25 @@
 export const PORTFOLIO_SCRIPT = '/work-with-vassiliy/analytics.js';
 export const PORTFOLIO_EVENT = '/work-with-vassiliy/event';
 const CHANNELS = ['linkedin', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'other', 'unknown'];
-const ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'mointy_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact', 'copper_case_view', 'copper_download_click', 'mointy_case_view', 'mointy_contact_click'];
-const ENTRY = ['research', 'freight', 'contact', 'page', 'copper', 'mointy'];
+const PORTFOLIO_ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'mointy_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact'];
+const PORTFOLIO_ENTRIES = ['research', 'freight', 'contact', 'page'];
+// Case entries are separate from outgoing portfolio-to-case clicks.
+const CASE_ACTIONS = {
+  copper: ['copper_case_view', 'copper_download_click'],
+  mointy: ['mointy_case_view', 'mointy_contact_click'],
+  ecmr: ['ecmr_case_view', 'ecmr_contact_click'],
+  aktau: ['aktau_case_view', 'aktau_contact_click']
+};
+const TEST_SOURCE = 'owner_test';
 
 export const portfolioScript = `(() => {
   if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.webdriver) return;
   const channels = ${JSON.stringify(CHANNELS)};
   const tags = new URLSearchParams(location.search);
   const page = document.body?.dataset?.portfolioPage;
-  const isCopper = page === 'copper';
-  const isMointy = page === 'mointy';
-  const entry = isCopper || isMointy ? page : ({'#central-asia-research':'research','#freight-handoff-review':'freight','#contact':'contact'})[location.hash] || 'page';
+  const caseActions = ${JSON.stringify(CASE_ACTIONS)};
+  const actions = Object.hasOwn(caseActions, page) ? caseActions[page] : null;
+  const entry = actions ? page : ({'#central-asia-research':'research','#freight-handoff-review':'freight','#contact':'contact'})[location.hash] || 'page';
   let source = tags.get('src');
   if (!channels.includes(source) || ['unknown','other'].includes(source)) {
     source = 'unknown';
@@ -27,6 +35,7 @@ export const portfolioScript = `(() => {
       } catch {}
     }
   }
+  if (tags.get('owner_test') === '1') source = ${JSON.stringify(TEST_SOURCE)};
   const seen = new Set();
   const emit = action => {
     if (seen.has(action)) return;
@@ -35,14 +44,13 @@ export const portfolioScript = `(() => {
       cache:'no-store', referrerPolicy:'origin', keepalive:true, headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,source,entry})}).catch(() => {});
   };
-  const countView = () => { if (document.visibilityState === 'visible') emit(isCopper ? 'copper_case_view' : isMointy ? 'mointy_case_view' : 'page_view'); };
+  const countView = () => { if (document.visibilityState === 'visible') emit(actions?.[0] || 'page_view'); };
   document.addEventListener('visibilitychange', countView);
   countView();
   const countClick = e => {
     if (!e.isTrusted || (e.type === 'auxclick' && e.button !== 1)) return;
     const action = e.target.closest?.('a[data-portfolio-action]')?.dataset.portfolioAction;
-    if (action && (isCopper ? action === 'copper_download_click' : isMointy ? action === 'mointy_contact_click' :
-      !['copper_download_click', 'mointy_contact_click'].includes(action))) emit(action);
+    if (action && (actions ? action === actions[1] : ${JSON.stringify(PORTFOLIO_ACTIONS.slice(1))}.includes(action))) emit(action);
   };
   document.addEventListener('click', countClick);
   document.addEventListener('auxclick', countClick);
@@ -69,12 +77,14 @@ export async function recordPortfolioEvent(request, origin, log = event => conso
       size += value.byteLength;
     }
     const data = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(buffer.subarray(0,size)));
-    if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== 3 ||
-        !ACTIONS.includes(data.action) || !CHANNELS.includes(data.source) || !ENTRY.includes(data.entry)) return empty(400);
+    if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== 3) return empty(400);
     const {action,source,entry} = data;
-    if ((action === 'copper_case_view' || action === 'copper_download_click') !== (entry === 'copper')) return empty(400);
-    if ((action === 'mointy_case_view' || action === 'mointy_contact_click') !== (entry === 'mointy')) return empty(400);
-    log({event:'agenda_portfolio_engagement', event_version:1, action, source, entry});
+    if (typeof entry !== 'string' || (!CHANNELS.includes(source) && source !== TEST_SOURCE)) return empty(400);
+    const valid = Object.hasOwn(CASE_ACTIONS, entry) ? CASE_ACTIONS[entry].includes(action)
+      : PORTFOLIO_ENTRIES.includes(entry) && PORTFOLIO_ACTIONS.includes(action);
+    if (!valid) return empty(400);
+    const event = source === TEST_SOURCE ? 'agenda_portfolio_engagement_test' : 'agenda_portfolio_engagement';
+    log({event, event_version:1, action, source, entry});
     return empty(204);
   } catch { return empty(400); }
 }
