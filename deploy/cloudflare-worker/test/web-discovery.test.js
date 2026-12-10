@@ -18,6 +18,7 @@ test('project directory has crawlable links and no interactions or scripts to di
   assert.ok(html.includes(`rel="canonical" href="${root}/project-directory"`));
   assert.ok(html.includes('href="/work-with-vassiliy#contact"'));
   assert.doesNotMatch(html,/<(?:form|script)\b/i);
+  assert.match(html, /<a class="skip" href="#main-content">Skip to content<\/a>[\s\S]*<main id="main-content">/);
   const paths = PUBLIC_PROJECT_GROUPS.flatMap(([,group]) => group.map(([,url]) => url));
   assert.equal(new Set(paths).size,paths.length);
   for (const path of paths) assert.ok(html.includes(`href="${path}"`),path);

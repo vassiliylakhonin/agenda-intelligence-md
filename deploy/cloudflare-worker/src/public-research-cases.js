@@ -21,7 +21,7 @@ export const PUBLIC_RESEARCH_CASES = Object.freeze([
     id: 'aktau-port-financing',
     title: 'Aktau Port financing: what the public figures show',
     path: '/research/aktau-port-financing',
-    description: 'Reconcile the EBRD loan and grant ceilings with disclosed Aktau terminal costs. A difference is not by itself a funding gap.',
+    description: 'Compare published project costs with the EBRD and EU financing disclosures. The figures have different scopes and do not establish a funding gap.',
     queries: ['EBRD Aktau Port Modernisation loan grant financing', 'Middle Corridor Aktau container terminal announced financing'],
   },
   {

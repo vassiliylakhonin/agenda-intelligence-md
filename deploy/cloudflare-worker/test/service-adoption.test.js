@@ -35,6 +35,8 @@ test('actual landing presents scoped services and free handoff; Minerals leads w
   for(const profile of ['agenda','corridor_sanctions_assistant','critical_minerals_due_diligence','agent_output_verification']) {
     const html=await(await handleRequest(new Request('https://example.test/?owner_test=1',{headers}),{AGENT_PROFILE:profile,WORKER_FREE_TRIAL:'1'})).text();
     assert.match(html,/Project Document Desk/);assert.match(html,/Agent Workflow Acceptance/);
+    assert.match(html, /Your designated reviewer verifies the evidence and signs off/);
+    assert.doesNotMatch(html, /A named expert verifies and signs off/);
     assert.match(html,/written quote/);assert.match(html,/not validated customer outcomes/);
     if(['agenda','corridor_sanctions_assistant'].includes(profile)) {
       assert.match(html,/Prepare the next request/);assert.doesNotMatch(html,/>undefined<\/option>/);assert.match(html,/Required top-level fields/);
