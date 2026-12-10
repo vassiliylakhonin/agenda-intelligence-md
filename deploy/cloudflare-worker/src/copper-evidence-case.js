@@ -1,7 +1,9 @@
+import { COPPER_AUDIT_REPLAY_FILENAME } from './copper-audit-replay-archive.js';
 import { PORTFOLIO_SCRIPT } from './portfolio-analytics.js';
 
 export const COPPER_CASE_PATH = '/research/copper-shipment-evidence';
 export const COPPER_DOSSIER_PATH = COPPER_CASE_PATH + '.json';
+export const COPPER_AUDIT_REPLAY_PATH = COPPER_CASE_PATH + '/audit-scope-replay.zip';
 const artefacts = 'https://untp.unece.org/artefacts/samples/v0.8.0/dte/DigitalTraceabilityEvent_';
 const evidence = {
   refinery: 'anodes_refined_into_cathode',
@@ -61,5 +63,12 @@ code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-
 <li><a href="${sources.refinery}">Refinery output</a>, <a href="${sources.loading}">loading</a> and <a href="${sources.departure}">departure</a> from UNECE UNTP DTE v0.8.0.</li>
 <li>The source UTC times are shown at equivalent +09:00 times. Case B deliberately changes the instant of loading, not the site offset.</li>
 <li><strong>Correction:</strong> The initial example mistakenly treated a difference between the timestamp’s offset and the site offset as uncertain chronology. <a href="${copperDossier.standard}">GS1 EPCIS 2.0 §7.4.1.1</a> treats these as separate fields. The revised test compares the instants; it does not verify the site’s local offset.</li>
-</ul></details></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed.</footer></body></html>`;
+</ul></details>
+<section class="card" id="smelter-audit-scope" aria-labelledby="smelter-audit-title">
+<p class="label">Separate worked example · Buyer due diligence</p>
+<h2 id="smelter-audit-title">A smelter audit does not prove where a lot came from</h2>
+<p>Keep the audit as evidence about the smelter’s sourcing practices. To substantiate the origin of a copper lot, ask for a lot register or intake record that names both the lot and the originating mine.</p>
+<p><a href="${COPPER_AUDIT_REPLAY_PATH}" download="${COPPER_AUDIT_REPLAY_FILENAME}">Download the audit-scope test (ZIP)</a></p>
+<p class="small">Two fictional dossiers differ only in which document is cited for origin. The ZIP includes both inputs and an offline replay. It tests Agenda’s review rules, not UNTP conformance.</p>
+</section></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed.</footer></body></html>`;
 }

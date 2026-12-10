@@ -1,6 +1,7 @@
 import { A2A_FIRST_RUN } from './a2a-first-run.js';
 import {containsQuoteFragment} from './quote-fragment.js';
-import {COPPER_CASE_PATH, COPPER_DOSSIER_PATH, copperCaseHtml, copperDossier} from './copper-evidence-case.js';
+import {COPPER_CASE_PATH, COPPER_DOSSIER_PATH, COPPER_AUDIT_REPLAY_PATH, copperCaseHtml, copperDossier} from './copper-evidence-case.js';
+import {COPPER_AUDIT_REPLAY_FILENAME, copperAuditReplayArchive} from './copper-audit-replay-archive.js';
 import { PORTFOLIO_SCRIPT, PORTFOLIO_EVENT, portfolioScript, recordPortfolioEvent } from "./portfolio-analytics.js";
 import { ECMR_CASE_PATH, ecmrCaseHtml } from './ecmr-d25a-case.js';
 import { MOINTY_CASE_PATH, mointyRailCaseHtml } from './mointy-rail-case.js';
@@ -17433,11 +17434,13 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     });
   }
 
-  if ([COPPER_CASE_PATH, COPPER_DOSSIER_PATH].includes(url.pathname)) {
+  if ([COPPER_CASE_PATH, COPPER_DOSSIER_PATH, COPPER_AUDIT_REPLAY_PATH].includes(url.pathname)) {
     if (deploymentProfile !== "agenda" || url.origin !== publicSiteOrigin(request, env)) return new Response(null, {status:404});
     if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
     const headers = {"cache-control":"public, max-age=300", "x-content-type-options":"nosniff"};
     const head = request.method === "HEAD";
+    if (url.pathname === COPPER_AUDIT_REPLAY_PATH) return new Response(head ? null : copperAuditReplayArchive(), {headers:{
+      ...headers,"content-type":"application/zip","content-disposition":`attachment; filename="${COPPER_AUDIT_REPLAY_FILENAME}"`,"x-robots-tag":"noindex"}});
     if (url.pathname === COPPER_DOSSIER_PATH) return new Response(head ? null : JSON.stringify(copperDossier, null, 2), {headers:{
       ...headers,"content-type":"application/json; charset=utf-8","content-disposition":"attachment; filename=copper-shipment-example.json","x-robots-tag":"noindex"}});
     return htmlResponse(head ? null : copperCaseHtml({origin:url.origin,escapeHtml}), 200, headers);
