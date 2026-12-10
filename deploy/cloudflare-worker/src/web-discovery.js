@@ -55,10 +55,11 @@ h1,h2,h3{line-height:1.15}h2{font-family:var(--agenda-serif)}h2{font-size:clamp(
 h3{font-size:1.18rem;margin:0}p{max-width:68ch}section{border-top:1px solid #d8d9cf;padding:1.4rem 0}
 ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.1rem 2rem;padding:0}li{border-left:2px solid #d8d9cf;padding-left:.85rem}li a{font-weight:650}li p{margin:.45rem 0}.lead{font-size:1.12rem}.market-context{font-size:.925rem;color:var(--agenda-muted)}details{margin:1rem 0}summary{cursor:pointer;font-weight:650}
 @media (min-width:39rem){[aria-labelledby="featured-cases"] ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.skip{position:absolute;z-index:5;left:1rem;top:1rem;background:#fff;padding:.5rem 1rem;transform:translateY(-200%)}.skip:focus{transform:none}
 ${agendaEditorialCss}
 ${agendaNavCss}</style>
-</head><body class="agenda-editorial">${agendaNavHtml('projects')}
-<main><p class="agenda-kicker">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Central Asian trade and transport</h1>
+</head><body class="agenda-editorial"><a class="skip" href="#main-content">Skip to content</a>${agendaNavHtml('projects')}
+<main id="main-content"><p class="agenda-kicker">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Central Asian trade and transport</h1>
 <p class="lead">Compare a freight handoff, verify a transport project update, or check a document pack before review. Start with a published case; no account is needed to read it.</p>
 <section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2><ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}

@@ -7,7 +7,7 @@ const req=(path,method='GET')=>handleRequest(new Request(origin+path,{method}),{
 test('eCMR page has explicit provenance, replay link and claim limits',async()=>{
   const r=await req(ECMR_CASE_PATH); assert.equal(r.status,200);
   const html=await r.text();
-  for(const s of ['canonical','Vassiliy Lakhonin','100.D25A','20 synthetic handoffs','locally supplied eCMR D25A XSD bundle','not a UNECE-published checksum','requires the matching schema archive','does not rerun XSD validation','does not establish legal compliance','examples/ecmr-d25a-handoff','/work-with-vassiliy#freight-handoff-review']) assert.ok(html.includes(s),s);
+  for(const s of ['canonical','Vassiliy Lakhonin','100.D25A','20 synthetic handoffs','locally supplied eCMR D25A XSD bundle','not a UNECE-published checksum','requires the matching schema archive','does not rerun XSD validation','does not establish legal compliance','Article 6(1)(c)','name and address of the carrier','cmr_e.pdf#page=4','examples/ecmr-d25a-handoff','/work-with-vassiliy#freight-handoff-review']) assert.ok(html.includes(s),s);
   const head=await req(ECMR_CASE_PATH,'HEAD');assert.equal(head.status,200);assert.equal(await head.text(),'');
   const redirect=await req(ECMR_CASE_PATH+'/?s=example');assert.equal(redirect.status,308);assert.equal(redirect.headers.get('location'),origin+ECMR_CASE_PATH+'?s=example');
 });

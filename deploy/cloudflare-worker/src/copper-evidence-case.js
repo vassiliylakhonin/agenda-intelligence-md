@@ -48,12 +48,12 @@ code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-
 .small,footer{font-size:.9rem;color:#3b5659}footer{padding-block:1rem}
 </style>${telemetry?`<script src="${PORTFOLIO_SCRIPT}" defer></script>`:''}</head><body data-portfolio-page="copper"><main>
 <p class="label">Vassiliy Lakhonin · Teaching example</p><h1>A matching container ID is not enough</h1>
-<p>Two training dossiers link 2,000 kg of copper cathodes from lot <strong>2025-Q1-0812</strong> to container <strong>SFCU3054383</strong>. In one, the records put loading one hour after departure.</p>
+<p>Both training dossiers claim the same link for 2,000 kg of copper cathodes from lot <strong>2025-Q1-0812</strong> to container <strong>SFCU3054383</strong>. In one, the records put loading one hour after departure.</p>
 <section class="action" aria-label="Action for the buyer"><p><strong>Ask for dated loading and departure records for SFCU3054383.</strong></p><p>The supplier needs to reconcile the reported sequence before the buyer can rely on it. Neither dossier authorizes a purchase or a shipment.</p></section>
 <p><a class="cta" href="${COPPER_DOSSIER_PATH}" download="copper-shipment-example.json" data-portfolio-action="copper_download_click">Download the example dossier <span aria-hidden="true">↓</span></a></p>
 <h2>What changed between the two dossiers?</h2>
 <div class="grid">
-<section class="card"><h3>A · Link established as supplied</h3><p>Loading time: <code>21 Mar 2025, 15:00 +09:00</code>. Separate offset: <code>+09:00</code>.</p><p>Departure: <code>22 Mar 2025, 23:00 +09:00</code>. The timestamps establish that loading came first. <strong>Send for human approval.</strong></p></section>
+<section class="card"><h3>A · Link established as supplied</h3><p>Loading time: <code>21 Mar 2025, 15:00 +09:00</code>. Separate offset: <code>+09:00</code>.</p><p>Departure: <code>22 Mar 2025, 23:00 +09:00</code>. The reported timestamps put loading before departure. <strong>Send for human approval.</strong></p></section>
 <section class="card"><h3>B · Evidence still needed</h3><p>Same container and site, but loading is reported at <code>23 Mar 2025, 00:00 +09:00</code>, one hour after departure. Only the loading timestamp changed. <strong>Ask for corrected records.</strong></p></section>
 </div>
 <p class="small">Both requests passed the JSON schema. This demonstration checks documentary linkage, not origin, authenticity, legal status or permission to buy.</p>

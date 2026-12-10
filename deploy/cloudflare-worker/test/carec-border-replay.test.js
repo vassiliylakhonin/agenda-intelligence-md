@@ -30,7 +30,7 @@ test('public page, reusable data and canonical URLs are consistent', async () =>
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.ok(html.includes('<link rel="canonical" href="' + origin + CAREC_REPLAY_PATH + '">'));
-  for (const expected of ['Vassiliy Lakhonin', '76.9', '76.4', '2022', 'GitHub', 'No CAREC Institute or ADB affiliation']) assert.ok(html.includes(expected), expected);
+  for (const expected of ['Vassiliy Lakhonin', '76.9', '76.4', '2022', 'GitHub', 'No CAREC Institute or ADB affiliation', 'CAREC Corridor 1 (1a and 1b)', 'Kazakhstan (inbound)', 'China (outbound)', 'not the same shipments']) assert.ok(html.includes(expected), expected);
   for (const expected of ['76.9 hours for 2023 and 59.9 for 2024', '147 observations for 2023', '150 for 2024', '22.1%', 'differ by 30 minutes', 'does not treat it as a typo', 'CPMM-Annual-Report-2024.pdf#page=35', 'CPMM-Annual-Report-2024.pdf#page=52', '"dateModified":"2026-12-09"']) assert.ok(html.includes(expected), expected);
   const data = await request(CAREC_REPLAY_PATH + '.json');
   assert.equal(data.status, 200);

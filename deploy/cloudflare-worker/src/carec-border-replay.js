@@ -39,7 +39,7 @@ const railBrief = {
     { kazakhstan: 'Dostyk', china: 'Alashankou', kazakhstanHours: 61.0, chinaHours: 19.2, source: deck + '#page=11' },
     { kazakhstan: 'Altynkol', china: 'Horgos', kazakhstanHours: 59.9, chinaHours: 22.6, source: deck + '#page=12' }
   ],
-  limits: 'Separate historical checkpoint observations; do not add them or treat them as current waits or delivery forecasts.',
+  limits: 'Separate historical checkpoint observations, not the same shipments; do not add them or treat them as current waits or delivery forecasts.',
   ktz: {
     infrastructure: 'https://railways.kz/en/news2026/freight-traffic-between-kazakhstan-and-china-increased-over-firs/',
     november: 'https://railways.kz/en/news2026/construction-of-the-bakhtyayagoz-railway-line-is-on-schedule/'
@@ -110,16 +110,16 @@ th,td{padding:.44rem .6rem;border-bottom:1px solid #d8e6e1}thead th{background:#
 .route-brief ul{padding-left:1.35rem}.route-brief li{margin:.35rem 0}
 .note{border-left:.25rem solid #b6792b;padding-left:1rem}.small{font-size:.9rem;color:#435a59}
 ${agendaNavCss}</style></head><body>${agendaNavHtml('projects', true)}
-<main><article><p class="eyebrow">Independent research · CAREC Corridor 1b</p>
+<main><article><p class="eyebrow">Independent research · CAREC Corridor 1 (1a and 1b)</p>
 <h1>${escapeHtml(headline)}</h1>
 <p class="byline">Vassiliy Lakhonin · 8 December 2026 · Updated 9 December 2026 · Observations from 2022–2024</p>
-<p class="lead">Published CAREC data put the 2024 road crossing time at 22.0 hours at Nur Zholy and 44.8 hours at Horgos. On the Kazakhstan side, the 2024 rail figures were 61.0 hours at Dostyk and 59.9 hours at Altynkol. These are historical checkpoint averages, not live waits or an end-to-end freight estimate.</p>
+<p class="lead">Published CAREC data put the 2024 road crossing time at 22.0 hours at Nur Zholy and 44.8 hours at Horgos. On the inbound Kazakhstan side, the 2024 rail figures were 61.0 hours at Dostyk and 59.9 hours at Altynkol. These are historical checkpoint averages, not live waits or an end-to-end freight estimate.</p>
 <section class="route-brief" id="route-brief" aria-labelledby="route-brief-heading">
 <p class="eyebrow">Route Brief 01 · Rail freight</p>
 <h2 id="route-brief-heading">China to Kazakhstan by rail: Dostyk or Altynkol?</h2>
 <p><strong>Decision:</strong> Request quotes for both gateways. A 1.1-hour difference in historical averages on the Kazakhstan side is not a basis for choosing a time-sensitive route.</p>
 <div class="table-wrap"><table><caption>CAREC average rail border-crossing times in 2024, hours</caption>
-<thead><tr><th scope="col">Gateway</th><th scope="col">Kazakhstan side</th><th scope="col">China side</th><th scope="col">Source</th></tr></thead>
+<thead><tr><th scope="col">Gateway</th><th scope="col">Kazakhstan (inbound)</th><th scope="col">China (outbound)</th><th scope="col">Source</th></tr></thead>
 <tbody>${railRows}</tbody></table></div>
 <p class="small">${escapeHtml(railBrief.limits)}</p>
 <h3>What KTZ reported in 2026</h3>

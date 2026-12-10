@@ -5,6 +5,7 @@ const REPO = 'https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-in
 const DEMO = REPO + '/tree/main/examples/ecmr-d25a-handoff';
 const RESULTS = REPO + '/blob/main/examples/ecmr-d25a-handoff/results.json';
 const RELEASE = 'https://unece.org/trade/documents/2026/06/ecmr-d25a';
+const CMR = 'https://unece.org/fileadmin/DAM/trans/conventn/cmr_e.pdf#page=4';
 export function ecmrCaseHtml(origin, escapeHtml) {
   const url = origin + ECMR_CASE_PATH;
   const headline = 'eCMR D25A XML validation: what a freight handoff can lose';
@@ -19,6 +20,7 @@ export function ecmrCaseHtml(origin, escapeHtml) {
 <main><article><p class="kicker">Independent technical example · Electronic freight documents</p><h1>${escapeHtml(headline)}</h1>
 <p class="byline">Vassiliy Lakhonin · Synthetic Kazakhstan–Uzbekistan example</p>
 <p>An electronic road consignment note (eCMR) can pass XML Schema (XSD) validation even when a freight handoff loses data. In this replay, the sender includes a carrier and the receiver’s XML omits it, yet both files pass the locally supplied eCMR D25A XSD bundle tested here (version <code>100.D25A</code>; see the <a href="${RELEASE}">UNECE release listing</a>). For this handoff’s agreed comparison, the missing value needs a human review. XML validation alone cannot tell whether one system preserved another’s data.</p>
+<p>Where the CMR Convention applies, <a href="${CMR}">Article 6(1)(c)</a> requires the consignment note to contain the name and address of the carrier. Passing the tested XSD does not show that the note meets that requirement.</p>
 <section class="panel"><h2>20 synthetic handoffs</h2><dl>
 <dt>11</dt><dd>Both XML files passed validation against the tested bundle, but the pair needed review for a change, missing value, or unconfirmed line identity. This includes an unchanged control with no agreed line key.</dd>
 <dt>5</dt><dd>Unchanged or equivalent in the fields tested; passed both checks.</dd>

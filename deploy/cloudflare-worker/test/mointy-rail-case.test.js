@@ -16,7 +16,8 @@ test('Mointy case ties the two lengths to comparable source records without prom
   const requirements = [
     '<link rel="canonical" href="' + origin + MOINTY_CASE_PATH + '">',
     'Option 4 in design note',
-    'Option 1 in design note',
+    'Same figure as option 1 in design note',
+    'The newer regional release does not explain why it uses 366 km',
     '366 km for option 1 and 322.3 km for option 4',
     'LoadFile/248712#page=155',
     'Do not commit volume',

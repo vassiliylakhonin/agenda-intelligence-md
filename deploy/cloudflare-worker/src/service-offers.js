@@ -11,7 +11,7 @@ export function serviceOffersHtml(escape, email, repository) {
   <a href="https://agendamcp.dpdns.org/work-with-vassiliy#freight-handoff-review">Scope a one-exchange review</a> · <a href="https://agendamcp.dpdns.org/research/ecmr-d25a-handoff#line-matching">See the synthetic example</a></div>
   <div class="card"><h3>Project Document Desk</h3>
   <p>For transport and infrastructure project teams: one evidence-structured draft or review of your own proposal against its tender and credential pack.</p>
-  <p>You receive an editable draft, requirements matrix, source and calculation locators, open questions and one agreed revision. A named expert verifies and signs off the result.</p>
+  <p>You receive an editable draft, requirements matrix, source and calculation locators, open questions and one agreed revision. Your designated reviewer verifies the evidence and signs off. Independent expert review is not included unless agreed separately in writing.</p>
   <p>Indicative test basis: €450 per expert-day, up to five days (€2,250 cap), subject to scope. Document format and volume are agreed first.</p>
   <a href="${escape(contact('Project Document Desk'))}">Describe one assignment</a> · <a href="${escape(samples + '/project-document-sample.md')}">Read the synthetic sample</a></div>
   <div class="card"><h3>Agent Workflow Acceptance</h3>
