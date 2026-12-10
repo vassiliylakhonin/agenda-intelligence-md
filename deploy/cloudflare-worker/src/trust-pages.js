@@ -44,7 +44,7 @@ function privacyContent(research) {
   </section>
   ${research ? `<section aria-labelledby="portfolio-metrics">
     <h2 id="portfolio-metrics">Portfolio visits and link counts</h2>
-    <p>The portfolio sends a fixed label for the source, landing section, and selected link when the page is viewed or a link is clicked. Links work without analytics. These events use no cookies or visitor identifiers and contain no raw referrer URL, email contents or submitted documents. Cloudflare operational logs are described above. The click count does not indicate that an email was sent. The script respects Global Privacy Control and Do Not Track where available.</p>
+    <p>The portfolio and selected case pages send fixed labels for the source, page or landing section, and selected link when the page is viewed or a link is clicked. Links work without analytics. These events use no cookies or visitor identifiers and contain no raw referrer URL, email contents or submitted documents. Cloudflare operational logs are described above. The click count does not indicate that an email was sent. The script respects Global Privacy Control and Do Not Track where available.</p>
   </section>` : ''}
   <section aria-labelledby="local-workspaces">
     <h2 id="local-workspaces">Documents and quote drafts on your device</h2>

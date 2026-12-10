@@ -168,3 +168,48 @@ test('Mointy case counts visible views and trusted contact clicks without counti
   assert.equal((await recordPortfolioEvent(invoke(JSON.stringify({action:'mointy_case',source:'linkedin',entry:'mointy'})),origin,()=>assert.fail())).status,400);
   assert.equal(rows.length,2);
 });
+
+for (const [entry, path, destination, links] of [
+  ['ecmr','/research/ecmr-d25a-handoff','/work-with-vassiliy#freight-handoff-review',2],
+  ['aktau','/research/aktau-port-financing','mailto:',1],
+]) {
+  test(entry + ' measures its existing contact route; smoke tests stay out of visitor counts', async () => {
+    const url = origin + path + '?owner_test=1&src=linkedin&private=not-recorded';
+    const response = await handleRequest(new Request(url));
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes('<body data-portfolio-page="'+entry+'">'));
+    assert.ok(html.includes('<script src="'+PORTFOLIO_SCRIPT+'" defer></script>'));
+    assert.equal(html.split('data-portfolio-action="'+entry+'_contact_click" href="'+destination).length-1, links);
+    const script = await (await handleRequest(new Request(origin + PORTFOLIO_SCRIPT))).text();
+    const run = search => {
+      const sent=[], listens={};
+      vm.runInNewContext(script, {
+        URL, URLSearchParams, navigator:{}, window:{}, location:{search,hash:''},
+        document:{body:{dataset:{portfolioPage:entry}}, visibilityState:'visible', referrer:'',
+          addEventListener:(name,listener)=>{listens[name]=listener;}},
+        fetch:(url,init)=>{assert.equal(url,PORTFOLIO_EVENT);sent.push(init.body);return Promise.resolve();}
+      });
+      for (const action of ['email_contact',entry+'_contact_click',entry+'_contact_click']) {
+        listens.click({type:'click',isTrusted:true,target:{closest:()=>({dataset:{portfolioAction:action}})}});
+      }
+      return sent;
+    };
+    for (const [search,source,event] of [
+      ['?src=linkedin','linkedin','agenda_portfolio_engagement'],
+      [new URL(url).search,'owner_test','agenda_portfolio_engagement_test'],
+      ['?src=owner_test','unknown','agenda_portfolio_engagement']
+    ]) {
+      const bodies=run(search), rows=[];
+      assert.equal(bodies.length, 2);
+      for (const body of bodies) {
+        assert.equal((await recordPortfolioEvent(invoke(body),origin,e=>rows.push(e))).status,204);
+      }
+      assert.deepEqual(rows, [entry+'_case_view',entry+'_contact_click'].map(action=>({event,event_version:1,action,source,entry})));
+    }
+    for (const [action,wrongEntry] of [[entry+'_contact_click','page'],[entry+'_case_view','mointy'],['page_view',entry]]) {
+      const req=invoke(JSON.stringify({action,source:'owner_test',entry:wrongEntry}));
+      assert.equal((await recordPortfolioEvent(req,origin,()=>assert.fail())).status,400);
+    }
+  });
+}
