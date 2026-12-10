@@ -1,8 +1,8 @@
 """Offline controls; the pinned public PDF replay is a separate command."""
 
-from pathlib import Path
 import runpy
 import unittest
+from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "evals" / "claim_checks" / "pdf_border_traffic_replay.py"
 CHECKS = runpy.run_path(str(SCRIPT))
