@@ -14,7 +14,7 @@ test("portfolio HTML is readable without scripts, including default and explicit
     assert.match(response.headers.get("content-type"), /^text\/html/);
     assert.doesNotMatch(response.headers.get("x-robots-tag") ?? "", /noindex/i);
     const html = await response.text();
-    for (const needle of [`rel="canonical" href="${portfolio}"`, "<h1>Vassiliy Lakhonin</h1>",
+    for (const needle of [`rel="canonical" href="${portfolio}"`, "<h1>Central Asia transport &amp; trade research</h1>", "Independent research by Vassiliy Lakhonin",
       "AI citation checks and evidence review", "AI agent authorization and human oversight",
       "Middle Corridor and Central Asia research", 'href="mailto:', "/.well-known/mcp/server-card.json"]) {
       assert.ok(html.includes(needle), needle);
@@ -85,4 +85,20 @@ test("human portfolio leads with a contact path and keeps inbound anchors and te
     "email_contact", "contact_section", "corridor_demo", "corridor_card"]) {
     assert.ok(main.includes(`data-portfolio-action="${action}"`), action);
   }
+});
+
+test("home, project directory and portfolio share the editorial headline scale", async () => {
+  const pages = await Promise.all(["/","/project-directory",path].map(async route => {
+    const response = await request(host + route, {accept:"text/html"});
+    assert.equal(response.status,200);
+    return response.text();
+  }));
+  for (const html of pages) {
+    assert.match(html, /<body class="agenda-editorial/);
+    assert.match(html, /\.agenda-editorial > main > h1,\s*\.agenda-editorial > main > \.hero > h1 \{\s*font:700 clamp\(2\.15rem,6vw,4rem\)\/1\.12 var\(--agenda-serif\);/);
+  }
+  assert.equal((pages[2].match(/<h1>/g)||[]).length,1);
+  assert.doesNotMatch(pages[2],/class="hero-line"/);
+  assert.match(pages[2],/id="freight-handoff-review"/);
+  assert.match(pages[2],/id="central-asia-research"/);
 });

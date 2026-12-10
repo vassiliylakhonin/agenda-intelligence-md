@@ -1,4 +1,4 @@
-import { agendaNavCss, agendaNavHtml } from './site-nav.js';
+import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { MOINTY_CASE_PATH } from './mointy-rail-case.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT } from "./portfolio-analytics.js";
@@ -42,10 +42,10 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   <link rel="ai-catalog" href="/.well-known/ai-catalog.json">
   <script type="application/ld+json">${JSON.stringify(identity).replace(/</g, "\\u003c")}</script>
   <style>
-    :root { color-scheme: light; color: #192722; background: #faf9f5; font: 100%/1.6 system-ui, sans-serif; }
+    :root { color-scheme: light; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    header, main, footer { width: min(100% - 2.25rem, 68rem); margin-inline: auto; }
+    footer { box-sizing:border-box; width:100%; max-width:var(--agenda-width); margin-inline:auto; padding-inline:var(--agenda-gutter); }
     a { color: #185743; text-underline-offset: .22em; }
     a:hover { color: #123c2f; }
     a:focus-visible { outline: .15rem solid #185743; outline-offset: .2rem; }
@@ -55,11 +55,9 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
     .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
     p { margin: .6rem 0 1rem; }
     h1,h2,h3 { line-height: 1.12; margin: 0 0 .7em; }
-    h1 { font-size: 1rem; font-weight: 650; }
-    h2, .hero-line { font: 500 clamp(1.9rem, 4vw, 3.2rem)/1.08 Georgia, serif; letter-spacing: -.025em; }
+    h2 { font: 700 clamp(1.5rem, 3vw, 2.2rem)/1.16 var(--agenda-serif); letter-spacing: -.025em; }
     h3 { font-size: 1.17rem; }
-    .hero { padding-block: clamp(2.4rem, 8vw, 6rem) clamp(2rem, 5vw, 3.5rem); }
-    .hero-line { font-size: clamp(2.65rem, 6vw, 5.25rem); max-width: 13ch; margin: .25em 0 .36em; }
+    .hero { padding-block: 0 clamp(1.5rem, 4vw, 2.75rem); }
     .lead { font-size: clamp(1rem, 2.25vw, 1.25rem); max-width: 54ch; }
     .location, .fine { color: #45544c; }
     .fine { font-size: .91rem; }
@@ -80,15 +78,16 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
     @media (max-width: 31rem) {
       .links { column-gap: 1rem; }
     }
+  ${agendaEditorialCss}
   ${agendaNavCss}</style>
 </head>
-<body>
+<body class="agenda-editorial agenda-portfolio">
 <a class="skip" href="#main-content">Skip to content</a>
 ${agendaNavHtml('services')}
 <main id="main-content">
   <div class="hero">
-    <h1>Vassiliy Lakhonin</h1>
-    <p class="hero-line">Central Asia transport &amp; trade research</p>
+    <p class="agenda-kicker">Independent research by Vassiliy Lakhonin</p>
+    <h1>Central Asia transport &amp; trade research</h1>
     <p class="lead">I review freight data before an integration goes live and check the evidence behind transport and infrastructure decisions in Central Asia.</p>
     <p class="location">Independent researcher based in Almaty, Kazakhstan</p>
     <div class="links">

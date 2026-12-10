@@ -4,7 +4,7 @@ const items = [
   ['services', '/work-with-vassiliy', 'Work with Vassiliy'],
 ];
 
-// Palette and layout shared by the public home and directory, not specialist consoles.
+// Shared editorial palette, layout and heading scale. Specialist consoles keep their own theme.
 export const agendaEditorialCss = `
 .agenda-editorial {
   --agenda-paper:#faf9f5; --agenda-surface:#fffefa;
@@ -19,13 +19,15 @@ export const agendaEditorialCss = `
   box-sizing:border-box; width:100%; max-width:var(--agenda-width);
   margin:auto; padding:1.25rem var(--agenda-gutter) 3rem;
 }
-.agenda-editorial > main > h1 {
+.agenda-editorial > main > h1,
+.agenda-editorial > main > .hero > h1 {
   font:700 clamp(2.15rem,6vw,4rem)/1.12 var(--agenda-serif);
   letter-spacing:-.025em; max-width:23ch; margin:.7rem 0 1rem;
 }
 .agenda-editorial > main a {text-underline-offset:.2em}
 .agenda-editorial > main a:focus-visible {outline:2px solid var(--agenda-link);outline-offset:3px}
-.agenda-editorial > main > .agenda-kicker {margin:0;font-size:.9rem;font-weight:650;color:var(--agenda-muted)}
+.agenda-editorial > main > .agenda-kicker,
+.agenda-editorial > main > .hero > .agenda-kicker {margin:0;font-size:.9rem;font-weight:650;color:var(--agenda-muted)}
 `;
 
 export const agendaNavCss = `
