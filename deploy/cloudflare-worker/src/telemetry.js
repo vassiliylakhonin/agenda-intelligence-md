@@ -584,12 +584,18 @@ async function logA2aInputRecovery(request, env, stage, offered, status = 200) {
     return null;
   }
 }
-async function logOutputMcpTrial(request, env, outcome, localAlternative = false) {
+async function logOutputMcpTrial(request, env, outcome, localAlternative = false, response, refusalCode) {
   try {
     if (agentProfile(request, env) !== 'agent_output_verification') return null;
     return await logFunnelEvent(request, 'output_mcp_trial', env, null, {
       agent_profile: 'agent_output_verification',
-      mcp_trial_version: 1,
+      mcp_trial_version: 2,
+      ...(response ? {http_status:response.status} : {}),
+      ...(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(response?.headers.get('x-payment-attempt-id') || '')
+        ? {mcp_trial_attempt_id:response.headers.get('x-payment-attempt-id')} : {}),
+      ...(['trial_credentials_not_applicable','invalid_trial_request','trial_exhausted','trial_unavailable',
+        'trial_evaluation_failed','trial_recording_unavailable','trial_in_progress','trial_recovery_expired','invalid_idempotency_key','idempotency_conflict'].includes(refusalCode)
+        ? {mcp_trial_refusal_code:refusalCode} : {}),
       mcp_trial_outcome: outcome,
       mcp_trial_local_alternative: localAlternative,
     });
@@ -626,7 +632,7 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     event: "agenda_intelligence_a2a_funnel",
     // 4: adds trace_id and caller_hash, aligning funnel rows with usage rows
     // so a card-to-invoke journey can be followed per caller.
-    event_version: step === 'a2a_input_recovery' ? 10 : step === 'output_mcp_trial' ? 9 : archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
+    event_version: step === 'a2a_input_recovery' ? 10 : step === 'output_mcp_trial' ? 11 : archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
     classification_version: 5,
     timestamp,
     step,

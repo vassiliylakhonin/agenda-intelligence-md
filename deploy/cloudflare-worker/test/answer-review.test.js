@@ -224,3 +224,40 @@ test('MCP quotation review refuses altered word and number fragments but preserv
   assert.equal(rpc.result.structuredContent.evaluation.authorization_granted,false);
   assert.equal(await count(env),1);
 });
+
+test('advertised first evaluation runs a quota-aware synthetic result and logs its outcome',async()=>{
+  const env=environment();
+  const card=await (await handleRequest(new Request('https://example.test/.well-known/agent-card.json'),env)).json();
+  const example=card.capabilities.extensions.find(item=>item.params?.x_agenda_intelligence).params.x_agenda_intelligence.onboarding.first_evaluation.simple_answer_review.synthetic_evaluation;
+  const rpc=document=>handleRequest(new Request(example.endpoint,{method:example.http_method,
+    headers:{...example.headers,'cf-connecting-ip':'192.0.2.10','x-client-id':'agenda-owner-answer-review'},
+    body:JSON.stringify(document)}),env);
+  const listed=(await (await rpc({jsonrpc:'2.0',id:'list',method:'tools/list'})).json()).result.tools;
+  assert.deepEqual(listed.find(t=>t.name==='review_answer')._meta['com.agenda/readiness'].first_evaluation,example);
+  assert.equal(example.payment_required,false);
+  assert.equal(example.automatic_payment,false);
+  const logged=[];
+  const original=console.log;
+  console.log=(...parts)=>{for(const p of parts){try{const row=typeof p==='string'?JSON.parse(p):p; if(row.step==='output_mcp_trial')logged.push(row);}catch{}}};
+  try{
+    const status=await (await rpc(example.status_request)).json();
+    assert.equal(status.result.structuredContent.availability.status,'available');
+    assert.equal(await count(env),0);
+    const result=(await (await rpc(example.evaluation_request)).json()).result.structuredContent;
+    for(const [k,v] of Object.entries(example.expected_result.evaluation)) assert.deepEqual(result.evaluation[k],v);
+    for(const [k,v] of Object.entries(example.expected_result.trial)) assert.deepEqual(result.trial[k],v);
+    assert.equal(await count(env),1);
+    const complete=logged.find(row=>row.mcp_trial_outcome==='evaluate_completed');
+    assert.equal(complete.http_status,200);
+    assert.equal(complete.traffic_class,'owner_synthetic');
+    assert.equal(complete.mcp_trial_attempt_id,result.trial.attempt_id);
+    const refused=(await (await tool(env,'review_answer',{answer:'NOT FOR TELEMETRY'})).json()).result;
+    assert.equal(refused.isError,true);
+    const failure=logged.find(row=>row.mcp_trial_outcome==='evaluate_refused');
+    assert.equal(failure.http_status,400);
+    assert.equal(failure.mcp_trial_refusal_code,'invalid_trial_request');
+    assert.equal(failure.mcp_trial_attempt_id,JSON.parse(refused.content[0].text).attempt_id);
+    assert.ok(!JSON.stringify(logged).includes('NOT FOR TELEMETRY'));
+    assert.equal(await count(env),1);
+  }finally{console.log=original;}
+});
