@@ -3,6 +3,7 @@ import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 export const ECMR_CASE_PATH = '/research/ecmr-d25a-handoff';
 const REPO = 'https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill';
 const DEMO = REPO + '/tree/main/examples/ecmr-d25a-handoff';
+const FIXTURES = REPO + '/tree/main/examples/ecmr-d25a-handoff/fixtures/equal_mass_reordered_renumbered';
 const RESULTS = REPO + '/blob/main/examples/ecmr-d25a-handoff/results.json';
 const RELEASE = 'https://unece.org/trade/documents/2026/06/ecmr-d25a';
 const CMR = 'https://unece.org/fileadmin/DAM/trans/conventn/cmr_e.pdf#page=4';
@@ -15,17 +16,29 @@ export function ecmrCaseHtml(origin, escapeHtml) {
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc)}"><link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(desc)}"><meta property="og:url" content="${escapeHtml(url)}">
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article',headline,description:desc,url,author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}})}</script>
-<style>:root{color:#18282e;background:#eef4f2;font:100%/1.65 system-ui,sans-serif}body{margin:0}main,header,footer{max-width:52rem;margin:auto;padding:1rem clamp(1rem,5vw,3rem)}a{color:#005c56;text-underline-offset:.18em}a:focus-visible{outline:2px solid #005c56;outline-offset:3px}h1{font-size:clamp(2rem,6vw,3.42rem);line-height:1.08;margin:.15em 0}.kicker{font-size:.82rem;letter-spacing:.07em;font-weight:700;text-transform:uppercase;color:#2e635a}.byline{color:#475f59}.panel{border:1px solid #cbddd6;background:white;border-radius:.65rem;padding:1rem clamp(.9rem,3vw,1.5rem)}dl{display:grid;grid-template-columns:3rem 1fr;gap:.35rem .8rem}dt{font-weight:800;font-size:1.17rem}dd{margin:0}code{overflow-wrap:anywhere}${agendaNavCss}</style></head>
+<style>:root{color:#18282e;background:#eef4f2;font:100%/1.65 system-ui,sans-serif}body{margin:0}main,header,footer{max-width:52rem;margin:auto;padding:1rem clamp(1rem,5vw,3rem)}a{color:#005c56;text-underline-offset:.18em}a:focus-visible{outline:2px solid #005c56;outline-offset:3px}h1{font-size:clamp(2rem,6vw,3.42rem);line-height:1.08;margin:.15em 0}.kicker{font-size:.82rem;letter-spacing:.07em;font-weight:700;text-transform:uppercase;color:#2e635a}.byline{color:#475f59}.panel{border:1px solid #cbddd6;background:white;border-radius:.65rem;padding:1rem clamp(.9rem,3vw,1.5rem)}dl{display:grid;grid-template-columns:3rem 1fr;gap:.35rem .8rem}dt{font-weight:800;font-size:1.17rem}dd{margin:0}code{overflow-wrap:anywhere}.replay{margin:1.4rem 0}.replay summary{padding:.55rem 0;min-height:2.75rem;box-sizing:border-box;color:#005c56;font-weight:750;cursor:pointer}.replay summary:focus-visible{outline:2px solid #005c56;outline-offset:3px}.replay table{width:100%;border-collapse:collapse;text-align:left;font-size:.95rem}.replay caption{text-align:left}.replay th,.replay td{padding:.5rem .3rem;border-bottom:1px solid #cbddd6;overflow-wrap:anywhere}${agendaNavCss}</style></head>
 <body data-portfolio-page="ecmr">${agendaNavHtml('projects', true)}
 <main><article><p class="kicker">Independent technical example · Electronic freight documents</p><h1>${escapeHtml(headline)}</h1>
 <p class="byline">Vassiliy Lakhonin · Synthetic Kazakhstan–Uzbekistan example</p>
 <p>An electronic road consignment note (eCMR) can pass XML Schema (XSD) validation even when a freight handoff loses data. In this replay, the sender includes a carrier and the receiver’s XML omits it, yet both files pass the locally supplied eCMR D25A XSD bundle tested here (version <code>100.D25A</code>; see the <a href="${RELEASE}">UNECE release listing</a>). For this handoff’s agreed comparison, the missing value needs a human review. XML validation alone cannot tell whether one system preserved another’s data.</p>
+<details class="panel replay" id="ecmr-synthetic-replay">
+<summary>See what XML validation misses</summary>
+<h2>Same weights, different goods lines</h2>
+<p>This is a saved result from the two synthetic XMLs. Nothing is uploaded, and this page does not rerun XSD validation.</p>
+<p><strong>Schema result:</strong> Both files passed the tested bundle. Both list 1,250 kg and 12 packages at each sequence number.</p>
+<table><caption>Line IDs shown in the synthetic XMLs</caption><thead><tr><th scope="col">Sequence</th><th scope="col">Sender</th><th scope="col">Receiver</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td><code>DEMO-ROW-1</code></td><td><code>DEMO-ROW-2</code></td></tr>
+<tr><th scope="row">2</th><td><code>DEMO-ROW-2</code></td><td><code>DEMO-ROW-1</code></td></tr></tbody></table>
+<p><strong>Handoff result: review needed.</strong> The sequence numbers were reused after reordering. No stable line key had been agreed, so matching by number, weight and count cannot verify that the same goods line survived.</p>
+<p><a href="${FIXTURES}">Open the two synthetic XMLs</a> · <a href="${RESULTS}">See the saved replay results</a></p>
+<p><a data-portfolio-action="ecmr_contact_click" href="/work-with-vassiliy#freight-handoff-review">Discuss one real exchange</a>. Start with the two formats and a redacted summary, not attachments.</p>
+</details>
 <p>Where the CMR Convention applies, <a href="${CMR}">Article 6(1)(c)</a> requires the consignment note to contain the name and address of the carrier. Passing the tested XSD does not show that the note meets that requirement.</p>
 <section class="panel"><h2>20 synthetic handoffs</h2><dl>
 <dt>11</dt><dd>Both XML files passed validation against the tested bundle, but the pair needed review for a change, missing value, or unconfirmed line identity. This includes an unchanged control with no agreed line key.</dd>
 <dt>5</dt><dd>Unchanged or equivalent in the fields tested; passed both checks.</dd>
 <dt>4</dt><dd>Rejected by the XML parser or schema. One used <code>TNE</code>; the tested weight field’s code list allows <code>KGM</code>.</dd>
-</dl><p><a href="${DEMO}">Inspect the replay code, synthetic XML pairs and reproduction instructions</a>. For a specific handoff, <a data-portfolio-action="ecmr_contact_click" href="/work-with-vassiliy#freight-handoff-review">scope an independent acceptance review</a>.</p></section>
+</dl><p><a href="${DEMO}">Inspect the replay code, synthetic XML pairs and reproduction instructions</a>.</p></section>
 <section id="line-matching" aria-labelledby="line-matching-heading">
 <h2 id="line-matching-heading">Both XML files pass. The goods lines still need review.</h2>
 <p>In a second synthetic example, two goods lines have equal weights and package counts. The receiver reorders the lines and assigns new sequence numbers. Both files pass the tested D25A XSD bundle, and a comparison by sequence number, weight and count alone sees no change.</p>
