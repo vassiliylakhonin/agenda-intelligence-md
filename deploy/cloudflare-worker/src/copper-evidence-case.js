@@ -70,5 +70,5 @@ code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-
 <p>Keep the audit as evidence about the smelter’s sourcing practices. To substantiate the origin of a copper lot, ask for a lot register or intake record that names both the lot and the originating mine.</p>
 <p><a href="${COPPER_AUDIT_REPLAY_PATH}" download="${COPPER_AUDIT_REPLAY_FILENAME}">Download the audit-scope test (ZIP)</a></p>
 <p class="small">Two fictional dossiers differ only in which document is cited for origin. The ZIP includes both inputs and an offline replay. It tests Agenda’s review rules, not UNTP conformance.</p>
-</section></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed.</footer></body></html>`;
+</section></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed. <a data-portfolio-action="copper_contact_click" href="/work-with-vassiliy#contact">Discuss a shipment evidence review</a></footer></body></html>`;
 }

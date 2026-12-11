@@ -258,3 +258,56 @@ test('eCMR saved replay distinguishes activation from disclosure and keeps owner
     ['ecmr_replay_result_displayed','agenda_portfolio_engagement_test'],
   ]);
 });
+
+for (const [entry,path,linkCount] of [
+  ['ecmr','/research/ecmr-d25a-handoff',2],
+  ['aktau','/research/aktau-port-financing',1],
+  ['copper','/research/copper-shipment-evidence',1],
+]) test(entry + ' contact exposure is thresholded, deduplicated and excluded for owner tests', async () => {
+  const action=entry+'_contact_click';
+  const html=await (await handleRequest(new Request(origin+path))).text();
+  assert.equal(html.split('data-portfolio-action="'+action+'"').length-1,linkCount);
+  const exercise=(search,referrer='')=>{
+    const sent=[], listeners={}, observers=[];
+    const links=Array.from({length:linkCount},()=>({dataset:{portfolioAction:action}}));
+    const document={body:{dataset:{portfolioPage:entry}},referrer,visibilityState:'hidden',
+      addEventListener:(type,fn)=>{listeners[type]=fn;},
+      querySelectorAll:selector=>{assert.equal(selector,'a[data-portfolio-action="'+action+'"]');return links;}};
+    class Observer {
+      constructor(callback,options) {assert.equal(options.threshold,0.5);this.callback=callback;this.links=[];observers.push(this);}
+      observe(link){this.links.push(link);}
+      disconnect(){this.disconnected=true;}
+      report(ratio,width=10) {this.callback([{isIntersecting:true,intersectionRatio:ratio,intersectionRect:{width,height:10}}]);}
+    }
+    vm.runInNewContext(portfolioScript,{
+      URL,URLSearchParams,navigator:{},window:{},location:{search,hash:''},document,IntersectionObserver:Observer,
+      fetch:(url,init)=>{sent.push(JSON.parse(init.body));return Promise.resolve();}
+    });
+    assert.deepEqual(sent,[]);assert.equal(observers.length,0);
+    document.visibilityState='visible';listeners.visibilitychange();
+    assert.deepEqual(observers[0].links,links);
+    observers[0].report(0.49);observers[0].report(0.5,0);
+    document.visibilityState='hidden';listeners.visibilitychange();
+    observers[0].report(0.9);
+    assert.equal(sent.length,1);
+    document.visibilityState='visible';listeners.visibilitychange();
+    observers[0].report(0.9);assert.equal(sent.length,1);
+    observers[1].report(0.5);observers[1].report(1);
+    for(const isTrusted of [false,true,true]) listeners.click({type:'click',isTrusted,target:{closest:()=>links[0]}});
+    return sent;
+  };
+  for(const [search,referrer,source] of [
+    ['?owner_test=1&src=youtube','','owner_test'],
+    ['?utm_source=youtube','https://www.linkedin.com/','youtube'],
+    ['?src=linkedin&utm_source=youtube','','linkedin'],
+    ['','https://www.youtube.com/watch?v=ignored','youtube']
+  ]) {
+    const rows=[], sent=exercise(search,referrer);
+    assert.deepEqual(sent,[entry+'_case_view',entry+'_contact_visible',action].map(action=>({action,entry,source})));
+    for(const row of sent){
+      const req=invoke(JSON.stringify(row));
+      assert.equal((await recordPortfolioEvent(req,origin,e=>rows.push(e))).status,204);
+    }
+    assert.ok(rows.every(row=>row.event===(source==='owner_test'?'agenda_portfolio_engagement_test':'agenda_portfolio_engagement')));
+  }
+});

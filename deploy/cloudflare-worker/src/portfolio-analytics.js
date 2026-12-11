@@ -1,14 +1,15 @@
 export const PORTFOLIO_SCRIPT = '/work-with-vassiliy/analytics.js';
 export const PORTFOLIO_EVENT = '/work-with-vassiliy/event';
-const CHANNELS = ['linkedin', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'other', 'unknown'];
+const CHANNELS = ['linkedin', 'youtube', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'other', 'unknown'];
 const PORTFOLIO_ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'mointy_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact'];
 const PORTFOLIO_ENTRIES = ['research', 'freight', 'contact', 'page'];
 // Case entries are separate from outgoing portfolio-to-case clicks.
+const CONTACT_FUNNEL = ['copper', 'ecmr', 'aktau'];
 const CASE_ACTIONS = {
-  copper: ['copper_case_view', 'copper_download_click'],
+  copper: ['copper_case_view', 'copper_download_click', 'copper_contact_click', 'copper_contact_visible'],
   mointy: ['mointy_case_view', 'mointy_contact_click'],
-  ecmr: ['ecmr_case_view', 'ecmr_contact_click', 'ecmr_replay_open_click', 'ecmr_replay_result_displayed'],
-  aktau: ['aktau_case_view', 'aktau_contact_click']
+  ecmr: ['ecmr_case_view', 'ecmr_contact_click', 'ecmr_replay_open_click', 'ecmr_replay_result_displayed', 'ecmr_contact_visible'],
+  aktau: ['aktau_case_view', 'aktau_contact_click', 'aktau_contact_visible']
 };
 const TEST_SOURCE = 'owner_test';
 
@@ -20,14 +21,18 @@ export const portfolioScript = `(() => {
   const caseActions = ${JSON.stringify(CASE_ACTIONS)};
   const actions = Object.hasOwn(caseActions, page) ? caseActions[page] : null;
   const entry = actions ? page : ({'#central-asia-research':'research','#freight-handoff-review':'freight','#contact':'contact'})[location.hash] || 'page';
-  let source = tags.get('src');
-  if (!channels.includes(source) || ['unknown','other'].includes(source)) {
+  const contactAction = page + '_contact_click';
+  const contactVisible = page + '_contact_visible';
+  const hasContactFunnel = ${JSON.stringify(CONTACT_FUNNEL)}.includes(page);
+  const taggedSource = value => channels.includes(value) && value !== 'unknown' && value !== 'other';
+  let source = [tags.get('src'), tags.get('utm_source')].find(taggedSource);
+  if (!source) {
     source = 'unknown';
     if (document.referrer) {
       try {
         const host = new URL(document.referrer).hostname.toLowerCase();
         const from = d => host === d || host.endsWith('.' + d);
-        const table = {linkedin:['linkedin.com','lnkd.in'],github:['github.com'],google:['google.com','google.kz'],
+        const table = {linkedin:['linkedin.com','lnkd.in'],youtube:['youtube.com','youtu.be'],github:['github.com'],google:['google.com','google.kz'],
           bing:['bing.com'],chatgpt:['chatgpt.com','chat.openai.com'],claude:['claude.ai'],gemini:['gemini.google.com'],
           perplexity:['perplexity.ai'],agenstry:['agenstry.com'],agenda:['agendamcp.dpdns.org']};
         source = Object.keys(table).find(k => table[k].some(from)) || 'other';
@@ -44,7 +49,27 @@ export const portfolioScript = `(() => {
       cache:'no-store', referrerPolicy:'origin', keepalive:true, headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,source,entry})}).catch(() => {});
   };
-  const countView = () => { if (document.visibilityState === 'visible') emit(actions?.[0] || 'page_view'); };
+  let contactObserver;
+  const monitorContact = () => {
+    contactObserver?.disconnect();
+    if (!hasContactFunnel || seen.has(contactVisible) || document.visibilityState !== 'visible'
+      || typeof IntersectionObserver !== 'function') return;
+    const links = document.querySelectorAll('a[data-portfolio-action="' + contactAction + '"]');
+    if (!links.length) return;
+    const observer = new IntersectionObserver(entries => {
+      if (contactObserver !== observer || document.visibilityState !== 'visible') return;
+      if (!entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5
+        && e.intersectionRect.width > 0 && e.intersectionRect.height > 0)) return;
+      emit(contactVisible);
+      observer.disconnect();
+    }, {threshold:0.5});
+    contactObserver = observer;
+    for (const link of links) observer.observe(link);
+  };
+  const countView = () => {
+    if (document.visibilityState === 'visible') emit(actions?.[0] || 'page_view');
+    monitorContact();
+  };
   document.addEventListener('visibilitychange', countView);
   countView();
   // Count the replay activation and the opened saved result separately. Opening
@@ -62,7 +87,7 @@ export const portfolioScript = `(() => {
       emit(actions[2]);
     }
     const action = e.target.closest?.('a[data-portfolio-action]')?.dataset.portfolioAction;
-    if (action && (actions ? action === actions[1] : ${JSON.stringify(PORTFOLIO_ACTIONS.slice(1))}.includes(action))) emit(action);
+    if (action && (actions ? (action === actions[1] || (hasContactFunnel && action === contactAction)) : ${JSON.stringify(PORTFOLIO_ACTIONS.slice(1))}.includes(action))) emit(action);
   };
   document.addEventListener('click', countClick);
   document.addEventListener('auxclick', countClick);
