@@ -213,3 +213,48 @@ for (const [entry, path, destination, links] of [
     }
   });
 }
+
+test('eCMR saved replay distinguishes activation from disclosure and keeps owner tests separate', async () => {
+  const path = '/research/ecmr-d25a-handoff';
+  const response = await handleRequest(new Request(origin + path + '?owner_test=1'));
+  const html = await response.text();
+  assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '">'));
+  const replayHtml = html.match(/<details class="panel replay" id="ecmr-synthetic-replay">([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(replayHtml);
+  assert.match(replayHtml, /<summary>See what XML validation misses<\/summary>/);
+  assert.match(replayHtml, /does not rerun XSD validation/);
+  assert.match(replayHtml, /DEMO-ROW-1.*DEMO-ROW-2/);
+  assert.match(replayHtml, /Discuss one real exchange/);
+  assert.doesNotMatch(replayHtml, /<(form|input|script)\b/i);
+
+  const sent = [], listeners = {};
+  let toggle;
+  const replay = {open:false, addEventListener:(name,fn) => { assert.equal(name,'toggle'); toggle=fn; }};
+  const summary = {parentElement:replay};
+  const document = {body:{dataset:{portfolioPage:'ecmr'}}, visibilityState:'visible', referrer:'',
+    addEventListener:(name,fn) => {listeners[name]=fn;},
+    getElementById:id => id === 'ecmr-synthetic-replay' ? replay : null};
+  vm.runInNewContext(portfolioScript,{
+    URL, URLSearchParams, navigator:{}, window:{}, location:{hash:'',search:'?owner_test=1'}, document,
+    fetch:(url,init)=>{ assert.equal(url,PORTFOLIO_EVENT); sent.push(init.body); return Promise.resolve(); }
+  });
+  const click = isTrusted => listeners.click({type:'click',isTrusted,target:{closest:selector=>selector==='summary' ? summary : null}});
+  click(false);
+  replay.open = true; toggle();
+  replay.open = false; toggle();
+  assert.equal(sent.length,1);
+  click(true);
+  assert.deepEqual(sent.map(x=>JSON.parse(x).action),['ecmr_case_view','ecmr_replay_open_click']);
+  replay.open = true; toggle(); toggle();
+  const rows=[];
+  for (const body of sent) {
+    const data = JSON.parse(body);
+    assert.equal((await recordPortfolioEvent(invoke(body),origin,x=>rows.push(x))).status,204);
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify({...data,entry:'page'})),origin,()=>assert.fail())).status,400);
+  }
+  assert.deepEqual(rows.map(({action,event})=>[action,event]),[
+    ['ecmr_case_view','agenda_portfolio_engagement_test'],
+    ['ecmr_replay_open_click','agenda_portfolio_engagement_test'],
+    ['ecmr_replay_result_displayed','agenda_portfolio_engagement_test'],
+  ]);
+});
