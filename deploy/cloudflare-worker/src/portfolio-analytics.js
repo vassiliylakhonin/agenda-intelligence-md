@@ -7,7 +7,7 @@ const PORTFOLIO_ENTRIES = ['research', 'freight', 'contact', 'page'];
 const CASE_ACTIONS = {
   copper: ['copper_case_view', 'copper_download_click'],
   mointy: ['mointy_case_view', 'mointy_contact_click'],
-  ecmr: ['ecmr_case_view', 'ecmr_contact_click'],
+  ecmr: ['ecmr_case_view', 'ecmr_contact_click', 'ecmr_replay_open_click', 'ecmr_replay_result_displayed'],
   aktau: ['aktau_case_view', 'aktau_contact_click']
 };
 const TEST_SOURCE = 'owner_test';
@@ -47,8 +47,20 @@ export const portfolioScript = `(() => {
   const countView = () => { if (document.visibilityState === 'visible') emit(actions?.[0] || 'page_view'); };
   document.addEventListener('visibilitychange', countView);
   countView();
+  // Count the replay activation and the opened saved result separately. Opening
+  // the native disclosure is not a new run of the validator.
+  const replay = page === 'ecmr' ? document.getElementById?.('ecmr-synthetic-replay') : null;
+  let replayRequested = false;
+  replay?.addEventListener('toggle', () => {
+    if (replayRequested && replay.open && document.visibilityState === 'visible') emit(actions[3]);
+    replayRequested = false;
+  });
   const countClick = e => {
     if (!e.isTrusted || (e.type === 'auxclick' && e.button !== 1)) return;
+    if (e.type === 'click' && replay && !replay.open && e.target.closest?.('summary')?.parentElement === replay) {
+      replayRequested = true;
+      emit(actions[2]);
+    }
     const action = e.target.closest?.('a[data-portfolio-action]')?.dataset.portfolioAction;
     if (action && (actions ? action === actions[1] : ${JSON.stringify(PORTFOLIO_ACTIONS.slice(1))}.includes(action))) emit(action);
   };
