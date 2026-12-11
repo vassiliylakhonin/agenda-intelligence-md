@@ -589,7 +589,7 @@ async function logOutputMcpTrial(request, env, outcome, localAlternative = false
     if (agentProfile(request, env) !== 'agent_output_verification') return null;
     return await logFunnelEvent(request, 'output_mcp_trial', env, null, {
       agent_profile: 'agent_output_verification',
-      mcp_trial_version: 2,
+      mcp_trial_version: 1,
       ...(response ? {http_status:response.status} : {}),
       ...(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(response?.headers.get('x-payment-attempt-id') || '')
         ? {mcp_trial_attempt_id:response.headers.get('x-payment-attempt-id')} : {}),
@@ -632,7 +632,7 @@ async function logFunnelEvent(request, step, env = {}, feedback = null, mcp = nu
     event: "agenda_intelligence_a2a_funnel",
     // 4: adds trace_id and caller_hash, aligning funnel rows with usage rows
     // so a card-to-invoke journey can be followed per caller.
-    event_version: step === 'a2a_input_recovery' ? 10 : step === 'output_mcp_trial' ? 11 : archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
+    event_version: step === 'a2a_input_recovery' ? 10 : step === 'output_mcp_trial' ? 9 : archiveFeedback ? 8 : task ? 7 : validation ? 6 : mcp ? 5 : 4,
     classification_version: 5,
     timestamp,
     step,
