@@ -19,7 +19,8 @@ CSS = """
 main{max-width:850px;margin:auto;padding:28px 17px 48px}header{background:#123631;color:#f7fbf9;padding:23px;
 border-radius:15px}header p{margin:.45rem 0}h1{font-size:clamp(24px,5vw,40px);line-height:1.12;margin:.5rem 0}
 .kicker{letter-spacing:.10em;font-size:12px;font-weight:750;color:#bae4d4}
-h2{font-size:19px;margin:.9rem 0 .5rem}section,details{background:#fff;border-radius:12px;padding:12px 16px;margin-top:10px}
+h2{font-size:19px;margin:.9rem 0 .5rem}
+section,details{background:#fff;border-radius:12px;padding:12px 16px;margin-top:10px}
 ol{display:grid;gap:9px;padding-left:16px}li{padding:2px 4px}a{color:#075c50;text-underline-offset:3px}
 .rail{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:8px 0}.rail li{flex:1 1 122px;
 border-top:4px solid #267a66;background:#e8f5ef;padding:8px 10px;border-radius:4px}
@@ -37,7 +38,8 @@ background:#267a66;border:1px solid white;border-radius:50%}
 .rail span{display:inline;margin-left:.5em}
 }
 @media(min-width:581px){.rail{position:relative}.rail li:not(:last-child):after{content:" →";color:#267a66}}
-@media print{body{background:white}main{padding:0}header{padding:16px}section,details{break-inside:avoid;margin-top:6px}}
+@media print{body{background:white}main{padding:0}header{padding:16px}
+section,details{break-inside:avoid;margin-top:6px}}
 """
 
 
@@ -72,7 +74,7 @@ def build(case, variant):
                 case,
                 border_source,
                 "“Incheh Borun which is on the KTI corridor”",
-                "Подтверждает расположение перехода на ветке. Операция перегрузки для конкретного груза не установлена.",
+                "Подтверждает расположение перехода. Перегрузка конкретного груза не подтверждена.",
             ),
         ),
         (
