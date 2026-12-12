@@ -156,6 +156,7 @@ export function reviewMineralDossier(request) {
       const loading = request.lot_lineage.dte_container_handoff?.loading?.credential?.credentialSubject?.[0];
       const actions = {
         sourcing_audit_not_lot_evidence: issue => `Keep ${issue.reference} for responsible sourcing review. Ask the supplier for a lot-specific record linking the named batch to the relevant origin, processing or shipment event.`,
+        context_record_not_lot_evidence: issue => `Keep ${issue.reference} as background. Request a lot-specific supplier record linking the named batch to the origin, transformation, loading or shipment event.`,
         container_loading_time_not_established: () => `Ask the supplier for dated loading and departure records for container ${container}, with explicit timestamp offsets and a sequence showing that loading came first.`,
         container_loading_record_missing: () => `Request the loading record for container ${container} from the supplier.`,
         container_loading_wrong_container: () => `The loading record refers to container ${loading?.parentID || 'an unspecified ID'}, but the shipment lists ${container}. Ask the supplier to check both IDs and provide the loading record for ${container}.`

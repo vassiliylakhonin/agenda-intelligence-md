@@ -258,3 +258,39 @@ def test_sourcing_audit_cannot_supply_the_loading_event():
         "container_loading_source_not_reviewable",
     ]
     assert response["operational_decision"]["decision"] == "request_evidence"
+
+
+@pytest.mark.parametrize(("source_type", "role"), [
+    ("refinery_smelter_capacity_analysis", "shipment"),
+    ("global_market_pricing_benchmark", "transformation"),
+    ("substitute_chemistry_risk_assessment", "origin"),
+    ("refinery_smelter_capacity_analysis", "loading"),
+])
+def test_background_document_does_not_substitute_for_lot_record(source_type, role):
+    request = dossier()
+    directory = ROOT / "examples/critical-minerals-due-diligence/lot-lineage"
+    filename = "dte-handoff.synthetic.json" if role == "loading" else "pair.json"
+    lineage = json.loads((directory / filename).read_text())
+    request["lot_lineage"] = lineage
+    ref = f"supplied_sources[{len(request['supplied_sources'])}]"
+    request["supplied_sources"].append({
+        **request["supplied_sources"][0], "source_type": source_type, "document_id": "EX-BACKGROUND",
+        "title": "Background analysis for the facility", "excerpt": "This record does not name a shipment or lot.",
+    })
+    control, _ = evaluate(request)
+    assert control["dossier_review"]["lot_lineage_review"]["status"] == "linked_as_supplied"
+    selected = {"shipment": lineage["shipment"], "transformation": lineage["transformation"],
+                "origin": lineage["origins"][0]}.get(role)
+    if role == "loading":
+        selected = lineage["dte_container_handoff"]["loading"]
+    selected["source_ref"] = ref
+    response, flow = evaluate(request)
+    review = response["dossier_review"]["lot_lineage_review"]
+    assert review["issues"][0] == {"code": "context_record_not_lot_evidence", "reference": ref}
+    assert review["status"] == "needs_evidence"
+    assert review["origin_verified"] is False
+    assert response["operational_decision"]["decision"] == "request_evidence"
+    assert response["decision_readiness_score"] == control["decision_readiness_score"]
+    assert flow["documentary_next_step"] == "collect_evidence"
+    assert any("lot-specific" in row["action"] and ref in row["action"]
+               for row in response["dossier_review"]["owner_actions"])
