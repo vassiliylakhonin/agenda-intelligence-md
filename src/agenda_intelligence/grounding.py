@@ -194,6 +194,20 @@ _MEASURE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Bounded calendar-prefix windows used in financial and programme reports.
+# Keep the year token independently visible to the ordinary year matcher.
+_REPORTING_MONTH_COUNTS = {
+    word: count
+    for count, word in enumerate(
+        ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"),
+        1,
+    )
+}
+_REPORTING_MONTH_PREFIX = re.compile(
+    r"\bfirst (?P<count>[1-9]|1[0-2]|" + "|".join(_REPORTING_MONTH_COUNTS) + r") months? of (?P<year>[1-9][0-9]{3})\b"
+)
+
+
 _CURRENCY_SYMBOLS = {"$": "usd", "€": "eur", "£": "gbp", "₽": "rub", "₸": "kzt"}
 
 
@@ -337,6 +351,19 @@ def _numeric_mentions_precise(text: str) -> list[dict]:
                     "key": f"numquarter-{match.group('year')}-q{quarter}",
                 }
             )
+
+    for match in _REPORTING_MONTH_PREFIX.finditer(normalized):
+        count = match.group("count")
+        month_count = int(count) if count.isdecimal() else _REPORTING_MONTH_COUNTS[count]
+        mentions.append(
+            {
+                "start": match.start("count"),
+                "end": match.end("count"),
+                "display": match[0],
+                "literal": count,
+                "key": f"numreportperiod-{match.group('year')}-first-{month_count}",
+            }
+        )
 
     for pattern in _DATE_PATTERNS:
         for match in pattern.finditer(normalized):
@@ -551,7 +578,9 @@ def _matching_term(term: str) -> str:
     set of inflectional endings only when at least four characters remain. The
     original term is still retained for reviewer-facing diagnostics.
     """
-    if term.startswith(("numnumber-", "numdate-", "numpercent-", "numcurrency-", "nummeasure-", "numquarter-")):
+    if term.startswith(
+        ("numnumber-", "numdate-", "numpercent-", "numcurrency-", "nummeasure-", "numquarter-", "numreportperiod-")
+    ):
         return term
 
     if re.fullmatch(r"[a-z]+", term):
@@ -828,7 +857,15 @@ class GroundingIndex:
             term
             for term in claim_terms
             if not term.startswith(
-                ("numnumber-", "numdate-", "numpercent-", "numcurrency-", "nummeasure-", "numquarter-")
+                (
+                    "numnumber-",
+                    "numdate-",
+                    "numpercent-",
+                    "numcurrency-",
+                    "nummeasure-",
+                    "numquarter-",
+                    "numreportperiod-",
+                )
             )
         }
         # Match each numeric clause to its closest contexts, rather than pooling
@@ -862,7 +899,17 @@ class GroundingIndex:
             bearing = [(score, facts) for score, facts in scored if facts]
             pool = bearing or scored
             best_score = max((score for score, _ in pool), default=0.0)
-            facts = set().union(*(facts for score, facts in pool if score == best_score and score >= 0.4))
+            closest_facts = [facts for score, facts in pool if score == best_score and score >= 0.4]
+            report_periods = {mention["key"] for mention in mentions if mention["key"].startswith("numreportperiod-")}
+            if report_periods:
+                # If a closest clause states the selected window, don't borrow
+                # its count from a tied clause describing another window.
+                window_facts = [facts for facts in closest_facts if report_periods.issubset(facts)]
+                if window_facts:
+                    closest_facts = window_facts
+                elif len(report_periods) > 1:
+                    unmatched.update(mention["display"] for mention in mentions if mention["key"] in report_periods)
+            facts = set().union(*closest_facts)
             rounded_start = self._rounded_quantity_start(clause, candidate_ids) if self._allow_report_rounding else None
             unmatched.update(
                 mention["display"]
