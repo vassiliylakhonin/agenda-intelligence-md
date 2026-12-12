@@ -11,10 +11,12 @@ test('North–South public case puts the table first and does not confirm a ship
   assert.equal(r.status,200);
   assert.match(r.headers.get('content-type'),/^text\/html/);
   const html = await r.text();
-  for (const token of [`rel="canonical" href="${root}${path}"`, 'Ж/д перевозки Казахстан–Иран', '+69% · 2025',
-    '+12% · 2025', 'Бронь конкретного груза', 'Страховка конкретного груза', 'Инче-Борун',
-    '1256372', '/work-with-vassiliy#contact', 'Соглашение о строительстве']) assert.ok(html.includes(token),token);
-  assert.equal(html.match(/Не подтверждено/g).length,2);
+  for (const token of [`rel="canonical" href="${root}${path}"`, 'Kazakhstan–Iran rail freight', '+69% · 2025',
+    '+12% · 2025', 'Booking for a specific shipment', 'Insurance for a specific shipment', 'Incheh Borun',
+    '1256372', '/work-with-vassiliy#contact', 'Construction agreement signed']) assert.ok(html.includes(token),token);
+  assert.match(html, /<html lang="en">/);
+  assert.doesNotMatch(html, /[\u0400-\u04ff]/);
+  assert.equal(html.match(/Not confirmed/g).length,2);
   assert.ok(html.indexOf('<table>') < html.indexOf('<ol class="rail"'));
   assert.equal((await get(path,'HEAD')).status,200);
   assert.equal(await (await get(path,'HEAD')).text(),'');

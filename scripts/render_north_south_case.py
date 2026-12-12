@@ -8,12 +8,12 @@ from pathlib import Path
 from check_north_south_case import CASE_PATH, validate_case
 
 NODE_LABELS = {
-    "Zhanaozen": ("Жанаозен", "Казахстан"),
-    "Bereket": ("Берекет", "Туркменистан"),
-    "Incheh Borun": ("Инче-Борун", "Ж/д переход"),
-    "Gorgan": ("Горган", "Иран"),
+    "Zhanaozen": ("Zhanaozen", "Kazakhstan"),
+    "Bereket": ("Bereket", "Turkmenistan"),
+    "Incheh Borun": ("Incheh Borun", "Rail border crossing"),
+    "Gorgan": ("Gorgan", "Iran"),
 }
-STATE_LABELS = {"not_confirmed": "Не подтверждено", "confirmed": "Подтверждено"}
+STATE_LABELS = {"not_confirmed": "Not confirmed", "confirmed": "Confirmed"}
 CSS = """
 *{box-sizing:border-box}body{margin:0;background:#eff4f2;color:#142f2c;font:16px/1.5 system-ui,sans-serif}
 main{max-width:850px;margin:auto;padding:28px 17px 48px}header{background:#123631;color:#f7fbf9;padding:23px;
@@ -47,8 +47,9 @@ def source_card(case, key, excerpt, boundary):
     source = case["sources"][key]
     return (
         f'<p><a href="{escape(source["url"], quote=True)}">{escape(source["publisher"])}</a> · '
-        f"{escape(source['published_on'] or 'дата публикации не установлена')} · {escape(source['locator'])}</p>"
-        f"<dl><dt>Фрагмент</dt><dd>{escape(excerpt)}</dd><dt>Граница вывода</dt><dd>{escape(boundary)}</dd></dl>"
+        f"{escape(source['published_on'] or 'publication date not established')} · {escape(source['locator'])}</p>"
+        f"<dl><dt>Source excerpt</dt><dd>{escape(excerpt)}</dd>"
+        f"<dt>What it establishes</dt><dd>{escape(boundary)}</dd></dl>"
     )
 
 
@@ -59,67 +60,67 @@ def build(case, variant):
     cards = [
         (
             "rail",
-            "Железнодорожная линия",
+            "Railway line",
             source_card(
                 case,
                 "rail-corridor",
-                "«Узень – Берекет (Туркменистан) – Горган (Иран)»",
-                "Подтверждает наличие линии, не актуальную частоту или сквозной сервис.",
+                "“Uzen – Bereket (Turkmenistan) – Gorgan (Iran)” (translated)",
+                "Documents the line, not service frequency or a current through service.",
             ),
         ),
         (
             "border",
-            "Пограничный стык",
+            "Border crossing",
             source_card(
                 case,
                 border_source,
                 "“Incheh Borun which is on the KTI corridor”",
-                "Подтверждает расположение перехода. Перегрузка конкретного груза не подтверждена.",
+                "Identifies the border crossing, not a transfer arrangement for a particular shipment.",
             ),
         ),
         (
             "catalogue",
-            "Каталог перевозчика",
+            "Carrier catalogue",
             source_card(
                 case,
                 "ktz-catalogue",
-                "«Восточная ветка МТК Север-Юг»",
-                "Маршрут есть в каталоге. Нет подтверждения места на дату отправки.",
+                "“Eastern branch of the North–South corridor” (translated)",
+                "The carrier lists the route. That does not confirm space for a given departure date.",
             ),
         ),
         (
             "project",
-            "Терминал Шахид-Раджаи",
+            "Shahid Rajaee terminal project",
             source_card(
                 case,
                 "port-bot",
-                "«подписания BOT-соглашения … для строительства»",
-                "Подписано соглашение о строительстве. Ввод терминала не подтверждён.",
+                "“Signing of a BOT agreement … for construction” (translated)",
+                "A construction agreement was signed. It does not show that the terminal is in operation.",
             ),
         ),
         (
             "metrics",
-            "Рост перевозок",
+            "Freight growth",
             source_card(
                 case,
                 "ministry-2026",
-                "«По итогам 2025 года объем перевозок по коридору „Север – Юг“ увеличился на 12% … "
-                "Железнодорожные перевозки между двумя странами выросли на 69%»",
-                "69% не относится ко всему коридору. Прошлый рост не доказывает текущую доступность.",
+                "“In 2025, freight volumes along the North–South corridor increased by 12% … "
+                "Rail freight between the two countries grew by 69%” (translated)",
+                "The 69% figure is bilateral, not corridor-wide. Past growth does not show current availability.",
             ),
         ),
     ]
     status = case["shipment"]["checks"]
     labels = {
-        "kazakhstan_iran_bilateral_rail": "Ж/д перевозки Казахстан–Иран",
-        "north_south_reported_corridor_total": "Коридор «Север–Юг» в сводке министерства",
+        "kazakhstan_iran_bilateral_rail": "Kazakhstan–Iran rail freight",
+        "north_south_reported_corridor_total": "North–South corridor total reported by the ministry",
     }
     rows = [(labels[m["scope"]], f"+{m['value']}% · {m['period']}", "metrics") for m in case["display_metrics"]] + [
-        ("Инфраструктура", "Линия документирована", "rail"),
-        ("Каталог KTZ Express", "Восточная ветка указана", "catalogue"),
-        ("Бронь конкретного груза", STATE_LABELS[status["booking"]["status"]], None),
-        ("Страховка конкретного груза", STATE_LABELS[status["insurance"]["status"]], None),
-        ("Казахстанский терминал", "Соглашение о строительстве", "project"),
+        ("Infrastructure", "Railway line documented", "rail"),
+        ("KTZ Express catalogue", "Eastern branch listed", "catalogue"),
+        ("Booking for a specific shipment", STATE_LABELS[status["booking"]["status"]], None),
+        ("Insurance for a specific shipment", STATE_LABELS[status["insurance"]["status"]], None),
+        ("Kazakh terminal project", "Construction agreement signed", "project"),
     ]
     if variant in ("map", "public"):
         nodes = "".join(
@@ -129,14 +130,14 @@ def build(case, variant):
             for node in route["nodes"]
         )
         routing = (
-            '<ol class="rail" aria-label="Железнодорожная схема">' + nodes + "</ol>"
-            '<p class="project"><a href="#project">Шахид-Раджаи: терминал в проекте</a>. '
-            "Вынесен отдельно. Линия до порта здесь не показана.</p>"
+            '<ol class="rail" aria-label="Rail route schematic">' + nodes + "</ol>"
+            '<p class="project"><a href="#project">Shahid Rajaee: planned Kazakh terminal</a>. '
+            "Shown separately. The schematic does not show a rail leg to the port.</p>"
         )
         data = (
             "<ol>"
             + "".join(
-                f"<li><b>{name}:</b> {value}" + (f' · <a href="#{link}">Источник</a>' if link else "") + "</li>"
+                f"<li><b>{name}:</b> {value}" + (f' · <a href="#{link}">Source</a>' if link else "") + "</li>"
                 for name, value, link in rows
             )
             + "</ol>"
@@ -148,37 +149,37 @@ def build(case, variant):
                 for node in route["nodes"]
             )
         data = (
-            '<table><thead><tr><th scope="col">Что проверяем</th><th scope="col">Что известно</th></tr></thead>'
+            '<table><thead><tr><th scope="col">Check</th><th scope="col">What the evidence shows</th></tr></thead>'
             "<tbody>"
             + "".join(
                 f'<tr><th scope="row">{name}</th><td>{value}'
-                + (f' · <a href="#{link}">Источник</a>' if link else "")
+                + (f' · <a href="#{link}">Source</a>' if link else "")
                 + "</td></tr>"
                 for name, value, link in rows
             )
             + "</tbody></table>"
         )
     cards_html = "".join(f'<section id="{key}"><h2>{title}</h2>{body}</section>' for key, title, body in cards)
-    status_label = "ПРОВЕРКА ИСТОЧНИКОВ" if variant == "public" else "ЧЕРНОВИК"
+    status_label = "EVIDENCE REVIEW" if variant == "public" else "DRAFT"
     route_block = (
-        f"<section><h2>Узлы маршрута</h2>{routing}"
-        "<p><small>Схематично, не в масштабе. Переход ≠ подтверждённая перегрузка.</small></p></section>"
+        f"<section><h2>Route nodes</h2>{routing}"
+        "<p><small>Not to scale. A border crossing does not confirm cargo transfer.</small></p></section>"
     )
-    decision_block = f"<section><h2>Что можно утверждать</h2>{data}</section>"
+    decision_block = f"<section><h2>What the evidence supports</h2>{data}</section>"
     content = decision_block + route_block if variant == "public" else route_block + decision_block
     contact = (
-        "<section><h2>Проверить конкретную отправку</h2>"
-        "<p>Нужны датированные подтверждения перевозчика и страховщика. "
-        "Этот кейс не является предложением перевозки или проверкой санкционных ограничений.</p>"
-        '<p><a href="/work-with-vassiliy#contact">Обсудить независимый разбор маршрута</a></p></section>'
+        "<section><h2>Before committing a shipment</h2>"
+        "<p>Get dated confirmations from the carrier and insurer. "
+        "This case is not a freight offer or a sanctions clearance.</p>"
+        '<p><a href="/work-with-vassiliy#contact">Discuss an independent route review</a></p></section>'
         if variant == "public"
         else ""
     )
-    return f"""<!doctype html><html lang="ru"><meta charset="utf-8">
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agenda · Восточная ветка Север–Юг</title><style>{CSS}</style><main>
-<header><p class="kicker">AGENDA INTELLIGENCE · {status_label}</p><h1>Восточная ветка «Север–Юг»</h1>
-<p>Казахстан → Туркменистан → Иран</p><p>Срез {escape(case["as_of"])} · Не оперативное расписание</p></header>
+<title>Agenda · Eastern North–South rail corridor</title><style>{CSS}</style><main>
+<header><p class="kicker">AGENDA INTELLIGENCE · {status_label}</p><h1>Eastern North–South rail corridor</h1>
+<p>Kazakhstan → Turkmenistan → Iran</p><p>Evidence checked {escape(case["as_of"])} · Not a live schedule</p></header>
 {content}
 {cards_html}{contact}</main></html>"""
 

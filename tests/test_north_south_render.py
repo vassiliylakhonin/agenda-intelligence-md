@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 from html.parser import HTMLParser
@@ -32,12 +33,14 @@ def views(tmp_path):
 
 def test_same_decision_facts_in_both_views(views):
     for html in views:
-        assert "Ж/д перевозки Казахстан–Иран" in html
+        assert '<html lang="en">' in html
+        assert not re.search(r"[А-Яа-яЁё]", html)
+        assert "Kazakhstan–Iran rail freight" in html
         assert "+69% · 2025" in html
         assert "+12% · 2025" in html
-        assert html.count("Не подтверждено") == 2
-        assert "Соглашение о строительстве" in html
-        assert "Инче-Борун" in html
+        assert html.count("Not confirmed") == 2
+        assert "Construction agreement signed" in html
+        assert "Incheh Borun" in html
 
 
 def test_all_citation_jumps_resolve_and_external_sources_match(views):
