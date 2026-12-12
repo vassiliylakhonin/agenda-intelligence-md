@@ -3,7 +3,11 @@
 from .mineral_dte_handoff import resolve_mineral_container
 
 SOURCING_AUDIT_TYPES = {"responsible_sourcing_due_diligence", "csddd_human_rights_and_esg_audit"}
-CONTEXT_ONLY_TYPES = {"global_market_pricing_benchmark", "substitute_chemistry_risk_assessment", "refinery_smelter_capacity_analysis"}
+CONTEXT_ONLY_TYPES = {
+    "global_market_pricing_benchmark",
+    "substitute_chemistry_risk_assessment",
+    "refinery_smelter_capacity_analysis",
+}
 
 
 def review_mineral_lot_link(lineage, source_reviews):
