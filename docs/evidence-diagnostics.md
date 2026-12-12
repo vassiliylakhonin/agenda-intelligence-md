@@ -84,7 +84,10 @@ quarter forms such as `Q3 2026`, `2026-Q3`, `third quarter 2026`, and
 exchange currencies, or infer missing units. An ambiguous single separator such
 as `1.234` remains a decimal, not an inferred thousands grouping. Unknown units
 and unfamiliar language forms may need review. Formatting equivalence is not
-semantic equivalence.
+semantic equivalence. The local matcher also binds explicit English calendar
+prefixes such as `first nine months of 2026` and `first 9 months of 2026`.
+It does not normalize a full-year label, an unspecified year-to-date
+period, or a trailing nine-month period as these explicit prefixes.
 
 ## Named table intersections
 
