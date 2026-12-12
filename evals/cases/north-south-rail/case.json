@@ -17,7 +17,7 @@
       "publisher": "Kazakhstan Ministry of National Economy",
       "url": "https://www.gov.kz/org/economy/press/news/details/1242038?lang=ru",
       "published_on": "2026-06-17",
-      "locator": "Paragraph beginning «По итогам 2025 года объем перевозок»"
+      "locator": "Paragraph reporting 2025 freight growth"
     },
     "rail-corridor": {
       "publisher": "Government of Kazakhstan",
@@ -29,7 +29,7 @@
       "publisher": "KTZ Express",
       "url": "https://www.ktze.kz/ru/services/multimodal",
       "published_on": null,
-      "locator": "Восточная ветка МТК Север-Юг"
+      "locator": "Route list: Eastern branch of the North–South corridor"
     },
     "port-bot": {
       "publisher": "Kazakhstan Ministry of Trade and Integration",
@@ -41,7 +41,7 @@
       "publisher": "UNECE",
       "url": "https://unece.org/sites/default/files/2022-08/ECE-TRANS-WP5-2022-01e.pdf#page=10",
       "published_on": null,
-      "locator": "PDF, стр. 10: второй ж/д переход между Туркменистаном и Ираном"
+      "locator": "PDF page 10: second rail crossing between Turkmenistan and Iran"
     }
   },
   "evidence": {
