@@ -4,6 +4,14 @@
 
 - Add a reference map for all six CAREC corridors and named source plans for the China–Kyrgyzstan checkpoints, the China–Kyrgyzstan–Uzbekistan railway and M41 in Surkhandarya, alongside the existing Trans-Caspian plan. Add Kyrgyz Customs, the Kyrgyz Cabinet, the Uzbekistan Roads Committee, the World Bank documents host and CAREC CPMM to the bounded research catalog. Record coarse source and draft stages without logging requests or identifiers. Reference-only requests do not start a job; no deployment, quota or pricing change is implied by the repository update.
 
+## 1.27.3 — 2026-12-12
+
+### Python package
+
+- Check explicit reporting windows such as “first nine months of 2026” against the cited evidence, including equivalent words and digits. A different window cannot reuse a count from another period.
+- Keep refinery-capacity, market-price and substitute-chemistry background documents from standing in for records tied to a specific lot. Missing lot evidence is reported for human review.
+- Package release only. Hosted tools and website are not redeployed by this release.
+
 ## 1.27.2 — 2026-12-09
 
 ### Python, CLI and local MCP
