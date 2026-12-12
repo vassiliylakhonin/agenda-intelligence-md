@@ -204,9 +204,7 @@ _REPORTING_MONTH_COUNTS = {
     )
 }
 _REPORTING_MONTH_PREFIX = re.compile(
-    r"\bfirst (?P<count>[1-9]|1[0-2]|"
-    + "|".join(_REPORTING_MONTH_COUNTS)
-    + r") months? of (?P<year>[1-9][0-9]{3})\b"
+    r"\bfirst (?P<count>[1-9]|1[0-2]|" + "|".join(_REPORTING_MONTH_COUNTS) + r") months? of (?P<year>[1-9][0-9]{3})\b"
 )
 
 
@@ -580,7 +578,9 @@ def _matching_term(term: str) -> str:
     set of inflectional endings only when at least four characters remain. The
     original term is still retained for reviewer-facing diagnostics.
     """
-    if term.startswith(("numnumber-", "numdate-", "numpercent-", "numcurrency-", "nummeasure-", "numquarter-", "numreportperiod-")):
+    if term.startswith(
+        ("numnumber-", "numdate-", "numpercent-", "numcurrency-", "nummeasure-", "numquarter-", "numreportperiod-")
+    ):
         return term
 
     if re.fullmatch(r"[a-z]+", term):
@@ -857,7 +857,15 @@ class GroundingIndex:
             term
             for term in claim_terms
             if not term.startswith(
-                ("numnumber-", "numdate-", "numpercent-", "numcurrency-", "nummeasure-", "numquarter-", "numreportperiod-")
+                (
+                    "numnumber-",
+                    "numdate-",
+                    "numpercent-",
+                    "numcurrency-",
+                    "nummeasure-",
+                    "numquarter-",
+                    "numreportperiod-",
+                )
             )
         }
         # Match each numeric clause to its closest contexts, rather than pooling
