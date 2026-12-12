@@ -10,6 +10,7 @@ import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portf
 import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
 import { publishedCaseCatalog, publishedCaseGuide } from './public-research-cases.js';
 import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
+import { NORTH_SOUTH_CASE_PATH, northSouthCaseHtml } from './north-south-rail-case.js';
 import { mineralPreparationPlan } from './mineral-preparation.js';
 import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFILES} from './remediation.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
@@ -15549,7 +15550,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, COPPER_CASE_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, COPPER_CASE_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17435,6 +17436,16 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       return jsonResponse(carecReplayResult(), 200, headers);
     }
     return htmlResponse(request.method === "HEAD" ? null : carecReplayHtml(origin, escapeHtml), 200, headers);
+  }
+
+  if ([NORTH_SOUTH_CASE_PATH, NORTH_SOUTH_CASE_PATH + "/"].includes(url.pathname)) {
+    if (deploymentProfile !== "agenda") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const origin = AGENDA_PUBLIC_ORIGIN;
+    if (origin !== url.origin || url.pathname.endsWith("/")) return Response.redirect(origin + NORTH_SOUTH_CASE_PATH + url.search, 308);
+    return htmlResponse(request.method === "HEAD" ? null : northSouthCaseHtml(origin), 200, {
+      "cache-control":"public, max-age=300", "x-content-type-options":"nosniff"
+    });
   }
 
   if (deploymentProfile === "agenda" && (request.method === "GET" || request.method === "HEAD") &&

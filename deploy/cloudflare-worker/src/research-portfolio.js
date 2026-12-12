@@ -115,7 +115,7 @@ ${agendaNavHtml('services')}
     <div>
       <p>For project teams assessing a transport route, infrastructure investment, or market entry in Kazakhstan or Central Asia. I compare the options, cite dated public sources, and show what could change the conclusion. I can also organize sanctions-exposure evidence for a qualified reviewer. This is not legal advice or sanctions clearance.</p>
       <p>Start with the decision, geography, and deadline. We agree on the scope and fee before work begins.</p>
-      <div class="links"><a data-portfolio-action="carec_case" href="/research/kazakhstan-china-border-crossing-times#route-brief">Route brief: Dostyk or Altynkol?</a><a data-portfolio-action="mointy_case" href="${MOINTY_CASE_PATH}">Railway case: 322.3 km or 366 km?</a><a data-portfolio-action="contact_section" href="#contact">Discuss a research assignment</a></div>
+      <div class="links"><a data-portfolio-action="carec_case" href="/research/kazakhstan-china-border-crossing-times#route-brief">Route brief: Dostyk or Altynkol?</a><a data-portfolio-action="mointy_case" href="${MOINTY_CASE_PATH}">Railway case: 322.3 km or 366 km?</a><a href="/research/north-south-rail-evidence">North–South rail: what is actually confirmed? (Russian)</a><a data-portfolio-action="contact_section" href="#contact">Discuss a research assignment</a></div>
     </div>
   </section>
 
