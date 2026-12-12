@@ -282,3 +282,34 @@ test('A2A does not accept a legacy audit as the supporting source for container 
   ]);
   assert.equal(result.operational_decision.decision, 'request_evidence');
 });
+
+
+test('MCP leaves background analysis reviewable but refuses it as shipment, transformation, origin or loading evidence', async () => {
+  const cases = [['refinery_smelter_capacity_analysis', 'shipment'], ['global_market_pricing_benchmark', 'transformation'],
+    ['substitute_chemistry_risk_assessment', 'origin'], ['refinery_smelter_capacity_analysis', 'loading']];
+  for (const [type, role] of cases) {
+    const input = dossier();
+    const file = role === 'loading' ? 'dte-handoff.synthetic.json' : 'pair.json';
+    input.lot_lineage = JSON.parse(readFileSync(new URL(
+      '../../../examples/critical-minerals-due-diligence/lot-lineage/' + file, import.meta.url), 'utf8'));
+    const lineage = input.lot_lineage;
+    const ref = `supplied_sources[${input.supplied_sources.length}]`;
+    input.supplied_sources.push({...input.supplied_sources[0], source_type: type, document_id: 'EX-BACKGROUND',
+      title: 'Background analysis for the facility', excerpt: 'This record does not name a shipment or lot.'});
+    const env = environment();
+    const control = (await rpc(env, 'free_trial', input)).result.structuredContent.evaluation;
+    assert.equal(control.dossier_review.lot_lineage_review.status, 'linked_as_supplied');
+    const target = {shipment:lineage.shipment, transformation:lineage.transformation, origin:lineage.origins[0],
+      loading:lineage.dte_container_handoff?.loading}[role];
+    target.source_ref = ref;
+    const result = (await rpc(env, 'free_trial', input)).result.structuredContent.evaluation;
+    const review = result.dossier_review.lot_lineage_review;
+    assert.deepEqual(review.issues[0], {code:'context_record_not_lot_evidence', reference:ref});
+    assert.equal(review.status, 'needs_evidence');
+    assert.equal(review.origin_verified, false);
+    assert.equal(result.operational_decision.decision, 'request_evidence');
+    assert.equal(result.decision_readiness_score, control.decision_readiness_score);
+    assert.equal(result.dossier_review.evidence_workflow.documentary_next_step, 'collect_evidence');
+    assert.ok(result.dossier_review.owner_actions.some(row => row.action.includes(ref) && row.action.includes('lot-specific')));
+  }
+});

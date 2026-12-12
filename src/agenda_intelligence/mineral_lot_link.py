@@ -3,6 +3,11 @@
 from .mineral_dte_handoff import resolve_mineral_container
 
 SOURCING_AUDIT_TYPES = {"responsible_sourcing_due_diligence", "csddd_human_rights_and_esg_audit"}
+CONTEXT_ONLY_TYPES = {
+    "global_market_pricing_benchmark",
+    "substitute_chemistry_risk_assessment",
+    "refinery_smelter_capacity_analysis",
+}
 
 
 def review_mineral_lot_link(lineage, source_reviews):
@@ -12,24 +17,35 @@ def review_mineral_lot_link(lineage, source_reviews):
     def add(code, reference):
         issues.append({"code": code, "reference": reference})
 
-    eligible, sourcing_audits = set(), set()
+    eligible, sourcing_audits, context_only = set(), set(), set()
     for row in source_reviews:
         if row["status"] == "eligible_for_review":
-            destination = sourcing_audits if row.get("source_type") in SOURCING_AUDIT_TYPES else eligible
-            destination.add(row["source_ref"])
+            source_type = row.get("source_type")
+            if source_type in SOURCING_AUDIT_TYPES:
+                sourcing_audits.add(row["source_ref"])
+            elif source_type in CONTEXT_ONLY_TYPES:
+                context_only.add(row["source_ref"])
+            else:
+                eligible.add(row["source_ref"])
     handoff = lineage.get("dte_container_handoff")
     loading = handoff.get("loading") if handoff is not None else None
-    audit_refs_used = {}
+    audit_refs_used, context_refs_used = {}, {}
     for record in (shipment, transformation, *origins):
         ref = record["source_ref"]
         if ref in sourcing_audits:
             audit_refs_used[ref] = None
+        elif ref in context_only:
+            context_refs_used[ref] = None
         elif ref not in eligible:
             add("record_not_reviewable", ref)
     if loading is not None and loading["source_ref"] in sourcing_audits:
         audit_refs_used[loading["source_ref"]] = None
+    if loading is not None and loading["source_ref"] in context_only:
+        context_refs_used[loading["source_ref"]] = None
     for ref in audit_refs_used:
         add("sourcing_audit_not_lot_evidence", ref)
+    for ref in context_refs_used:
+        add("context_record_not_lot_evidence", ref)
     outputs = set(transformation["output_lot_ids"])
     inputs = transformation["input_lot_ids"]
     lot = resolve_mineral_container(shipment, handoff, eligible, add) if handoff is not None else shipment["lot_id"]

@@ -313,6 +313,11 @@ def review_mineral_dossier(request: dict, taxonomy: dict) -> dict:
                         "Ask the supplier for a lot-specific record linking the named batch "
                         "to the relevant origin, processing or shipment event."
                     )
+                elif issue["code"] == "context_record_not_lot_evidence":
+                    actions.append(
+                        f"Keep {issue['reference']} as background. Request a lot-specific supplier record "
+                        "linking the named batch to the origin, transformation, loading or shipment event."
+                    )
                 elif issue["code"] == "container_loading_time_not_established":
                     actions.append(
                         f"Ask the supplier for dated loading and departure records for container {container}, "
