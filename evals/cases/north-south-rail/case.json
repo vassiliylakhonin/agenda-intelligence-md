@@ -1,0 +1,114 @@
+{
+  "as_of": "2026-12-12",
+  "route": {
+    "id": "kz-tm-ir-eastern-rail",
+    "nodes": [
+      "Zhanaozen",
+      "Bereket",
+      "Incheh Borun",
+      "Gorgan"
+    ],
+    "geometry_note": "Schematic only; nodes do not assert an exact alignment or through service.",
+    "border_node": "Incheh Borun",
+    "border_source_id": "unece-border"
+  },
+  "sources": {
+    "ministry-2026": {
+      "publisher": "Kazakhstan Ministry of National Economy",
+      "url": "https://www.gov.kz/org/economy/press/news/details/1242038?lang=ru",
+      "published_on": "2026-06-17",
+      "locator": "Paragraph beginning «По итогам 2025 года объем перевозок»"
+    },
+    "rail-corridor": {
+      "publisher": "Government of Kazakhstan",
+      "url": "https://www.gov.kz/uploads/2024/7/1/12239a0e8dc7411baf6f77ed3bcaede9_original.2316788.pdf#page=7",
+      "published_on": null,
+      "locator": "PDF page 7, numbered corridor list, item 5"
+    },
+    "ktz-catalogue": {
+      "publisher": "KTZ Express",
+      "url": "https://www.ktze.kz/ru/services/multimodal",
+      "published_on": null,
+      "locator": "Восточная ветка МТК Север-Юг"
+    },
+    "port-bot": {
+      "publisher": "Kazakhstan Ministry of Trade and Integration",
+      "url": "https://www.gov.kz/org/mti/press/news/details/1256372?lang=ru",
+      "published_on": "2026-07-10",
+      "locator": "Announcement of the BOT agreement for terminal construction"
+    },
+    "unece-border": {
+      "publisher": "UNECE",
+      "url": "https://unece.org/sites/default/files/2022-08/ECE-TRANS-WP5-2022-01e.pdf#page=10",
+      "published_on": null,
+      "locator": "PDF, стр. 10: второй ж/д переход между Туркменистаном и Ираном"
+    }
+  },
+  "evidence": {
+    "bilateral-rail-growth": {
+      "source_id": "ministry-2026",
+      "kind": "historical_growth",
+      "scope": "kazakhstan_iran_bilateral_rail",
+      "period": "2025",
+      "unit": "percent",
+      "value": 69
+    },
+    "whole-corridor-growth": {
+      "source_id": "ministry-2026",
+      "kind": "historical_growth",
+      "scope": "north_south_reported_corridor_total",
+      "period": "2025",
+      "unit": "percent",
+      "value": 12
+    },
+    "documented-line": {
+      "source_id": "rail-corridor",
+      "kind": "infrastructure",
+      "scope": "kz-tm-ir-eastern-rail",
+      "value": "documented"
+    },
+    "listed-service": {
+      "source_id": "ktz-catalogue",
+      "kind": "catalogue",
+      "scope": "kz-tm-ir-eastern-rail",
+      "value": "listed"
+    },
+    "terminal-agreement": {
+      "source_id": "port-bot",
+      "kind": "project_stage",
+      "scope": "shahid-rajaei-kazakh-terminal",
+      "value": "construction_agreement_signed"
+    }
+  },
+  "shipment": {
+    "id": null,
+    "checks": {
+      "booking": {
+        "status": "not_confirmed",
+        "evidence_id": null
+      },
+      "insurance": {
+        "status": "not_confirmed",
+        "evidence_id": null
+      }
+    }
+  },
+  "display_metrics": [
+    {
+      "evidence_id": "bilateral-rail-growth",
+      "kind": "historical_growth",
+      "scope": "kazakhstan_iran_bilateral_rail",
+      "period": "2025",
+      "unit": "percent",
+      "value": 69
+    },
+    {
+      "evidence_id": "whole-corridor-growth",
+      "kind": "historical_growth",
+      "scope": "north_south_reported_corridor_total",
+      "period": "2025",
+      "unit": "percent",
+      "value": 12
+    }
+  ]
+}
