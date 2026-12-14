@@ -663,11 +663,47 @@ def _reported_quantity(clause: str) -> tuple[tuple[str, str], int, Decimal] | No
     return context, start, Decimal(match["value"])
 
 
+# Preserve the role and the literal digits, including significant leading
+# zeroes. Only explicit numbered labels are in scope, never free-form addresses.
+_NUMBERED_LABEL = re.compile(
+    r"\b(warehouse|terminal|invoice|depot|склад|терминал|накладная)\s+(?:[№#]\s*)?([0-9]+)(?![\w/-]|[.,]\d)",
+    re.IGNORECASE,
+)
+
+
+def _numbered_labels(text: str) -> frozenset[tuple[str, str]]:
+    return frozenset((name.casefold(), digits) for name, digits in _NUMBERED_LABEL.findall(text))
+
+
+# Recognize a competing label even if the same role switches language.
+# This does not infer that two translated descriptions denote one location.
+_LABEL_ROLES = {"склад": "warehouse", "терминал": "terminal"}
+
+
+def _matches_label_scope(requested: frozenset[tuple[str, str]], offered: frozenset[tuple[str, str]]) -> bool:
+    """Require every literal selector and forbid other IDs for its role."""
+    if not requested.issubset(offered):
+        return False
+    if requested == offered:
+        return True
+    roles = {_LABEL_ROLES.get(name, name) for name, _ in requested}
+    return all(_LABEL_ROLES.get(name, name) not in roles for name, _ in offered - requested)
+
+
+@dataclass(frozen=True)
+class _NumericContext:
+    text: str
+    terms: frozenset[str]
+    facts: frozenset[str]
+    anchors: frozenset[str]
+    labels: frozenset[tuple[str, str]]
+
+
 @dataclass(frozen=True)
 class _IndexedDocument:
     text: str
     terms: frozenset[str]
-    numeric_contexts: tuple[tuple[frozenset[str], frozenset[str], frozenset[str]], ...]
+    numeric_contexts: tuple[_NumericContext, ...]
     sentences: tuple[str, ...]
     sentence_terms: tuple[frozenset[str], ...]
     sentence_anchors: tuple[frozenset[str], ...]
@@ -715,7 +751,13 @@ class GroundingIndex:
                 text=text,
                 terms=term_set,
                 numeric_contexts=tuple(
-                    (frozenset(_matching_terms(clause)[0]), frozenset(_numeric_fact_keys(clause)), frozenset(anchor))
+                    _NumericContext(
+                        clause,
+                        frozenset(_matching_terms(clause)[0]),
+                        frozenset(_numeric_fact_keys(clause)),
+                        frozenset(anchor),
+                        _numbered_labels(clause),
+                    )
                     for clause, anchor in numeric_contexts
                 ),
                 sentences=sentences,
@@ -839,9 +881,19 @@ class GroundingIndex:
         ordered_terms, displays = _matching_terms(claim_text)
         claim_terms = set(ordered_terms)
 
+        # Keep the diagnostic source and span on the requested identifier,
+        # even when another address shares more words or the proposed price.
+        labels = _numbered_labels(claim_text)
+        scoped_ids = []
+        if len(labels) == 1:
+            scoped_ids = [
+                key
+                for key in candidate_ids
+                if any(_matches_label_scope(labels, c.labels) for c in self._documents[key].numeric_contexts)
+            ]
         best_document_id: Optional[str] = None
         best_coverage = 0.0
-        for document_id in candidate_ids:
+        for document_id in scoped_ids or candidate_ids:
             coverage = self._weighted_overlap(claim_terms, self._documents[document_id].terms)
             if coverage > best_coverage or best_document_id is None:
                 best_document_id = document_id
@@ -883,9 +935,13 @@ class GroundingIndex:
             # the value of "the Amber branch". This is not entity resolution.
             names = {_matching_term(name.casefold()) for name in re.findall(r"\b[Tt]he\s+([A-Z][a-z]{2,})\b", clause)}
             scored: list[tuple[float, frozenset[str]]] = []
+            clause_labels = _numbered_labels(clause)
             for document_id in candidate_ids:
                 document = self._documents[document_id]
-                for terms, numeric_facts, anchors in document.numeric_contexts:
+                for context in document.numeric_contexts:
+                    if clause_labels and not _matches_label_scope(clause_labels, context.labels):
+                        continue
+                    terms, numeric_facts, anchors = context.terms, context.facts, context.anchors
                     if anchors and not anchors.issubset(context_terms):
                         continue
                     if names and not names.issubset(terms):
@@ -935,6 +991,14 @@ class GroundingIndex:
         if best_document_id is not None and best_coverage > 0:
             document = self._documents[best_document_id]
             best_sentence = self._best_sentence(document, claim_terms)
+            if scoped_ids:
+                # Use the same bounded clause for offsets when a sentence
+                # contains two offers joined with a semicolon or conjunction.
+                scoped = (
+                    context for context in document.numeric_contexts if _matches_label_scope(labels, context.labels)
+                )
+                closest = max(scoped, key=lambda context: self._weighted_overlap(claim_terms, context.terms))
+                best_sentence = closest.text.strip()
             best_passage = self._best_passage(document, claim_terms)
 
         return GroundingMatch(
