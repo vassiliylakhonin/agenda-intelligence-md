@@ -92,3 +92,44 @@ def test_undeclared_correct_source_cannot_repair_a_mismatch():
     p["claims"][0]["source_ids"] = ["B"]
     p["sources"][0]["text"] = p["claims"][0]["text"]
     assert check(p)["packet_status"] == "source_review_required"
+
+
+@pytest.mark.parametrize(
+    "source,claim",
+    [
+        ("Invoice 831 confirms delivery to warehouse 17 for 2800 USD.", "Delivery to warehouse 17 for 2800 USD."),
+        ("Transport from terminal 4 to warehouse 17 costs 2800 USD.", "Transport to warehouse 17 costs 2800 USD."),
+    ],
+)
+def test_additional_roles_preserve_the_matching_clause(source, claim):
+    p = trial()
+    p["claims"][0].update(text=claim, source_ids=["B", "A"])
+    p["sources"][1]["text"] = claim.replace("17", "22")
+    p["sources"][0]["text"] = "Invoice 820 lists warehouse 22 for 2400 USD. " + source
+    item = check(p)
+    assert item["packet_status"] == "packet_complete"
+    support = item["lexical_support"]
+    assert support["best_source_id"] == "A"
+    assert p["sources"][0]["text"][support["start_char"] : support["end_char"]] == source
+
+
+@pytest.mark.parametrize("other", ["warehouse 22", "warehouse 017", "склад 22"])
+def test_competing_warehouse_in_one_clause_cannot_supply_a_price(other):
+    p = trial()
+    p["claims"][0].update(text="Delivery to warehouse 17 costs 2400 USD.", source_ids=["A"])
+    p["sources"][0]["text"] = f"Invoice 831 lists delivery to warehouse 17 or {other} at 2400 USD."
+    assert check(p)["packet_status"] == "source_review_required"
+
+
+def test_diagnostic_points_to_requested_warehouse_despite_other_roles():
+    p = trial()
+    expected = "Invoice 831 confirms delivery to warehouse 17 for 2800 USD."
+    p["claims"][0].update(text="Delivery to warehouse 17 for 2400 USD.", source_ids=["B", "A"])
+    p["sources"][0]["text"] = expected
+    p["sources"][1]["text"] = "Delivery to warehouse 22 for 2400 USD."
+    item = check(p)
+    support = item["lexical_support"]
+    assert item["packet_status"] == "source_review_required"
+    assert support["best_source_id"] == "A"
+    assert support["unmatched_numbers"] == ["2400"]
+    assert expected[support["start_char"] : support["end_char"]] == expected
