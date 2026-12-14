@@ -35,7 +35,7 @@ A clean packet still returns `factuality_status=not_assessed` and requires human
 Requires **Python 3.9+**. Install the published package:
 
 ```bash
-python -m pip install "agenda-intelligence-md==1.27.2"
+python -m pip install "agenda-intelligence-md==1.27.3"
 agenda-intelligence --version
 ```
 
