@@ -67,8 +67,19 @@ code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-
 <section class="card" id="smelter-audit-scope" aria-labelledby="smelter-audit-title">
 <p class="label">Separate worked example · Buyer due diligence</p>
 <h2 id="smelter-audit-title">A smelter audit does not prove where a lot came from</h2>
-<p>Keep the audit as evidence about the smelter’s sourcing practices. To substantiate the origin of a copper lot, ask for a lot register or intake record that names both the lot and the originating mine.</p>
+<p>An RMAP assessment covers the facility’s due diligence systems and sourcing practices. It does not certify an individual lot or verify its mine of origin. Keep the assessment as facility evidence, not as a substitute for shipment or lot records. See the <a href="https://metals.untp.unece.org/communities/responsible-mineral-smelters-and-refiners/">UNTP pilot scope</a>.</p>
 <p><a href="${COPPER_AUDIT_REPLAY_PATH}" download="${COPPER_AUDIT_REPLAY_FILENAME}">Download the audit-scope test (ZIP)</a></p>
 <p class="small">Two fictional dossiers differ only in which document is cited for origin. The ZIP includes both inputs and an offline replay. It tests Agenda’s review rules, not UNTP conformance.</p>
+</section>
+<section class="card" id="mine-to-refinery-handoff" aria-labelledby="mine-to-refinery-handoff-title">
+<p class="label">Worked example · Copper concentrate</p>
+<h2 id="mine-to-refinery-handoff-title">Same container. Different despatch reference.</h2>
+<p>The <a href="https://untp.unece.org/artefacts/samples/v0.8.0/dte/DigitalTraceabilityEvent_instance.json">mine’s shipping record</a> and the <a href="https://untp.unece.org/artefacts/samples/v0.8.0/dte/DigitalTraceabilityEvent_concentrate_arrives_at_refinery_instance.json">refinery’s receiving record</a> in the public UNTP samples name the same container, waybill and despatch advice. The negative example changes only the despatch advice identifier on the receiving side.</p>
+<div class="grid">
+<div><h3>A · References match</h3><p>Container, waybill and despatch advice agree. The two records link <strong>as supplied</strong>. This is not an independent finding about where the concentrate was mined.</p></div>
+<div><h3>B · Transfer not confirmed</h3><p>The container and waybill still agree; the despatch advice does not. Send the pair to review. A mismatch does not disprove the stated origin.</p></div>
+</div>
+<p><strong>What to ask for:</strong> a corrected receiving event, or a dated refinery intake record that identifies the lot and links it to the same shipment. The buyer or pilot must decide which evidence is sufficient. See <a href="https://untp.unece.org/docs/specification/traceability-event/#matching-the-two-sides-of-a-transfer">how UNTP matches the two sides of a transfer</a>.</p>
+<p class="small">Synthetic examples only. This check does not authenticate the documents or establish the physical origin of metal after processing or mixing.</p>
 </section></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed. <a data-portfolio-action="copper_contact_click" href="/work-with-vassiliy#contact">Discuss a shipment evidence review</a></footer></body></html>`;
 }
