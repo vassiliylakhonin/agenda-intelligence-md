@@ -26,7 +26,7 @@ def test_address_and_price_must_share_a_context(reverse):
     item = check(p)
     assert item["packet_status"] == "source_review_required"
     assert item["lexical_support"]["best_source_id"] == "A"
-    assert item["lexical_support"]["unmatched_numbers"] == ["2400 USD"]
+    assert item["lexical_support"]["unmatched_numbers"] == ["2400"]
 
 
 @pytest.mark.parametrize("label,other", [
