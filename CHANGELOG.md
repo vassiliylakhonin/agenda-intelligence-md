@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep numeric evidence and diagnostic spans tied to explicit numbered labels. An extra invoice or terminal ID can accompany a warehouse price. A competing warehouse ID in the same clause still requires review. This is a lexical check.
+
 - Add a reference map for all six CAREC corridors and named source plans for the China–Kyrgyzstan checkpoints, the China–Kyrgyzstan–Uzbekistan railway and M41 in Surkhandarya, alongside the existing Trans-Caspian plan. Add Kyrgyz Customs, the Kyrgyz Cabinet, the Uzbekistan Roads Committee, the World Bank documents host and CAREC CPMM to the bounded research catalog. Record coarse source and draft stages without logging requests or identifiers. Reference-only requests do not start a job; no deployment, quota or pricing change is implied by the repository update.
 
 ## 1.27.2 — 2026-12-09
