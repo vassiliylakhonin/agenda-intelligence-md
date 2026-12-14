@@ -109,6 +109,18 @@ Claims + source excerpts → deterministic checks → findings → revise → re
 
 The checker returns `packet_complete`, `source_review_required`, or `packet_incomplete`. See the [request schema](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/schemas/v1/evidence-packet-request.schema.json), [response schema](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/schemas/v1/evidence-packet-response.schema.json), and [evaluation notes](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/docs/evaluation.md).
 
+Try the [synthetic warehouse example](examples/evidence-packet/warehouse-trial.json)
+with `agenda-intelligence check examples/evidence-packet/warehouse-trial.json --format json --strict`.
+Exit 1 is expected. The price for warehouse 22 appears under a claim about
+warehouse 17. The diagnostic points to source A and flags 2400. The other
+claim uses the price from A and passes.
+
+Numeric matching preserves explicit numbered labels such as warehouse,
+terminal, invoice, depot, склад, терминал and накладная, including leading
+zeroes. Use separate clauses or excerpts for each offer. The check cannot
+resolve address aliases, distinguish ownership of a warehouse or establish
+whether the quoted terms apply. Review mixed or ambiguous passages manually.
+
 ### What this is not
 
 This is an evidence-integrity check, not a factuality verifier or source authenticator. It does not retrieve missing sources or establish semantic entailment. Lexical checks can miss correct paraphrases and accept misleadingly similar wording; a stale or false source can still pass.

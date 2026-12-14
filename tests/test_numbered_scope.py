@@ -56,3 +56,32 @@ def test_existing_units_and_counts(claim, source, status):
     p["claims"][0].update(text=claim, source_ids=["A"])
     p["sources"][0]["text"] = source
     assert check(p)["packet_status"] == status
+
+
+@pytest.mark.parametrize("separator", [". ", "; ", " and "])
+def test_span_stays_on_target_when_price_is_in_another_clause(separator):
+    p = trial()
+    a, b = p["sources"]
+    expected = a["text"].rstrip(".")
+    a["text"] = b["text"].rstrip(".") + separator + expected + "."
+    p["claims"][0]["source_ids"] = ["A"]
+    item = check(p)
+    assert item["packet_status"] == "source_review_required"
+    support = item["lexical_support"]
+    span = a["text"][support["start_char"]:support["end_char"]]
+    assert span.rstrip(".") == expected
+
+
+def test_corrected_offer_can_support_a_claim_without_borrowing_a_price():
+    p = trial()
+    p["sources"][1]["text"] = p["sources"][1]["text"].replace("22", "17")
+    item = check(p)
+    assert item["packet_status"] == "packet_complete"
+    assert item["lexical_support"]["best_source_id"] == "B"
+
+
+def test_undeclared_correct_source_cannot_repair_a_mismatch():
+    p = trial()
+    p["claims"][0]["source_ids"] = ["B"]
+    p["sources"][0]["text"] = p["claims"][0]["text"]
+    assert check(p)["packet_status"] == "source_review_required"
