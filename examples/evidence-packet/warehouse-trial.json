@@ -1,0 +1,31 @@
+{
+  "packet_id": "synthetic-trial",
+  "topic": "Illustrative equipment trial from China to Almaty",
+  "claims": [
+    {
+      "claim_id": "misattributed",
+      "text": "Equipment delivery to Almaty warehouse 17 costs 2400 USD.",
+      "source_ids": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "claim_id": "same-scope",
+      "text": "Equipment delivery to Almaty warehouse 17 costs 2800 USD.",
+      "source_ids": [
+        "A"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "A",
+      "text": "Equipment delivery to Almaty warehouse 17 costs 2800 USD."
+    },
+    {
+      "source_id": "B",
+      "text": "Equipment delivery to Almaty warehouse 22 costs 2400 USD."
+    }
+  ]
+}
