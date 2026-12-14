@@ -675,6 +675,21 @@ def _numbered_labels(text: str) -> frozenset[tuple[str, str]]:
     return frozenset((name.casefold(), digits) for name, digits in _NUMBERED_LABEL.findall(text))
 
 
+# Recognize a competing label even if the same role switches language.
+# This does not infer that two translated descriptions denote one location.
+_LABEL_ROLES = {"склад": "warehouse", "терминал": "terminal"}
+
+
+def _matches_label_scope(requested: frozenset[tuple[str, str]], offered: frozenset[tuple[str, str]]) -> bool:
+    """Require every literal selector and forbid other IDs for its role."""
+    if not requested.issubset(offered):
+        return False
+    if requested == offered:
+        return True
+    roles = {_LABEL_ROLES.get(name, name) for name, _ in requested}
+    return all(_LABEL_ROLES.get(name, name) not in roles for name, _ in offered - requested)
+
+
 @dataclass(frozen=True)
 class _NumericContext:
     text: str
@@ -872,7 +887,9 @@ class GroundingIndex:
         scoped_ids = []
         if len(labels) == 1:
             scoped_ids = [
-                key for key in candidate_ids if any(c.labels == labels for c in self._documents[key].numeric_contexts)
+                key
+                for key in candidate_ids
+                if any(_matches_label_scope(labels, c.labels) for c in self._documents[key].numeric_contexts)
             ]
         best_document_id: Optional[str] = None
         best_coverage = 0.0
@@ -922,7 +939,7 @@ class GroundingIndex:
             for document_id in candidate_ids:
                 document = self._documents[document_id]
                 for context in document.numeric_contexts:
-                    if clause_labels and context.labels != clause_labels:
+                    if clause_labels and not _matches_label_scope(clause_labels, context.labels):
                         continue
                     terms, numeric_facts, anchors = context.terms, context.facts, context.anchors
                     if anchors and not anchors.issubset(context_terms):
@@ -977,7 +994,9 @@ class GroundingIndex:
             if scoped_ids:
                 # Use the same bounded clause for offsets when a sentence
                 # contains two offers joined with a semicolon or conjunction.
-                scoped = (context for context in document.numeric_contexts if context.labels == labels)
+                scoped = (
+                    context for context in document.numeric_contexts if _matches_label_scope(labels, context.labels)
+                )
                 closest = max(scoped, key=lambda context: self._weighted_overlap(claim_terms, context.terms))
                 best_sentence = closest.text.strip()
             best_passage = self._best_passage(document, claim_terms)

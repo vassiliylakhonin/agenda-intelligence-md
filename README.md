@@ -117,7 +117,10 @@ claim uses the price from A and passes.
 
 Numeric matching preserves explicit numbered labels such as warehouse,
 terminal, invoice, depot, склад, терминал and накладная, including leading
-zeroes. Use separate clauses or excerpts for each offer. The check cannot
+zeroes. A clause can include other roles, so invoice 831 or terminal 4
+can accompany warehouse 17. Adding warehouse 22 to the same clause makes
+a price for warehouse 17 alone ambiguous. Use separate clauses or excerpts
+for each offer. The check cannot
 resolve address aliases, distinguish ownership of a warehouse or establish
 whether the quoted terms apply. Review mixed or ambiguous passages manually.
 
