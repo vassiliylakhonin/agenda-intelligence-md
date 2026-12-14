@@ -34,6 +34,19 @@ import { projectHandoffValue, prepareHandoff, handoffHtml, HANDOFF_CLIENT_SCRIPT
 // Browser presentation only. Runtime decisions are supplied by the controller.
 import { BASE_USDC_WALLET, DOCS_URL, PACKAGE_URL, REPOSITORY_URL, SUPPORT_CONTACT_EMAIL, SUPPORT_HOURS_LOCAL, VERSION, MIDDLE_CORRIDOR_DOCS_URL, TIER_MICRO_CHECK_USDC_AMOUNT, TIER_MICRO_DISPUTE_USDC_AMOUNT, TIER_PRO_USDC_AMOUNT } from "./profiles.js";
 
+// Match only a request to review an electronic road waybill handoff, not general freight.
+function ecmrReviewHint(text) {
+  if (typeof text !== 'string') return '';
+  if (!/\b(?:e[\s‐‑–-]?cmrs?|electronic road (?:consignment notes?|waybills?))\b/i.test(text)) return '';
+  const requestsReview = /\b(?:compar(?:e|es|ing|ison)|reconcil(?:e|es|ing|iation)|match(?:es|ing)?|verif(?:y|ying|ication)|check(?:s|ing)?|review(?:s|ing)?|validat(?:e|es|ing|ion)|discrepanc(?:y|ies))\b/i.test(text);
+  const handoff = /\b(?:handoff|hand[- ]?over|before and after|sent and received)\b/i.test(text);
+  const versions = /\b(?:two|both|pair of|2)\s+(?:(?:versions|copies)\s+of\s+(?:the\s+)?)?(?:e[\s‐‑–-]?cmrs?|electronic road (?:consignment notes?|waybills?))\b|\b(?:versions|copies)\s+of\s+(?:the\s+)?e[\s‐‑–-]?cmr\b/i.test(text);
+  if (!requestsReview || (!handoff && !versions)) return '';
+  return '<section aria-label="Suggested eCMR review"><h4>Compare an eCMR exchange</h4>'
+    + '<p>See which fields and cargo lines changed between two versions of the same shipment document. The demo uses synthetic files.</p>'
+    + '<p><a href="/research/ecmr-d25a-handoff?source=agenda-router#line-matching">See the eCMR comparison demo</a></p></section>';
+}
+
 export function createLandingRenderer({ originFromRequest, publicSiteOrigin, agentProfile, agentCard, escapeHtml, agentCardProtocolVersion, GATE_REQUEST_GUIDES, fleetDirectoryResponse, inputSchemaForProfile }) {
 function landingHtml(request, env, externalClient = false) {
   const origin = originFromRequest(request);
@@ -784,6 +797,7 @@ ${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="
 ${PAYMENT_CLIENT_SCRIPT}
 ${reviewSummary.toString()}
 ${reviewSummaryHtml.toString()}
+${agendaHome ? ecmrReviewHint.toString() : ''}
 ${reviewDeltaHtml.toString()}
 ${freeTrial ? trialFeedbackMailto.toString() : ''}
 ${freeTrial ? INTAKE_CLIENT_SCRIPT : ''}
@@ -1049,7 +1063,7 @@ async function runProfileExample(event, paid, reviewFlow) {
       agendaLastRoutingInput = JSON.stringify(payload);
       agendaLastRoutingQuestion = questionAtSubmission;` : ''}
       ${profile === 'critical_minerals_due_diligence' ? 'renderMineralWorkflow(review, payload);' : ''}
-      document.getElementById('profile-summary').innerHTML = reviewSummaryHtml(review, safeHtml, ${JSON.stringify(workflow)});
+      document.getElementById('profile-summary').innerHTML = ${agendaHome ? 'ecmrReviewHint(payload?.text) + ' : ''}reviewSummaryHtml(review, safeHtml, ${JSON.stringify(workflow)});
       ${freeTrial && isKazakhstan ? "var corridorActions=document.getElementById('corridor-owner-actions'); if(corridorActions) corridorActions.innerHTML = corridorOwnerActionsHtml(payload.request || payload, review, safeHtml);" : ''}
       ${freeTrial && profile === 'cis_secondary_sanctions' ? "var cisView=document.getElementById('cis-review-view'); if(cisView) cisView.innerHTML = cisReviewViewHtml(payload.request || payload, review, safeHtml);" : ''}
       ${freeTrial && profile === 'gulf_maritime_exposure' ? "var gulfView=document.getElementById('gulf-review-view'); if(gulfView) gulfView.innerHTML = gulfGateHtml(review.evaluation || review, safeHtml);" : ''}

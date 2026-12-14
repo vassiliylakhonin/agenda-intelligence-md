@@ -148,6 +148,35 @@ test('routing browser console uses the normal free tool without a wallet or camp
   assert.match(elements['profile-status'].textContent,/Tool refused/);
   assert.equal(elements['profile-result'].textContent,previousResult);
   assert.equal(elements['profile-summary'].innerHTML,previousSummary);
+
+  // Exercise the public form through the real request handler, not a mocked tool result.
+  context.fetch=(url,init)=>handleRequest(new Request(url,init),env);
+  question.value='We need to reconcile two eCMR waybills for the same road shipment to Almaty before onboarding a carrier.';
+  await submit();
+  const match = elements['profile-summary'].innerHTML.match(/href="([^"]+)">See the eCMR comparison demo/);
+  assert.ok(match,'the completed eCMR question should show its demo link');
+  const demo = new URL(match[1],'https://agendamcp.dpdns.org');
+  assert.equal(demo.hash,'#line-matching');
+  const demoResponse = await handleRequest(new Request(demo),env);
+  assert.equal(demoResponse.status,200);
+  const demoHtml = await demoResponse.text();
+  assert.match(demoHtml,/id="line-matching"/);
+  assert.match(demoHtml,/href="\/work-with-vassiliy#freight-handoff-review"/);
+  const contactResponse = await handleRequest(new Request(new URL('/work-with-vassiliy', demo)),env);
+  assert.equal(contactResponse.status,200);
+  assert.match(await contactResponse.text(),/id="freight-handoff-review"/);
+  elements['profile-request'].value=JSON.stringify({text:'Check the e-CMR handoff before and after transfer.'});
+  await context.runProfileExample({preventDefault(){},submitter:elements['profile-run-json']});
+  assert.match(elements['profile-summary'].innerHTML,/See the eCMR comparison demo/);
+  for(const text of [
+    'Compare two freight quotes for Almaty. Is eCMR required?',
+    'Can you reconcile two rail waybills for the same shipment?',
+    'How do I get started with eCMR?'
+  ]) {
+    question.value=text;
+    await submit();
+    assert.doesNotMatch(elements['profile-summary'].innerHTML,/See the eCMR comparison demo/,text);
+  }
 }));
 
 test('a previously paid legacy routing result remains recoverable without a new execution or network call',()=>quiet(async()=>{
