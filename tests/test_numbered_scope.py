@@ -1,4 +1,5 @@
 """Frozen, illustrative scope controls. No truth or market claims."""
+
 import json
 from pathlib import Path
 
@@ -29,12 +30,15 @@ def test_address_and_price_must_share_a_context(reverse):
     assert item["lexical_support"]["unmatched_numbers"] == ["2400"]
 
 
-@pytest.mark.parametrize("label,other", [
-    ("warehouse 17", "warehouse 22"),
-    ("warehouse 17", "terminal 17"),
-    ("invoice 031", "invoice 31"),
-    ("склад 17", "склад 22"),
-])
+@pytest.mark.parametrize(
+    "label,other",
+    [
+        ("warehouse 17", "warehouse 22"),
+        ("warehouse 17", "terminal 17"),
+        ("invoice 031", "invoice 31"),
+        ("склад 17", "склад 22"),
+    ],
+)
 def test_one_document_cannot_pool_distinct_identifiers(label, other):
     p = trial()
     claim = p["claims"][0]
@@ -46,11 +50,14 @@ def test_one_document_cannot_pool_distinct_identifiers(label, other):
     assert check(p)["packet_status"] == "packet_complete"
 
 
-@pytest.mark.parametrize("claim,source,status", [
-    ("Warehouse 17 costs 2400 USD.", "Warehouse 17 costs $2,400.", "packet_complete"),
-    ("Warehouse 17 costs 2400 USD.", "Warehouse 17 costs 2400 EUR.", "source_review_required"),
-    ("The team shipped 17 units.", "The team shipped 17 units.", "packet_complete"),
-])
+@pytest.mark.parametrize(
+    "claim,source,status",
+    [
+        ("Warehouse 17 costs 2400 USD.", "Warehouse 17 costs $2,400.", "packet_complete"),
+        ("Warehouse 17 costs 2400 USD.", "Warehouse 17 costs 2400 EUR.", "source_review_required"),
+        ("The team shipped 17 units.", "The team shipped 17 units.", "packet_complete"),
+    ],
+)
 def test_existing_units_and_counts(claim, source, status):
     p = trial()
     p["claims"][0].update(text=claim, source_ids=["A"])
@@ -68,7 +75,7 @@ def test_span_stays_on_target_when_price_is_in_another_clause(separator):
     item = check(p)
     assert item["packet_status"] == "source_review_required"
     support = item["lexical_support"]
-    span = a["text"][support["start_char"]:support["end_char"]]
+    span = a["text"][support["start_char"] : support["end_char"]]
     assert span.rstrip(".") == expected
 
 
