@@ -67,6 +67,7 @@ import { WORKER_TRIAL_PATH, trialProfile, trialPath, isMcpTrialTool, MCP_TRIAL_T
 import { WORKED_EXAMPLES, FOCUSED_WORKED_EXAMPLES } from './worked-examples.js';
 import { readBoundedJson, MAX_JSON_BODY_BYTES, jsonInputDiagnostics } from "./request-body.js";
 import { PUBLIC_SCHEMAS } from "./public-schemas.js";
+import { reviewSubsoilRight, subsoilDateErrors } from "./subsoil-right-check.js";
 import { trustPage } from "./trust-pages.js";
 import { createLandingRenderer, landingClientSource } from "./landing-ui.js";
 import { createTelemetry } from "./telemetry.js";
@@ -8601,6 +8602,12 @@ function criticalMineralsErrors(request) {
     if (request[field] !== undefined && (!Array.isArray(request[field]) || request[field].some(source => !source || typeof source !== "object" || typeof source.source_type !== "string"))) errors.push(`${field} must contain source objects with source_type`);
   }
   if (request.blockers !== undefined && (!Array.isArray(request.blockers) || request.blockers.some(value => typeof value !== "string"))) errors.push("blockers must contain strings");
+  if (Object.hasOwn(request, "subsoil_right_check")) {
+    const shape = mineralBaselineErrors(request.subsoil_right_check,
+      PUBLIC_SCHEMAS["schemas/v1/critical-minerals-due-diligence-request.schema.json"].properties.subsoil_right_check, "subsoil_right_check");
+    errors.push(...shape);
+    if (!shape.length) errors.push(...subsoilDateErrors(request.subsoil_right_check));
+  }
   if (Object.hasOwn(request, "lot_lineage")) {
     errors.push(...mineralBaselineErrors(request.lot_lineage,
       PUBLIC_SCHEMAS["schemas/v1/critical-minerals-due-diligence-request.schema.json"].properties.lot_lineage, "lot_lineage"));
@@ -8762,6 +8769,7 @@ function criticalMineralsResult(request, vizierMinerals = null) {
   });
 
   response.readiness_contract.owner_actions = dossier.owner_actions;
+  if (request.subsoil_right_check) response.subsoil_right_check = reviewSubsoilRight(request.subsoil_right_check);
 
   return {
     response: withEvaluationContract(response,{profile:"critical_minerals_due_diligence",request}),
