@@ -12125,6 +12125,101 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
               }
             },
             "description": "Optional single-step lot link check over caller-supplied records. This is a normalized projection inspired by UNTP 0.8.0 DTE / EPCIS 2.0, not validation of credentials or material origin."
+          },
+          "subsoil_right_check": {
+            "description": "Optional hosted Worker comparison of the four claim fields against one supplied registry excerpt. No network lookup, equity inference or change to dossier readiness. A registry excerpt more than 90 days old is treated as insufficient for this comparison.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "as_of",
+              "claim"
+            ],
+            "properties": {
+              "as_of": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "claim": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "instrument_id",
+                  "holder_bin",
+                  "right_kind",
+                  "end_on"
+                ],
+                "properties": {
+                  "instrument_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "pattern": "^[0-9A-Za-z][0-9A-Za-z -]{0,47}$"
+                  },
+                  "holder_bin": {
+                    "type": "string",
+                    "pattern": "^[0-9]{12}$"
+                  },
+                  "right_kind": {
+                    "type": "string",
+                    "enum": [
+                      "exploration_license",
+                      "extraction_license",
+                      "exploration_and_extraction_contract"
+                    ]
+                  },
+                  "end_on": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                }
+              },
+              "record": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "instrument_id",
+                  "holder_bin",
+                  "right_kind",
+                  "end_on",
+                  "checked_on",
+                  "source_url"
+                ],
+                "properties": {
+                  "instrument_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "pattern": "^[0-9A-Za-z][0-9A-Za-z -]{0,47}$"
+                  },
+                  "holder_bin": {
+                    "type": "string",
+                    "pattern": "^[0-9]{12}$"
+                  },
+                  "right_kind": {
+                    "type": "string",
+                    "enum": [
+                      "exploration_license",
+                      "extraction_license",
+                      "exploration_and_extraction_contract"
+                    ]
+                  },
+                  "end_on": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "checked_on": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "pattern": "^https://[^\\s]+$"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -12984,6 +13079,43 @@ export const MCP_TOOL_CONTRACTS = Object.freeze({
                 "const": true
               },
               "notice": {
+                "type": "string"
+              }
+            }
+          },
+          "subsoil_right_check": {
+            "description": "Optional results from the hosted Worker comparison. A match is not independent verification or clearance.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "issues",
+              "next_action",
+              "equity_status",
+              "boundary"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "needs_evidence",
+                  "needs_review",
+                  "matches_supplied_record"
+                ]
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "next_action": {
+                "type": "string"
+              },
+              "equity_status": {
+                "const": "not_assessed"
+              },
+              "boundary": {
                 "type": "string"
               }
             }
