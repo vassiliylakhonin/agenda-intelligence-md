@@ -1,5 +1,9 @@
 import { MOINTY_CASE_PATH, MOINTY_CASE_TITLE, MOINTY_CASE_DESCRIPTION } from './mointy-rail-case.js';
 
+import { KURYK_DELAY_PATH, KURYK_DELAY_TITLE, KURYK_DELAY_DESCRIPTION } from './kuryk-alat-delay-case.js';
+
+import { SHIPMENT_CARD_PATH, SHIPMENT_CARD_TITLE, SHIPMENT_CARD_DESCRIPTION } from './shipment-decision-card.js';
+
 // Published, read-only work samples. These are not callable A2A or MCP skills.
 export const PUBLIC_RESEARCH_CASES = Object.freeze([
   {
@@ -16,6 +20,20 @@ export const PUBLIC_RESEARCH_CASES = Object.freeze([
     path: '/research/ecmr-d25a-handoff',
     description: 'See how carrier and goods-line differences can survive UN/CEFACT D25A schema validation, with 20 synthetic electronic consignment note pairs.',
     queries: ['UNECE UN CEFACT eCMR D25A XML handoff example', 'how to compare sender and receiver eCMR freight data'],
+  },
+  {
+    id: 'shipment-decision-card',
+    title: SHIPMENT_CARD_TITLE,
+    path: SHIPMENT_CARD_PATH,
+    description: SHIPMENT_CARD_DESCRIPTION,
+    queries: ['compare freight rates terminal to warehouse on same scope', '中欧物流 两份报价 送仓费用 预约收货'],
+  },
+  {
+    id: 'kuryk-alat-departure-evidence',
+    title: KURYK_DELAY_TITLE,
+    path: KURYK_DELAY_PATH,
+    description: KURYK_DELAY_DESCRIPTION,
+    queries: ['Kuryk Alat ferry departure delay evidence', 'booked versus actual ferry departure with operator notice'],
   },
   {
     id: 'aktau-port-financing',
