@@ -857,6 +857,43 @@
           "type": "string"
         }
       }
+    },
+    "subsoil_right_check": {
+      "description": "Optional results from the hosted Worker comparison. A match is not independent verification or clearance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "issues",
+        "next_action",
+        "equity_status",
+        "boundary"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "needs_evidence",
+            "needs_review",
+            "matches_supplied_record"
+          ]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "next_action": {
+          "type": "string"
+        },
+        "equity_status": {
+          "const": "not_assessed"
+        },
+        "boundary": {
+          "type": "string"
+        }
+      }
     }
   },
   "$defs": {
