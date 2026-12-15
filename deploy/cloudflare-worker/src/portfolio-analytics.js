@@ -6,12 +6,14 @@ const PORTFOLIO_ENTRIES = ['research', 'freight', 'contact', 'page'];
 // Case entries are separate from outgoing portfolio-to-case clicks.
 const CONTACT_FUNNEL = ['copper', 'ecmr', 'aktau'];
 const CASE_ACTIONS = {
-  copper: ['copper_case_view', 'copper_download_click', 'copper_contact_click', 'copper_contact_visible'],
+  copper: ['copper_case_view', 'copper_download_click', 'copper_contact_click', 'copper_contact_visible', 'copper_review_email_click'],
   mointy: ['mointy_case_view', 'mointy_contact_click'],
-  ecmr: ['ecmr_case_view', 'ecmr_contact_click', 'ecmr_replay_open_click', 'ecmr_replay_result_displayed', 'ecmr_contact_visible'],
+  ecmr: ['ecmr_case_view', 'ecmr_contact_click', 'ecmr_replay_open_click', 'ecmr_replay_result_displayed', 'ecmr_contact_visible', 'ecmr_review_email_click'],
   aktau: ['aktau_case_view', 'aktau_contact_click', 'aktau_contact_visible']
 };
 const TEST_SOURCE = 'owner_test';
+const LINKEDIN_CASE_SOURCE = 'linkedin_ecmr_review';
+const LINKEDIN_CASE_CAMPAIGN = 'ecmr_review_2026_12';
 
 export const portfolioScript = `(() => {
   if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.webdriver) return;
@@ -40,6 +42,8 @@ export const portfolioScript = `(() => {
       } catch {}
     }
   }
+  if (page === 'ecmr' && tags.get('utm_source') === 'linkedin'
+    && tags.get('utm_campaign') === ${JSON.stringify(LINKEDIN_CASE_CAMPAIGN)}) source = ${JSON.stringify(LINKEDIN_CASE_SOURCE)};
   if (tags.get('owner_test') === '1') source = ${JSON.stringify(TEST_SOURCE)};
   const seen = new Set();
   const emit = action => {
@@ -87,7 +91,7 @@ export const portfolioScript = `(() => {
       emit(actions[2]);
     }
     const action = e.target.closest?.('a[data-portfolio-action]')?.dataset.portfolioAction;
-    if (action && (actions ? (action === actions[1] || (hasContactFunnel && action === contactAction)) : ${JSON.stringify(PORTFOLIO_ACTIONS.slice(1))}.includes(action))) emit(action);
+    if (action && (actions ? (action === actions[1] || (hasContactFunnel && action === contactAction) || (action === page + '_review_email_click' && actions.includes(action))) : ${JSON.stringify(PORTFOLIO_ACTIONS.slice(1))}.includes(action))) emit(action);
   };
   document.addEventListener('click', countClick);
   document.addEventListener('auxclick', countClick);
@@ -116,7 +120,7 @@ export async function recordPortfolioEvent(request, origin, log = event => conso
     const data = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(buffer.subarray(0,size)));
     if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== 3) return empty(400);
     const {action,source,entry} = data;
-    if (typeof entry !== 'string' || (!CHANNELS.includes(source) && source !== TEST_SOURCE)) return empty(400);
+    if (typeof entry !== 'string' || (!CHANNELS.includes(source) && source !== TEST_SOURCE && !(source === LINKEDIN_CASE_SOURCE && entry === 'ecmr'))) return empty(400);
     const valid = Object.hasOwn(CASE_ACTIONS, entry) ? CASE_ACTIONS[entry].includes(action)
       : PORTFOLIO_ENTRIES.includes(entry) && PORTFOLIO_ACTIONS.includes(action);
     if (!valid) return empty(400);
