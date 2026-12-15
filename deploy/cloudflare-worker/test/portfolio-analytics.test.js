@@ -312,10 +312,31 @@ for (const [entry,path,linkCount] of [
   }
 });
 
+test('shipment test-mode language switches preserve only the explicit owner marker', () => {
+  const links=[
+    {href:origin+'/research/shipment-decision-card?lang=zh-Hans'},
+    {href:origin+'/research/shipment-decision-card'},
+    {href:'https://example.com/'},
+  ];
+  vm.runInNewContext(portfolioScript,{
+    URL,URLSearchParams,navigator:{},window:{},location:{origin,hash:'',search:'?owner_test=1&private=not-forwarded'},
+    document:{body:{dataset:{portfolioPage:'shipment'}},visibilityState:'visible',referrer:'',
+      querySelectorAll:()=>links,addEventListener:()=>{}},
+    fetch:()=>Promise.resolve()
+  });
+  assert.deepEqual(links.map(x=>x.href), [
+    origin+'/research/shipment-decision-card?lang=zh-Hans&owner_test=1',
+    origin+'/research/shipment-decision-card?owner_test=1',
+    'https://example.com/'
+  ]);
+});
+
 test('case review links open distinct email drafts and measure genuine click intent, not submissions', async () => {
   for (const [entry, path, subject] of [
     ['ecmr','/research/ecmr-d25a-handoff','eCMR handoff review | Agenda'],
     ['copper','/research/copper-shipment-evidence','Copper lot evidence review | Agenda'],
+    ['shipment','/research/shipment-decision-card','Shipment quote review | Agenda'],
+    ['shipment','/research/shipment-decision-card?lang=zh-Hans','Shipment quote review | Agenda'],
   ]) {
     const page = await handleRequest(new Request(origin + path));
     assert.equal(page.status, 200);
@@ -339,7 +360,15 @@ test('case review links open distinct email drafts and measure genuine click int
     const query='?utm_source=linkedin&utm_medium=social&utm_campaign=ecmr_review_2026_12&private=not-recorded';
     const source=entry==='ecmr'?'linkedin_ecmr_review':'linkedin';
     assert.deepEqual(run(query),[entry+'_case_view',action].map(action=>({action,source,entry})));
-    assert.ok(run(query+'&owner_test=1').every(x=>x.source==='owner_test'));
+    const tests=run(query+'&owner_test=1');
+    assert.equal(tests.length,2);
+    for (const event of tests) {
+      assert.equal(event.source,'owner_test');
+      assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(event)),origin,row=>{
+        assert.equal(row.event,'agenda_portfolio_engagement_test');
+        assert.equal(row.action,event.action);
+      })).status,204);
+    }
     const result=await recordPortfolioEvent(invoke(JSON.stringify({action,entry,source})),origin,()=>{});
     assert.equal(result.status,204);
   }

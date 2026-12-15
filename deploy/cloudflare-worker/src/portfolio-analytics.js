@@ -9,6 +9,7 @@ const CASE_ACTIONS = {
   copper: ['copper_case_view', 'copper_download_click', 'copper_contact_click', 'copper_contact_visible', 'copper_review_email_click'],
   mointy: ['mointy_case_view', 'mointy_contact_click'],
   ecmr: ['ecmr_case_view', 'ecmr_contact_click', 'ecmr_replay_open_click', 'ecmr_replay_result_displayed', 'ecmr_contact_visible', 'ecmr_review_email_click'],
+  shipment: ['shipment_case_view', 'shipment_review_email_click'],
   aktau: ['aktau_case_view', 'aktau_contact_click', 'aktau_contact_visible']
 };
 const TEST_SOURCE = 'owner_test';
@@ -45,6 +46,14 @@ export const portfolioScript = `(() => {
   if (page === 'ecmr' && tags.get('utm_source') === 'linkedin'
     && tags.get('utm_campaign') === ${JSON.stringify(LINKEDIN_CASE_CAMPAIGN)}) source = ${JSON.stringify(LINKEDIN_CASE_SOURCE)};
   if (tags.get('owner_test') === '1') source = ${JSON.stringify(TEST_SOURCE)};
+  if (page === 'shipment' && source === ${JSON.stringify(TEST_SOURCE)}) {
+    for (const link of document.querySelectorAll?.('[data-shipment-language]') || []) {
+      const href = new URL(link.href);
+      if (href.origin !== location.origin) continue;
+      href.searchParams.set('owner_test', '1');
+      link.href = href.toString();
+    }
+  }
   const seen = new Set();
   const emit = action => {
     if (seen.has(action)) return;
