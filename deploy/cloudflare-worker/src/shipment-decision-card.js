@@ -1,4 +1,6 @@
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
+import { PORTFOLIO_SCRIPT } from './portfolio-analytics.js';
+import { SUPPORT_CONTACT_EMAIL } from './profiles.js';
 import { KURYK_DELAY_PATH } from './kuryk-alat-delay-case.js';
 
 export const SHIPMENT_CARD_PATH = '/research/shipment-decision-card';
@@ -9,6 +11,10 @@ const A_BASE = 3100;
 const A_LAST_MILE = 450;
 const B_WAREHOUSE = 3400;
 const WAREHOUSE = 'EU-WH-01';
+const DELAY_DAY_USD = 75;
+const WAIT_BASE = B_WAREHOUSE;
+const REROUTE_BASE = A_BASE + A_LAST_MILE;
+const BREAK_EVEN_DAYS = (REROUTE_BASE - WAIT_BASE) / DELAY_DAY_USD;
 
 // Both views use this fixture. Missing values are never treated as zero.
 function compare(lastMile) {
@@ -42,6 +48,13 @@ export function shipmentDecisionCardReplay() {
       estimated_arrival: {time:'02:00', status:'estimated'},
       receiving_slot: {time:'08:00', status:'confirmed'}
     },
+    delay_cost_example: {
+      wait_base_usd: WAIT_BASE, reroute_base_usd: REROUTE_BASE,
+      incremental_wait_cost_per_day_usd: DELAY_DAY_USD,
+      break_even_days: BREAK_EVEN_DAYS,
+      reroute_cheaper_from_whole_day: Math.floor(BREAK_EVEN_DAYS) + 1,
+      assumption: 'Equal scope; reroute cost includes delivery to the same warehouse and assumes no extra waiting charges.'
+    },
     next_worked_example: KURYK_DELAY_PATH
   };
 }
@@ -61,6 +74,12 @@ const COPY = {
     lower:q=>q.lower_cost_quote + ' is $' + q.difference_usd + ' cheaper to the same warehouse.',
     receiving:'Arrival is not a receiving appointment', eta:'Estimated warehouse arrival', slot:'Warehouse receiving slot',
     times:'Both times use the same fictional day and the warehouse’s local clock. Early arrival does not guarantee early unloading.',
+    delayHeading:'When does rerouting cost less than waiting?',
+    delayExample:'In a separate illustration, waiting starts at $3,400 and adds $75 per day; rerouting costs $3,550 to the same warehouse, with no extra waiting charge. The costs tie at two days. At three full days, rerouting is $75 cheaper.',
+    delayCaveat:'That is a cost comparison, not a booking recommendation. Before switching, confirm that the operator will accept this cargo on the proposed date, who pays for waiting, and what the policy actually says. Mark missing evidence as unconfirmed. Do not assume delay is insured.',
+    reviewHeading:'Compare two quotes for your shipment',
+    reviewPrompt:'Start with a redacted summary: the delivery point, the two quoted totals, and any waiting charges or receiving windows you know. No attachments or sensitive details in the first email.',
+    reviewAction:'Request a two-quote review', opensEmail:'Opens email',
     next:'Next example: Can we prove why a ferry departed late?', data:'Read the fixed synthetic data (JSON)'
   },
   'zh-Hans': {
@@ -77,6 +96,12 @@ const COPY = {
     lower:q=>'送到同一个仓库，' + q.lower_cost_quote + ' 便宜 ' + q.difference_usd + ' 美元。',
     receiving:'预计到仓不等于预约收货', eta:'预计到仓时间', slot:'仓库预约收货时段',
     times:'两个时间均为示例中同一天的仓库当地时间。提前到仓不代表能提前卸货。',
+    delayHeading:'等几天，改线才更便宜？',
+    delayExample:'另举一个例子：原路线到仓价为 3,400 美元，等待每天加收 75 美元；改线送到同一仓库为 3,550 美元，假设没有额外等待费。等两天，两种方案费用相同；等满三天，改线便宜 75 美元。',
+    delayCaveat:'这只是费用比较，不是订舱建议。改线前，先确认承运方能否在拟定日期接收这票货、等待费由谁承担，以及保单条款怎么写。没有凭证的事项标为未确认，不要默认延误有保险赔付。',
+    reviewHeading:'想比较你手上的两份报价？',
+    reviewPrompt:'可以先发一段脱敏说明：交货地点、两份报价金额，以及已知的等待费用或收货时段。首次联系不用发附件，也不要发敏感信息。',
+    reviewAction:'发邮件，请我核对两份报价', opensEmail:'打开邮件应用',
     next:'下一个案例：能否证明渡轮延迟出发的原因？', data:'查看固定示例数据（JSON）'
   }
 };
@@ -89,17 +114,18 @@ export function shipmentDecisionCardHtml(origin, lang, e) {
   const data = shipmentDecisionCardReplay();
   const [before, after] = data.scenarios;
   const link = origin + SHIPMENT_CARD_PATH;
+  const reviewHref = 'mailto:' + SUPPORT_CONTACT_EMAIL + '?subject=' + encodeURIComponent('Shipment quote review | Agenda');
   const title = t.headline + ' | Agenda Intelligence';
   const badge = state => '<span class="badge ' + state + '" data-status="' + state + '">' + e(t.labels[state]) + '</span>';
   const cost = (sum, state = sum === null ? 'missing' : 'confirmed') => money(sum) + ' ' + badge(state);
   const row = (label, left, right) => '<tr><th scope="row">' + e(label) + '</th><td>' + left + '</td><td>' + right + '</td></tr>';
-  const langLink = (key, label, href) => '<a hreflang="' + key + '" lang="' + key + '" href="' + href + '"' + (locale === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
+  const langLink = (key, label, href) => '<a data-shipment-language hreflang="' + key + '" lang="' + key + '" href="' + e(href) + '"' + (locale === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   return '<!doctype html><html lang="' + locale + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>' + e(title) + '</title><meta name="description" content="' + e(t.intro) + '">' +
     '<link rel="canonical" href="' + e(link + (locale === 'en' ? '' : '?lang=zh-Hans')) + '"><link rel="alternate" hreflang="en" href="' + e(link) + '"><link rel="alternate" hreflang="zh-Hans" href="' + e(link + '?lang=zh-Hans') + '">' +
     '<style>' + agendaEditorialCss + agendaNavCss +
     'section{margin:1.4rem 0}.language{display:flex;gap:1rem;flex-wrap:wrap}.language a[aria-current]{font-weight:750}.limits{padding:.75rem;background:#f1f5f3;border-left:3px solid #205a4c}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{text-align:left;vertical-align:top;padding:.55rem .4rem;border-bottom:1px solid #d9e5df;overflow-wrap:anywhere}caption{text-align:left;font-weight:750}.badge{display:inline-block;border:1px solid #bccfc5;border-radius:.3rem;padding:.02rem .25rem;color:#1c4940}.estimated{color:#674a14;border-color:#ecdabc}.missing{color:#802d24;border-color:#eed5d1}a{color:#205a4c;text-underline-offset:.2em}a:focus-visible{outline:3px solid #205a4c;outline-offset:3px}</style></head>' +
-    '<body class="agenda-editorial"><div lang="en">' + agendaNavHtml('projects') + '</div><main id="main-content"><header><p class="agenda-kicker">' + e(t.label) + '</p>' +
+    '<body class="agenda-editorial" data-portfolio-page="shipment"><div lang="en">' + agendaNavHtml('projects') + '</div><main id="main-content"><header><p class="agenda-kicker">' + e(t.label) + '</p>' +
     '<p class="language">' + langLink('zh-Hans','中文 · 发货方',SHIPMENT_CARD_PATH+'?lang=zh-Hans') + langLink('en','English · Consignee',SHIPMENT_CARD_PATH) + '</p>' +
     '<h1>' + e(t.headline) + '</h1><p>' + e(t.role) + ' · <code>' + data.shipment_id + ' · ' + data.origin_id + ' → ' + data.warehouse_id + '</code></p><p>' + e(t.intro) + '</p><p>' + e(t.fixedScope) + '</p><p class="limits">' + e(t.limits) + '</p></header>' +
     '<section class="table-scroll"><table><caption>' + e(t.scope) + '</caption><thead><tr><th scope="col">' + e(t.quote) + '</th><th scope="col">' + e(t.scope) + '</th><th scope="col">' + e(t.base) + ' (USD)</th></tr></thead>' +
@@ -111,5 +137,8 @@ export function shipmentDecisionCardHtml(origin, lang, e) {
     row(t.decision,e(t.noRank),'<strong>' + e(t.lower(after)) + '</strong>') + '</tbody></table></section>' +
     '<section><h2>' + e(t.receiving) + '</h2><ul><li>' + e(t.eta) + ': <strong>' + data.receiving.estimated_arrival.time + '</strong> ' + badge('estimated') + '</li>' +
     '<li>' + e(t.slot) + ': <strong>' + data.receiving.receiving_slot.time + '</strong> ' + badge('confirmed') + '</li></ul><p>' + e(t.times) + '</p></section>' +
-    '<p><a href="' + KURYK_DELAY_PATH + '"' + (locale === 'zh-Hans' ? ' hreflang="en"' : '') + '>' + e(t.next) + '</a></p><p><a href="' + SHIPMENT_CARD_PATH + '.json">' + e(t.data) + '</a></p></main></body></html>';
+    '<section aria-labelledby="delay-cost"><h2 id="delay-cost">' + e(t.delayHeading) + '</h2><p>' + e(t.delayExample) + '</p><p>' + e(t.delayCaveat) + '</p></section>' +
+    '<section aria-labelledby="shipment-review"><h2 id="shipment-review">' + e(t.reviewHeading) + '</h2><p>' + e(t.reviewPrompt) + '</p>' +
+    '<p><a data-portfolio-action="shipment_review_email_click" href="' + e(reviewHref) + '">' + e(t.reviewAction) + '</a> <small>(' + e(t.opensEmail) + ')</small></p></section>' +
+    '<p><a href="' + KURYK_DELAY_PATH + '"' + (locale === 'zh-Hans' ? ' hreflang="en"' : '') + '>' + e(t.next) + '</a></p><p><a href="' + SHIPMENT_CARD_PATH + '.json">' + e(t.data) + '</a></p></main><script src="' + PORTFOLIO_SCRIPT + '" defer></script></body></html>';
 }

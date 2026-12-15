@@ -21,6 +21,27 @@ purpose is neither authentication nor independent adoption. Historical owner
 feedback belongs in an exact-event analytical overlay in the private archive;
 do not rewrite source logs or classify neighbouring calls by time alone.
 
+## Shipment and eCMR contact intent
+
+In Workers Observability, select `agenda-intelligence-a2a` and count
+`event = agenda_portfolio_engagement` by `entry` and `action` over the same
+time window. For `shipment`, compare `shipment_case_view` with
+`shipment_review_email_click`; for `ecmr`, compare `ecmr_case_view` with
+`ecmr_review_email_click`. These are page views and mail-link activations,
+not unique people, messages sent, leads, or revenue. Read actual inbound
+emails separately (subjects begin `Shipment quote review` or
+`eCMR handoff review`); do not infer a click-to-email match.
+
+For a live smoke test, open the case with `?owner_test=1` (or append
+`&owner_test=1` for the Chinese shipment view), then activate the review link
+without sending the draft. The case view and click should appear under
+`agenda_portfolio_engagement_test` with `source = owner_test`; the shipment
+language switch preserves this flag but no arbitrary query values. This flag
+does not exclude page views from the separate Cloudflare Web Analytics product.
+Automation with `navigator.webdriver` and privacy opt-outs intentionally
+does not emit. The event payload has only bounded action, source and entry;
+do not log email details, cargo facts or the raw URL.
+
 ## Worker event contract
 
 | Source | Version | Additions |
