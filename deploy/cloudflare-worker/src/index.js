@@ -1,3 +1,4 @@
+import { KOUNRAD_PATH, kounradCaseHtml } from './kounrad-rights-case.js';
 import { A2A_FIRST_RUN } from './a2a-first-run.js';
 import {containsQuoteFragment} from './quote-fragment.js';
 import {COPPER_CASE_PATH, COPPER_DOSSIER_PATH, COPPER_AUDIT_REPLAY_PATH, copperCaseHtml, copperDossier} from './copper-evidence-case.js';
@@ -15552,7 +15553,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17494,6 +17495,16 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     return htmlResponse(request.method === "HEAD" ? null : projectDirectoryHtml({origin, escapeHtml}), 200, {
       "cache-control": "public, max-age=300",
       "x-content-type-options": "nosniff"
+    });
+  }
+
+  if ([KOUNRAD_PATH, KOUNRAD_PATH + "/"].includes(url.pathname)) {
+    if (deploymentProfile !== "agenda") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const origin = AGENDA_PUBLIC_ORIGIN;
+    if (origin !== url.origin || url.pathname.endsWith("/")) return Response.redirect(origin + KOUNRAD_PATH + url.search, 308);
+    return htmlResponse(request.method === "HEAD" ? null : kounradCaseHtml(origin, escapeHtml), 200, {
+      "cache-control":"public, max-age=300", "x-content-type-options":"nosniff"
     });
   }
 

@@ -131,7 +131,7 @@ ${agendaNavHtml('services')}
       <div class="row">
         <h3 id="evidence">AI citation checks and evidence review</h3>
         <p>Agenda helps reviewers spot missing references, check quoted passages against supplied text, and flag figures that need a closer look. It does not certify truth or authenticate sources.</p>
-        <div class="links"><a href="https://output-verification.agendamcp.dpdns.org/">Try the citation checker</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Source code</a><a href="${COPPER_CASE_PATH}">Copper shipment teaching case</a></div>
+        <div class="links"><a href="https://output-verification.agendamcp.dpdns.org/">Try the citation checker</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Source code</a><a href="${COPPER_CASE_PATH}">Copper shipment teaching case</a><a href="/research/kounrad-copper-rights">Kounrad copper rights evidence check</a></div>
       </div>
       <div class="row">
         <h3 id="agents">AI agent authorization and human oversight</h3>

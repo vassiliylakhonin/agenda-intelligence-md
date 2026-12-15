@@ -56,7 +56,7 @@ code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-
 <p><a class="cta" href="${COPPER_DOSSIER_PATH}" download="copper-shipment-example.json" data-portfolio-action="copper_download_click">Download the example dossier <span aria-hidden="true">↓</span></a></p>
 <section class="action" aria-labelledby="copper-review"><h2 id="copper-review">Check the evidence for one copper lot</h2>
 <p>Tell me which link you need to check, such as whether the refinery receipt matches the shipment. Start with a redacted summary, without attachments.</p>
-<p><a class="cta" data-portfolio-action="copper_review_email_click" href="mailto:${escapeHtml(SUPPORT_CONTACT_EMAIL)}?subject=Copper%20lot%20evidence%20review%20%7C%20Agenda">Request a one-lot evidence review</a> <small>(opens email)</small></p></section>
+<p><a class="cta" data-portfolio-action="copper_review_email_click" href="mailto:${escapeHtml(SUPPORT_CONTACT_EMAIL)}?subject=Copper%20lot%20evidence%20review%20%7C%20Agenda">Request a one-lot evidence review</a> <small>(opens email)</small></p><p>Checking rights to a copper asset instead? <a href="/research/kounrad-copper-rights">See who holds the Kounrad copper rights</a>.</p></section>
 <h2>What changed between the two dossiers?</h2>
 <div class="grid">
 <section class="card"><h3>A · Link established as supplied</h3><p>Loading time: <code>21 Mar 2025, 15:00 +09:00</code>. Separate offset: <code>+09:00</code>.</p><p>Departure: <code>22 Mar 2025, 23:00 +09:00</code>. The reported timestamps put loading before departure. <strong>Send for human approval.</strong></p></section>
