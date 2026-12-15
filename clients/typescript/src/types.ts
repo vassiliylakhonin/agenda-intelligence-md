@@ -698,6 +698,24 @@ export interface CriticalMineralsDueDiligenceRequest {
       };
     };
   };
+  /** Optional hosted Worker comparison of the four claim fields against one supplied registry excerpt. No network lookup, equity inference or change to dossier readiness. A registry excerpt more than 90 days old is treated as insufficient for this comparison. */
+  subsoil_right_check?: {
+    as_of: string;
+    claim: {
+      instrument_id: string;
+      holder_bin: string;
+      right_kind: "exploration_license" | "extraction_license" | "exploration_and_extraction_contract";
+      end_on: string;
+    };
+    record?: {
+      instrument_id: string;
+      holder_bin: string;
+      right_kind: "exploration_license" | "extraction_license" | "exploration_and_extraction_contract";
+      end_on: string;
+      checked_on: string;
+      source_url: string;
+    };
+  };
 }
 
 export interface CriticalMineralsDueDiligenceResponseReadinessNamedValue {
@@ -891,6 +909,14 @@ export interface CriticalMineralsDueDiligenceResponse {
     retry_unchanged_evidence: false;
     human_review_required: true;
     notice: string;
+  };
+  /** Optional results from the hosted Worker comparison. A match is not independent verification or clearance. */
+  subsoil_right_check?: {
+    status: "needs_evidence" | "needs_review" | "matches_supplied_record";
+    issues: string[];
+    next_action: string;
+    equity_status: "not_assessed";
+    boundary: string;
   };
 }
 
