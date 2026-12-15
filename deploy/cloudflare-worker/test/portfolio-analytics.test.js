@@ -311,3 +311,38 @@ for (const [entry,path,linkCount] of [
     assert.ok(rows.every(row=>row.event===(source==='owner_test'?'agenda_portfolio_engagement_test':'agenda_portfolio_engagement')));
   }
 });
+
+test('case review links open distinct email drafts and measure genuine click intent, not submissions', async () => {
+  for (const [entry, path, subject] of [
+    ['ecmr','/research/ecmr-d25a-handoff','eCMR handoff review | Agenda'],
+    ['copper','/research/copper-shipment-evidence','Copper lot evidence review | Agenda'],
+  ]) {
+    const page = await handleRequest(new Request(origin + path));
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    const action = entry + '_review_email_click';
+    const href = html.match(new RegExp('data-portfolio-action="' + action + '" href="(mailto:[^"]+)"'))?.[1];
+    assert.ok(href);
+    assert.equal(new URL(href).searchParams.get('subject'),subject);
+    const run = search => {
+      const sent=[], listeners={};
+      vm.runInNewContext(portfolioScript,{
+        URL,URLSearchParams,navigator:{},window:{},location:{hash:'',search},
+        document:{body:{dataset:{portfolioPage:entry}},visibilityState:'visible',referrer:'',
+          addEventListener:(name,fn)=>{listeners[name]=fn;}},
+        fetch:(url,init)=>{sent.push(JSON.parse(init.body));return Promise.resolve();}
+      });
+      const click = isTrusted => listeners.click({isTrusted,target:{closest:()=>({dataset:{portfolioAction:action}})}});
+      click(false);click(true);click(true);
+      return sent;
+    };
+    const query='?utm_source=linkedin&utm_medium=social&utm_campaign=ecmr_review_2026_12&private=not-recorded';
+    const source=entry==='ecmr'?'linkedin_ecmr_review':'linkedin';
+    assert.deepEqual(run(query),[entry+'_case_view',action].map(action=>({action,source,entry})));
+    assert.ok(run(query+'&owner_test=1').every(x=>x.source==='owner_test'));
+    const result=await recordPortfolioEvent(invoke(JSON.stringify({action,entry,source})),origin,()=>{});
+    assert.equal(result.status,204);
+  }
+  const mismatched={action:'copper_review_email_click',entry:'copper',source:'linkedin_ecmr_review'};
+  assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(mismatched)),origin,()=>assert.fail())).status,400);
+});
