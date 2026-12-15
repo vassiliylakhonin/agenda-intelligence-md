@@ -5,6 +5,7 @@ import {COPPER_AUDIT_REPLAY_FILENAME, copperAuditReplayArchive} from './copper-a
 import { PORTFOLIO_SCRIPT, PORTFOLIO_EVENT, portfolioScript, recordPortfolioEvent } from "./portfolio-analytics.js";
 import { ECMR_CASE_PATH, ecmrCaseHtml } from './ecmr-d25a-case.js';
 import { MOINTY_CASE_PATH, mointyRailCaseHtml } from './mointy-rail-case.js';
+import { SHIPMENT_CARD_PATH, shipmentDecisionCardHtml, shipmentDecisionCardReplay } from './shipment-decision-card.js';
 import { KURYK_DELAY_PATH, kurykDepartureReplay, kurykDelayHtml } from './kuryk-alat-delay-case.js';
 import { CAREC_REPLAY_PATH, carecReplayHtml, replayResult as carecReplayResult } from './carec-border-replay.js';
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
@@ -15551,7 +15552,7 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, COPPER_CASE_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17437,6 +17438,20 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       return jsonResponse(carecReplayResult(), 200, headers);
     }
     return htmlResponse(request.method === "HEAD" ? null : carecReplayHtml(origin, escapeHtml), 200, headers);
+  }
+
+  if ([SHIPMENT_CARD_PATH, SHIPMENT_CARD_PATH + "/", SHIPMENT_CARD_PATH + ".json"].includes(url.pathname)) {
+    if (deploymentProfile !== "agenda") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const origin = AGENDA_PUBLIC_ORIGIN;
+    const path = url.pathname.endsWith("/") ? SHIPMENT_CARD_PATH : url.pathname;
+    if (origin !== url.origin || path !== url.pathname) return Response.redirect(origin + path + url.search, 308);
+    const headers = {"cache-control":"public, max-age=300", "x-content-type-options":"nosniff"};
+    if (path.endsWith(".json")) {
+      if (request.method === "HEAD") return new Response(null, {headers:{...headers, "content-type":"application/json; charset=utf-8"}});
+      return jsonResponse(shipmentDecisionCardReplay(), 200, headers);
+    }
+    return htmlResponse(request.method === "HEAD" ? null : shipmentDecisionCardHtml(origin, url.searchParams.get("lang"), escapeHtml), 200, headers);
   }
 
   if ([KURYK_DELAY_PATH, KURYK_DELAY_PATH + "/", KURYK_DELAY_PATH + ".json"].includes(url.pathname)) {
