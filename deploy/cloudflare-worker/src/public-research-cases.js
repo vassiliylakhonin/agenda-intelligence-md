@@ -1,3 +1,4 @@
+import { KOUNRAD_PATH, KOUNRAD_TITLE, KOUNRAD_DESCRIPTION } from './kounrad-rights-case.js';
 import { MOINTY_CASE_PATH, MOINTY_CASE_TITLE, MOINTY_CASE_DESCRIPTION } from './mointy-rail-case.js';
 
 import { KURYK_DELAY_PATH, KURYK_DELAY_TITLE, KURYK_DELAY_DESCRIPTION } from './kuryk-alat-delay-case.js';
@@ -34,6 +35,13 @@ export const PUBLIC_RESEARCH_CASES = Object.freeze([
     path: KURYK_DELAY_PATH,
     description: KURYK_DELAY_DESCRIPTION,
     queries: ['Kuryk Alat ferry departure delay evidence', 'booked versus actual ferry departure with operator notice'],
+  },
+  {
+    id: 'kounrad-copper-rights',
+    title: KOUNRAD_TITLE,
+    path: KOUNRAD_PATH,
+    description: KOUNRAD_DESCRIPTION,
+    queries: ['Kounrad copper subsoil contract 2447 Sary Kazna CAML', 'who holds the Kounrad copper rights'],
   },
   {
     id: 'aktau-port-financing',
