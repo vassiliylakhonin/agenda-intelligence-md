@@ -124,4 +124,4 @@ sorts after its metadata prerelease. Do not republish or retag an existing relea
 - installed memo replay module over the 13 synthetic cases, source fingerprints
   and incomplete-coverage refusal, without model API calls
 
-It runs after a successful `Release` workflow and can also be run manually with a package version.
+It runs after a successful GitHub `Release` workflow or a successful manual\n`Publish to PyPI` run from the default branch. The smoke job checks out the\npublisher's exact source commit and installs the released package from PyPI.\nIt does not build, publish, or retag the package.\n\nTo smoke-test an already published package manually, set `version`. If its\nexpected `v<version>` tag does not exist, also set `source_commit` to the full\nSHA of a reviewed checkout with that version in `pyproject.toml`. The job\nchecks that the checkout and requested PyPI version agree. This verifies the\npublished package against that source's smoke fixtures, not artifact provenance.

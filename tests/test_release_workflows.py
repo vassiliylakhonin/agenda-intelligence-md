@@ -50,3 +50,17 @@ def test_sanctions_watchdog_preserves_a_recovery_artifact_before_failing_stale_p
 
 def test_sanctions_index_has_only_one_scheduled_workflow():
     assert not (ROOT / ".github/workflows/refresh-sanctions-index.yml").exists()
+
+
+def test_post_release_smoke_covers_tag_and_manual_publish_without_upload():
+    workflow = (ROOT / ".github/workflows/post-release-smoke.yml").read_text()
+
+    assert 'workflows: ["Release", "Publish to PyPI"]' in workflow
+    assert "github.event.workflow_run.head_repository.full_name == github.repository" in workflow
+    assert "github.event.workflow_run.head_branch == github.event.repository.default_branch" in workflow
+    assert "UPSTREAM_SHA: ${{ github.event.workflow_run.head_sha }}" in workflow
+    assert "source_commit:" in workflow
+    assert "Source version differs from requested published version" in workflow
+    assert "persist-credentials: false" in workflow
+    assert "pypa/gh-action-pypi-publish" not in workflow
+    assert "contents: read" in workflow
