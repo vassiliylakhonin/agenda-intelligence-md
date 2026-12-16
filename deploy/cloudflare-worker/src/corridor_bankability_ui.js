@@ -1,7 +1,7 @@
 import { PAYMENT_CLIENT_SCRIPT } from "./payment-client.js";
 import { AGENDA_PUBLIC_ORIGIN } from "./web-discovery.js";
 
-const BANKABILITY_PAGE_PATH = "/corridor-bankability-screener";
+export const BANKABILITY_PAGE_PATH = "/corridor-bankability-screener";
 const BANKABILITY_CANONICAL_URL = AGENDA_PUBLIC_ORIGIN + BANKABILITY_PAGE_PATH;
 import { BASE_USDC_CONTRACT, BASE_USDC_WALLET, SUPPORT_CONTACT_EMAIL, TIER_BANKABILITY_DOSSIER_USDC_AMOUNT, VERSION } from "./profiles.js";
 

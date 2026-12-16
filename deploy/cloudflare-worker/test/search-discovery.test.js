@@ -115,3 +115,70 @@ test('IndexNow ownership file returns exact UTF-8 key only on canonical Agenda G
     assert.equal((await probe(origin + path)).status, 404);
   }
 });
+
+test('Agenda overview is unconditional HTML and duplicates the editorial home without changing machine discovery', async () => {
+  const root = aliases[0][1];
+  const url = root + '/overview';
+  const humanHome = await probe(root + '/', { headers: html });
+  const homeBody = await humanHome.text();
+  for (const headers of [{}, { accept: '*/*' }, { accept: 'application/json' }]) {
+    const overview = await probe(url, { headers });
+    assert.equal(overview.status, 200);
+    assert.match(overview.headers.get('content-type'), /^text\/html/);
+    assert.equal(overview.headers.get('cache-control'), humanHome.headers.get('cache-control'));
+    assert.equal(overview.headers.get('vary'), null);
+    const body = await overview.text();
+    assert.match(body, /<body[\s>]/);
+    assert.match(body, /class="agenda-brand" href="\/overview"/);
+    assert.equal(body, homeBody.replace(/<meta name="msvalidate\.01"[^>]*>/, ''));
+    assert.ok(body.includes(`rel="canonical" href="${url}"`));
+    assert.ok(body.includes(`property="og:url" content="${url}"`));
+  }
+  const head = await probe(url, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.match(head.headers.get('content-type'), /^text\/html/);
+  assert.equal(await head.text(), '');
+  assert.equal((await probe(url, { method: 'POST' })).status, 404);
+  for (const headers of [{}, { accept: '*/*' }, { accept: 'application/json' }]) {
+    const machineHome = await probe(root + '/', { headers });
+    assert.match(machineHome.headers.get('content-type'), /^application\/json/);
+    assert.equal(machineHome.headers.get('vary'), 'Accept');
+    const { checked_at: rootCheck, ...rootHealth } = await machineHome.json();
+    const { checked_at: healthCheck, ...health } = await (await probe(root + '/health', { headers })).json();
+    assert.ok(Number.isFinite(Date.parse(rootCheck)));
+    assert.ok(Number.isFinite(Date.parse(healthCheck)));
+    assert.deepEqual(rootHealth, health);
+  }
+  for (const origin of [aliases[0][0], ...aliases[1]]) {
+    assert.equal((await probe(origin + '/overview')).status, 404);
+  }
+  const response = await probe(root + '/project-directory', { headers: { accept: '*/*' } });
+  assert.match(await response.text(), /class="agenda-brand" href="\/overview"/);
+});
+
+test('canonical Agenda sitemap promotes only the HTML overview and canonical bankability screener', async () => {
+  const root = aliases[0][1];
+  const screener = root + '/corridor-bankability-screener';
+  const xml = await (await probe(root + '/sitemap.xml')).text();
+  assert.ok(xml.includes(`<loc>${root}/overview</loc>`));
+  assert.ok(xml.includes(`<loc>${screener}</loc>`));
+  assert.ok(xml.includes(`<loc>${root}/work-with-vassiliy</loc>`));
+  assert.ok(!xml.includes(`<loc>${root}/</loc>`));
+  for (const former of ['/bankability', '/corridor-bankability']) {
+    assert.ok(!xml.includes(`<loc>${root}${former}</loc>`));
+    const redirect = await probe(root + former);
+    assert.equal(redirect.status, 308);
+    assert.equal(redirect.headers.get('location'), screener);
+  }
+  const screen = await probe(screener);
+  assert.equal(screen.status, 200);
+  assert.match(screen.headers.get('content-type'), /^text\/html/);
+  assert.ok((await screen.text()).includes(`rel="canonical" href="${screener}"`));
+  const robots = await (await probe(root + '/robots.txt')).text();
+  assert.ok(robots.includes(`Sitemap: ${root}/sitemap.xml`));
+  assert.match(robots, /Content-Signal: ai-train=no, search=yes, ai-input=yes/);
+  for (const origin of [aliases[0][0], ...aliases[1]]) {
+    const alternateXml = await (await probe(origin + '/sitemap.xml')).text();
+    assert.ok(!alternateXml.includes('/overview</loc>'));
+  }
+});

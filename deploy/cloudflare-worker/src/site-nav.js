@@ -56,8 +56,8 @@ export const agendaNavCss = `
 }
 `;
 
-export function agendaNavHtml(active, section = false) {
-  return `<header class="agenda-masthead"><nav class="agenda-nav" aria-label="Site"><a class="agenda-brand" href="/"${active === 'home' ? ' aria-current="page"' : ''}>Agenda Intelligence</a>${
+export function agendaNavHtml(active, section = false, homePath = "/") {
+  return `<header class="agenda-masthead"><nav class="agenda-nav" aria-label="Site"><a class="agenda-brand" href="${homePath}"${active === 'home' ? ' aria-current="page"' : ''}>Agenda Intelligence</a>${
     items.map(([key, href, label]) => `<a href="${href}"${active === key ? ` aria-current="${section ? 'location' : 'page'}"` : ''}>${label}</a>`).join('')
   }</nav></header>`;
 }

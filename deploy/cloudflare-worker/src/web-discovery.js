@@ -4,6 +4,7 @@ import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { publishedCaseListHtml } from './public-research-cases.js';
 
 export const AGENDA_PUBLIC_ORIGIN = 'https://agendamcp.dpdns.org';
+export const AGENDA_OVERVIEW_PATH = '/overview';
 export const PROJECT_DIRECTORY_PATH = '/project-directory';
 
 export const PUBLIC_PROJECT_GROUPS = [
@@ -58,7 +59,7 @@ ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min
 .skip{position:absolute;z-index:5;left:1rem;top:1rem;background:#fff;padding:.5rem 1rem;transform:translateY(-200%)}.skip:focus{transform:none}
 ${agendaEditorialCss}
 ${agendaNavCss}</style>
-</head><body class="agenda-editorial"><a class="skip" href="#main-content">Skip to content</a>${agendaNavHtml('projects')}
+</head><body class="agenda-editorial"><a class="skip" href="#main-content">Skip to content</a>${agendaNavHtml('projects', false, AGENDA_OVERVIEW_PATH)}
 <main id="main-content"><p class="agenda-kicker">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Central Asian trade and transport</h1>
 <p class="lead">Compare a freight handoff, verify a transport project update, or check a document pack before review. Start with a published case; no account is needed to read it.</p>
 <section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2><ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
