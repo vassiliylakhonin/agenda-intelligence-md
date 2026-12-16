@@ -51,6 +51,7 @@ def test_sanctions_watchdog_preserves_a_recovery_artifact_before_failing_stale_p
 def test_sanctions_index_has_only_one_scheduled_workflow():
     assert not (ROOT / ".github/workflows/refresh-sanctions-index.yml").exists()
 
+
 def test_post_release_smoke_covers_tag_and_manual_publish_without_upload():
     workflow = (ROOT / ".github/workflows/post-release-smoke.yml").read_text()
 
