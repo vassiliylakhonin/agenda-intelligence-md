@@ -28,3 +28,13 @@ test('eCMR public example explains why valid XML can still need line matching re
  assert.match(html, /unchanged control with no agreed line key/);
  assert.match(section, /\/blob\/main\/examples\/ecmr-d25a-handoff\/results\.json/);
 });
+test('eCMR first screen links the exact carrier-loss pair and a scoped review', async () => {
+  const html = await (await req(ECMR_CASE_PATH)).text();
+  const first = html.split('<details class="panel replay"')[0];
+  for (const file of ['sender.xml', 'receiver.xml']) {
+    assert.match(first, new RegExp('/blob/[a-f0-9]{40}/examples/ecmr-d25a-handoff/fixtures/missing_carrier/' + file));
+  }
+  for (const value of ['DEMO-CARRIER-013', 'python -m unittest -v test_offline_fixtures.py', 'does not rerun XSD validation', 'data-portfolio-action="ecmr_review_email_click"', 'No attachments in the first email.']) {
+    assert.ok(first.includes(value), value);
+  }
+});
