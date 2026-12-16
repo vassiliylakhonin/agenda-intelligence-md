@@ -15515,6 +15515,23 @@ function isPublicFleetHost(hostname) {
   return hostname === 'agendamcp.dpdns.org' || hostname.endsWith('.agendamcp.dpdns.org');
 }
 
+// Only these known public HTML aliases move; machine endpoints keep their
+// existing serving origin and the JSON response at the home URL is unchanged.
+const LEGACY_HTML_HOME_ORIGINS = new Map([
+  ['agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev', AGENDA_PUBLIC_ORIGIN],
+  ['corridor-sanctions-assistant-a2a.vassiliy-lakhonin.workers.dev', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org']
+]);
+const CANONICAL_HTML_HOME_ORIGINS = new Set(LEGACY_HTML_HOME_ORIGINS.values());
+
+function requestsHtmlHome(request) {
+  return (request.headers.get('accept') || '').split(',').some(value => {
+    const [mime, ...parameters] = value.trim().toLowerCase().split(';');
+    if (mime.trim() !== 'text/html') return false;
+    const quality = parameters.find(parameter => /^\s*q\s*=/.test(parameter));
+    return quality === undefined || Number(quality.split('=')[1]) > 0;
+  });
+}
+
 function publicSiteOrigin(request, env = {}) {
   const origin = originFromRequest(request);
   const url = new URL(origin);
@@ -17550,12 +17567,24 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     });
   }
 
-  if (request.method === "GET" && url.pathname === "/") {
+  if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
     const headers = { ...aiCatalogHeaders(request), vary: "Accept" };
-    if (acceptsHtml(request)) {
-      return htmlResponse(landingHtml(request, env, true), 200, headers);
+    if (requestsHtmlHome(request)) {
+      const preferred = LEGACY_HTML_HOME_ORIGINS.get(url.hostname);
+      if (preferred) {
+        return new Response(null, {
+          status: 308,
+          headers: { location: preferred + '/' + url.search, vary: 'Accept', 'cache-control': 'no-store' }
+        });
+      }
+      if (request.method === "HEAD" && CANONICAL_HTML_HOME_ORIGINS.has(url.origin)) {
+        return htmlResponse(null, 200, headers);
+      }
     }
-    return jsonResponse(healthInfo(request, env), 200, headers);
+    if (request.method === "GET") {
+      if (acceptsHtml(request)) return htmlResponse(landingHtml(request, env, true), 200, headers);
+      return jsonResponse(healthInfo(request, env), 200, headers);
+    }
   }
 
   if (request.method === "GET" && url.pathname === "/health/dependencies") {
