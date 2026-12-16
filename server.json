@@ -20,7 +20,7 @@
       }
     }
   ],
-  "websiteUrl": "https://agendamcp.dpdns.org/",
+  "websiteUrl": "https://agendamcp.dpdns.org/overview",
   "remotes": [
     {
       "type": "streamable-http",
