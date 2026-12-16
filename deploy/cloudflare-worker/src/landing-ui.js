@@ -1,6 +1,6 @@
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
-import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH } from './web-discovery.js';
+import { AGENDA_PUBLIC_ORIGIN, AGENDA_OVERVIEW_PATH, PROJECT_DIRECTORY_PATH } from './web-discovery.js';
 import { publishedCaseListHtml } from './public-research-cases.js';
 import { TRIAL_NEXT_STEPS_SCRIPT } from './trial-next-steps.js';
 import { MINERAL_WORKFLOW_CLIENT_SCRIPT } from './mineral-workflow-client.js';
@@ -53,6 +53,11 @@ function landingHtml(request, env, externalClient = false) {
   const canonicalOrigin = publicSiteOrigin(request, env);
   const profile = agentProfile(request, env);
   const agendaHome = profile === 'agenda';
+  const currentUrl = new URL(request.url);
+  const agendaPublicPage = agendaHome && origin === AGENDA_PUBLIC_ORIGIN &&
+    (currentUrl.pathname === '/' || currentUrl.pathname === AGENDA_OVERVIEW_PATH);
+  const homePath = agendaPublicPage ? AGENDA_OVERVIEW_PATH : '/';
+  const canonicalPage = canonicalOrigin + homePath;
   const pageParams = new URL(request.url).searchParams;
   const publicGate = fleetDirectoryResponse().gates.find(gate => gate.profile === profile);
   const mcpUrl = escapeHtml(`${canonicalOrigin}/mcp/agent`);
@@ -90,7 +95,7 @@ function landingHtml(request, env, externalClient = false) {
       : `Base calls are free${rateLimitPerHour(env) && env.AGENDA_USAGE ? `, up to ${rateLimitPerHour(env)} per hour (best effort)` : ''}; optional paid tools have separate prices.`;
   const structuredData = {
     '@context': 'https://schema.org', '@type': ['SoftwareApplication', 'WebAPI'],
-    name: card.name, url: canonicalOrigin + '/', description: PRODUCT_WORKFLOWS[profile]?.get || card.name,
+    name: card.name, url: canonicalPage, description: PRODUCT_WORKFLOWS[profile]?.get || card.name,
     applicationCategory: 'BusinessApplication', operatingSystem: 'Web',
     documentation: canonicalOrigin + '/api/openapi.json',
     termsOfService: canonicalOrigin + '/terms',
@@ -216,10 +221,10 @@ function landingHtml(request, env, externalClient = false) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(presentation[0])}</title>
 <meta name="description" content="${escapeHtml(tagline)}">
-<link rel="canonical" href="${escapeHtml(canonicalOrigin)}/">
+<link rel="canonical" href="${escapeHtml(canonicalPage)}">
 ${agendaHome && origin === AGENDA_PUBLIC_ORIGIN && new URL(request.url).pathname === "/" ? '<meta name="msvalidate.01" content="EF3FA7F38F3BA2E321E9DFBDC3421257">' : ""}
 <meta property="og:type" content="website">
-<meta property="og:url" content="${escapeHtml(canonicalOrigin)}/">
+<meta property="og:url" content="${escapeHtml(canonicalPage)}">
 <meta property="og:title" content="${escapeHtml(presentation[0])}">
 <meta property="og:description" content="${escapeHtml(tagline)}">
 <script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, '\\u003c')}</script>
@@ -330,7 +335,7 @@ ${agendaNavCss}` : ''}
 </style>
 </head>
 <body${agendaHome ? ' class="agenda-editorial agenda-home"' : ''}>
-${agendaHome ? agendaNavHtml('home') : `<header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site"><a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">All projects</a><a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>`}
+${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/">${escapeHtml(presentation[0].split(' | ', 1)[0])}</a><nav class="site-nav" aria-label="Site"><a href="${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH}">All projects</a><a href="${origin}/trust">Trust &amp; limitations</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/terms">Terms</a></nav></div></header>`}
 <main>
   ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
   ${agendaHome ? '<p class="agenda-kicker">Evidence review tools by Vassiliy Lakhonin</p>' : ''}

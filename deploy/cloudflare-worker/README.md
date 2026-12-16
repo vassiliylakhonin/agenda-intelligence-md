@@ -30,6 +30,7 @@ documented in [Bankability continuation](../../docs/deployment/bankability-conti
 | Method | Path | Content negotiation | Purpose |
 |---|---|---|---|
 | GET | `/` | `text/html` -> HTML landing; otherwise JSON health | Discovery entry point |
+| GET / HEAD | `/overview` | Always HTML on the canonical Agenda origin only | Indexable public landing; use `/health` for JSON health |
 | GET | `/health` | Always JSON | Backward-compatible health check for scripts |
 | GET | `/status` | Always JSON | Status info for uptime monitors; includes version + boundary flags |
 | GET | `/.well-known/agent-card.json` | Always JSON | A2A agent card |

@@ -78,14 +78,15 @@ test('every profile landing links its MCP setup and uses a search sitemap for pu
     const env = {AGENT_PROFILE: gate.profile};
     const page = await (await handleRequest(new Request(origin + '/', {headers: {accept: 'text/html'}}), env)).text();
     titles.add(page.match(/<title>([^<]+)<\/title>/)?.[1]);
-    assert.ok(page.includes(`<link rel="canonical" href="${origin}/">`));
+    const homePath = gate.profile === 'agenda' ? '/overview' : '/';
+    assert.ok(page.includes(`<link rel="canonical" href="${origin}${homePath}">`));
     assert.ok(page.includes(`id="mcp-url" value="${gate.mcp_endpoint}"`));
     assert.ok(page.includes(`<code>${gate.tool_name}</code>`));
     assert.ok(page.includes(`href="${gate.example_url}"`));
     assert.ok(page.includes('href="#connect-mcp"'));
     const sitemap = await (await handleRequest(new Request(origin + '/sitemap.xml'), env)).text();
     const publicPaths = gate.profile === 'agenda'
-      ? ['/', '/work-with-vassiliy', '/project-directory', '/research/aktau-port-financing', '/research/kazakhstan-china-border-crossing-times', '/research/ecmr-d25a-handoff', '/research/kuryk-alat-departure-evidence', '/research/shipment-decision-card', '/research/copper-shipment-evidence', '/research/kounrad-copper-rights', '/research/mointy-kyzylzhar-railway', '/research/north-south-rail-evidence', '/trust', '/privacy', '/terms', '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+      ? ['/overview', '/corridor-bankability-screener', '/work-with-vassiliy', '/project-directory', '/research/aktau-port-financing', '/research/kazakhstan-china-border-crossing-times', '/research/ecmr-d25a-handoff', '/research/kuryk-alat-departure-evidence', '/research/shipment-decision-card', '/research/copper-shipment-evidence', '/research/kounrad-copper-rights', '/research/mointy-kyzylzhar-railway', '/research/north-south-rail-evidence', '/trust', '/privacy', '/terms', '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
     assert.equal(sitemap.match(/<loc>/g).length, publicPaths.length);
     for (const path of publicPaths) assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), `${gate.profile} sitemap should include ${path}`);
     assert.doesNotMatch(sitemap, /\.well-known|openapi\.json|llms\.txt/);

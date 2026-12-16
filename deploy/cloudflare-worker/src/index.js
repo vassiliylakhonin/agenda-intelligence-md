@@ -10,7 +10,7 @@ import { SHIPMENT_CARD_PATH, shipmentDecisionCardHtml, shipmentDecisionCardRepla
 import { KURYK_DELAY_PATH, kurykDepartureReplay, kurykDelayHtml } from './kuryk-alat-delay-case.js';
 import { CAREC_REPLAY_PATH, carecReplayHtml, replayResult as carecReplayResult } from './carec-border-replay.js';
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
-import { AGENDA_PUBLIC_ORIGIN, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
+import { AGENDA_PUBLIC_ORIGIN, AGENDA_OVERVIEW_PATH, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
 import { publishedCaseCatalog, publishedCaseGuide } from './public-research-cases.js';
 import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
 import { NORTH_SOUTH_CASE_PATH, northSouthCaseHtml } from './north-south-rail-case.js';
@@ -228,7 +228,7 @@ import {
 } from "./settlement.js";
 import { handleSampleDossierRequest, handleDossierExportRequest } from "./sample_dossier.js";
 import { handleExplorerRequest } from "./explorer.js";
-import { handleBankabilityUiRequest } from "./corridor_bankability_ui.js";
+import { BANKABILITY_PAGE_PATH, handleBankabilityUiRequest } from "./corridor_bankability_ui.js";
 import {
   MCP_ENDPOINT_PATH,
   MCP_AGENT_ENDPOINT_PATH,
@@ -15580,8 +15580,9 @@ function sitemapXml(request, env) {
   const origin = publicSiteOrigin(request, env);
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
+  const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
   const paths = agentProfile(request, env) === 'agenda'
-    ? ['/', RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17164,7 +17165,8 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
 
 
   if (request.method === "GET") {
-    await logFunnelEvent(request, funnelStepForPath(url.pathname), env);
+    const overview = url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === AGENDA_OVERVIEW_PATH;
+    await logFunnelEvent(request, overview ? 'landing' : funnelStepForPath(url.pathname), env);
   }
 
   if (url.pathname === CIS_REVIEW_INTAKE_PATH && request.method === "OPTIONS") {
@@ -17590,6 +17592,11 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       "cache-control": "public, max-age=300",
       "x-content-type-options": "nosniff"
     });
+  }
+
+  if (url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === AGENDA_OVERVIEW_PATH &&
+      (request.method === "GET" || request.method === "HEAD")) {
+    return htmlResponse(request.method === "HEAD" ? null : landingHtml(request, env, true), 200, aiCatalogHeaders(request));
   }
 
   if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
