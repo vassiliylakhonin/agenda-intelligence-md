@@ -75,3 +75,22 @@ test('Bing verification appears exactly once in canonical Agenda home head only'
     assert.doesNotMatch(await (await probe(url, { headers: html })).text(), /msvalidate\.01/);
   }
 });
+
+test('official Bing verification XML is a canonical-root GET/HEAD file without Accept negotiation', async () => {
+  const path = '/BingSiteAuth.xml';
+  const root = aliases[0][1];
+  const xml = '<?xml version="1.0"?>\n<users>\n\t<user>EF3FA7F38F3BA2E321E9DFBDC3421257</user>\n</users>\n';
+  for (const headers of [{}, { accept: '*/*' }, { accept: 'application/json' }]) {
+    const response = await probe(root + path, { headers });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^application\/xml/);
+    assert.equal(await response.text(), xml);
+  }
+  const head = await probe(root + path, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  assert.equal((await probe(root + path, { method: 'POST' })).status, 404);
+  for (const origin of [aliases[0][0], ...aliases[1], 'https://output-verification.agendamcp.dpdns.org']) {
+    assert.equal((await probe(origin + path)).status, 404);
+  }
+});

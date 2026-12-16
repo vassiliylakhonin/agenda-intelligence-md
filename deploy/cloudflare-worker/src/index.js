@@ -15522,6 +15522,9 @@ const LEGACY_HTML_HOME_ORIGINS = new Map([
   ['corridor-sanctions-assistant-a2a.vassiliy-lakhonin.workers.dev', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org']
 ]);
 const CANONICAL_HTML_HOME_ORIGINS = new Set(LEGACY_HTML_HOME_ORIGINS.values());
+// Bing Webmaster Tools public site-verification file, issued for Agenda root.
+const BING_SITE_AUTH_XML = '<?xml version="1.0"?>\n<users>\n\t<user>EF3FA7F38F3BA2E321E9DFBDC3421257</user>\n</users>\n';
+
 
 function requestsHtmlHome(request) {
   return (request.headers.get('accept') || '').split(',').some(value => {
@@ -17008,6 +17011,16 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
 
 async function handleRequestInner(request, env = {}, ctx = {}) {
   const url = new URL(request.url);
+  if (url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === '/BingSiteAuth.xml' &&
+      (request.method === 'GET' || request.method === 'HEAD')) {
+    return new Response(request.method === 'HEAD' ? null : BING_SITE_AUTH_XML, {
+      headers: {
+        'content-type': 'application/xml; charset=utf-8',
+        'cache-control': 'public, max-age=300',
+        'x-content-type-options': 'nosniff'
+      }
+    });
+  }
   if (url.pathname === '/.well-known/first-check.mjs') {
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
     return new Response(request.method === 'HEAD' ? null : FIRST_CHECK_CLIENT_SOURCE,{headers:{
