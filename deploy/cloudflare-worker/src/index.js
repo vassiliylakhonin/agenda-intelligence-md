@@ -17009,8 +17009,20 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
   return reply(execute());
 }
 
+const INDEXNOW_KEY = 'bf0d5870683270464d15bc746b24c492';
+
 async function handleRequestInner(request, env = {}, ctx = {}) {
   const url = new URL(request.url);
+  if (url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === `/${INDEXNOW_KEY}.txt` &&
+      (request.method === 'GET' || request.method === 'HEAD')) {
+    return new Response(request.method === 'HEAD' ? null : INDEXNOW_KEY, {
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'public, max-age=300',
+        'x-content-type-options': 'nosniff'
+      }
+    });
+  }
   if (url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === '/BingSiteAuth.xml' &&
       (request.method === 'GET' || request.method === 'HEAD')) {
     return new Response(request.method === 'HEAD' ? null : BING_SITE_AUTH_XML, {

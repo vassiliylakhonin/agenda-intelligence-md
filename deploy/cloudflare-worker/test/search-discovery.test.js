@@ -94,3 +94,24 @@ test('official Bing verification XML is a canonical-root GET/HEAD file without A
     assert.equal((await probe(origin + path)).status, 404);
   }
 });
+
+test('IndexNow ownership file returns exact UTF-8 key only on canonical Agenda GET/HEAD', async () => {
+  const key = 'bf0d5870683270464d15bc746b24c492';
+  const path = `/${key}.txt`;
+  const root = aliases[0][1];
+  for (const headers of [{}, { accept: '*/*' }, { accept: 'application/json' }]) {
+    const response = await probe(root + path, { headers });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'text/plain; charset=utf-8');
+    assert.equal(await response.text(), key);
+  }
+  const head = await probe(root + path, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(await head.text(), '');
+  assert.equal((await probe(root + path, { method: 'POST' })).status, 404);
+  assert.equal((await probe(root + '/00000000000000000000000000000000.txt')).status, 404);
+  for (const origin of [aliases[0][0], ...aliases[1], 'https://output-verification.agendamcp.dpdns.org']) {
+    assert.equal((await probe(origin + path)).status, 404);
+  }
+});
