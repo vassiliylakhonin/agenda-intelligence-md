@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handleRequest } from '../src/index.js';
+
+const aliases = [
+  ['https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev', 'https://agendamcp.dpdns.org'],
+  ['https://corridor-sanctions-assistant-a2a.vassiliy-lakhonin.workers.dev', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org']
+];
+const html = { accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' };
+const probe = (url, options = {}) => handleRequest(new Request(url, options));
+
+test('known legacy HTML home redirects keep the exact query and canonical targets serve GET/HEAD', async () => {
+  const query = '?utm_source=bing%20search&code=%2F&code=other';
+  for (const [oldOrigin, canonical] of aliases) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await probe(oldOrigin + '/' + query, { method, headers: html });
+      assert.equal(response.status, 308);
+      assert.equal(response.headers.get('location'), canonical + '/' + query);
+      assert.equal(response.headers.get('vary'), 'Accept');
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.equal(await response.text(), '');
+      const target = await probe(response.headers.get('location'), { method, headers: html });
+      assert.equal(target.status, 200);
+      assert.equal(target.headers.get('location'), null);
+      assert.match(target.headers.get('content-type'), /^text\/html/);
+      if (method === 'HEAD') assert.equal(await target.text(), '');
+      else assert.match(await target.text(), /<!doctype html>/i);
+    }
+  }
+});
+
+test('redirect leaves JSON health, A2A/MCP, other hosts and refused HTML unchanged', async () => {
+  for (const [oldOrigin] of aliases) {
+    for (const headers of [{}, { accept: '*/*' }, { accept: 'application/json' }]) {
+      const response = await probe(oldOrigin + '/', { headers });
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('location'), null);
+      assert.equal((await response.json()).ok, true);
+    }
+    assert.equal((await probe(oldOrigin + '/', { headers: { accept: 'application/json,text/html;q=0' } })).status, 200);
+    const health = await probe(oldOrigin + '/health', { headers: html });
+    assert.equal(health.status, 200);
+    assert.equal((await health.json()).ok, true);
+    const mcp = await probe(oldOrigin + '/mcp', { headers: html });
+    assert.equal(mcp.status, 200);
+    assert.equal(mcp.headers.get('location'), null);
+    const card = await (await probe(oldOrigin + '/.well-known/agent-card.json', { headers: html })).json();
+    assert.equal(card.supportedInterfaces[0].url, oldOrigin + '/message/send');
+    const post = await probe(oldOrigin + '/', { method: 'POST', headers: html, body: 'not-json' });
+    assert.equal(post.headers.get('location'), null);
+  }
+  for (const otherOrigin of [
+    'https://preview.vassiliy-lakhonin.workers.dev',
+    'https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev.example.test',
+    'https://agent-output-verification-a2a.vassiliy-lakhonin.workers.dev'
+  ]) {
+    const response = await probe(otherOrigin + '/', { headers: html });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('location'), null);
+  }
+});
+
+test('Bing verification appears exactly once in canonical Agenda home head only', async () => {
+  const tag = '<meta name="msvalidate.01" content="EF3FA7F38F3BA2E321E9DFBDC3421257">';
+  const root = aliases[0][1];
+  const response = await probe(root + '/', { headers: html });
+  assert.equal(response.status, 200);
+  const body = await response.text();
+  assert.ok(body.split('</head>', 1)[0].includes(tag));
+  assert.equal(body.split(tag).length, 2);
+  for (const url of [
+    root + '/message/send', root + '/project-directory', aliases[0][0] + '/',
+    aliases[1][1] + '/', 'https://output-verification.agendamcp.dpdns.org/'
+  ]) {
+    assert.doesNotMatch(await (await probe(url, { headers: html })).text(), /msvalidate\.01/);
+  }
+});

@@ -217,6 +217,7 @@ function landingHtml(request, env, externalClient = false) {
 <title>${escapeHtml(presentation[0])}</title>
 <meta name="description" content="${escapeHtml(tagline)}">
 <link rel="canonical" href="${escapeHtml(canonicalOrigin)}/">
+${agendaHome && origin === AGENDA_PUBLIC_ORIGIN && new URL(request.url).pathname === "/" ? '<meta name="msvalidate.01" content="EF3FA7F38F3BA2E321E9DFBDC3421257">' : ""}
 <meta property="og:type" content="website">
 <meta property="og:url" content="${escapeHtml(canonicalOrigin)}/">
 <meta property="og:title" content="${escapeHtml(presentation[0])}">
