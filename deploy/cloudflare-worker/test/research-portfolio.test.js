@@ -14,7 +14,7 @@ test("portfolio HTML is readable without scripts, including default and explicit
     assert.match(response.headers.get("content-type"), /^text\/html/);
     assert.doesNotMatch(response.headers.get("x-robots-tag") ?? "", /noindex/i);
     const html = await response.text();
-    for (const needle of [`rel="canonical" href="${portfolio}"`, "<h1>Central Asia transport &amp; trade research</h1>", "Independent research by Vassiliy Lakhonin",
+    for (const needle of [`rel="canonical" href="${portfolio}"`, "<h1>Work with Vassiliy Lakhonin</h1>", "Independent research by Vassiliy Lakhonin",
       "AI citation checks and evidence review", "AI agent authorization and human oversight",
       "Middle Corridor and Central Asia research", 'href="mailto:', "/.well-known/mcp/server-card.json"]) {
       assert.ok(html.includes(needle), needle);
@@ -76,11 +76,11 @@ test("human portfolio leads with a contact path and keeps inbound anchors and te
   assert.ok(main);
   const firstAction = main.match(/data-portfolio-action="([^"]+)"/)?.[1];
   assert.equal(firstAction, "email_research");
-  assert.ok(main.indexOf("Scope an eCMR acceptance review") < main.indexOf("Email about a research project"));
+  assert.ok(main.indexOf("Request an eCMR review") < main.indexOf("Email about a research project"));
   assert.ok(main.indexOf('id="freight-handoff-review"') < main.indexOf('id="central-asia-research"'));
-  assert.match(main, /Central Asia transport &amp; trade research/);
+  assert.match(main, /Work with Vassiliy Lakhonin/);
   assert.ok(main.indexOf('id="contact"') < main.indexOf('id="agent-developers"'));
-  for (const id of ["central-asia-research", "freight-handoff-review", "corridor", "evidence", "agents", "contact"]) {
+  for (const id of ["programme-mel", "central-asia-research", "freight-handoff-review", "corridor", "evidence", "agents", "contact"]) {
     assert.equal([...main.matchAll(new RegExp(`id="${id}"`, "g"))].length, 1, id);
   }
   for (const action of ["aktau_case", "carec_case", "ecmr_case", "cim_smgs_case", "email_freight",
