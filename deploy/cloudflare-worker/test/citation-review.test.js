@@ -39,6 +39,26 @@ async function browser(env=envFor(), landingUrl=origin+'/?owner_test=1') {
 const quiet=async action=>{const old=console.log;console.log=()=>{};try{return await action();}finally{console.log=old;}};
 const run=ui=>ui.context.runCitationReview({preventDefault(){}});
 
+test('citation example links to an anchored human donor report review without sending inputs',async()=>{
+  const landing=await handleRequest(new Request('https://output-verification.agendamcp.dpdns.org/',{headers:{accept:'text/html'}}),envFor());
+  assert.equal(landing.status,200);
+  const html=await landing.text();
+  const demo=html.match(/<details id="citation-numeric-example"[^>]*>[\s\S]*?<\/details>/)?.[0];
+  const link=demo?.match(/<a href="([^"]+)">Scope one donor report review<\/a>/)?.[1];
+  assert.equal(link,'https://agendamcp.dpdns.org/work-with-vassiliy#donor-report-qa');
+  const target=new URL(link);
+  assert.equal(target.search,'');
+  const response=await handleRequest(new Request(target,{headers:{accept:'text/html'}}),{});
+  assert.equal(response.status,200);
+  const service=(await response.text()).match(/<section[^>]*aria-labelledby="donor-report-qa">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(service);
+  for (const phrase of ['id="donor-report-qa"', 'one draft', 'redacted source material', 'discrepancy table', 'exact source reference', 'what differs or is missing', 'next question', 'No upload or attachments']) {
+    assert.ok(service.includes(phrase),phrase);
+  }
+  assert.match(service,/href="mailto:[^"]+\?subject=Donor%20report%20evidence%20review/);
+  assert.doesNotMatch(service,/<(?:form|input|script)\b|data-portfolio-action|onsubmit\s*=/i);
+});
+
 test('both browser forms respect a known exhausted allowance without sending another request',async()=>quiet(async()=>{
   const ui=await browser();
   ui.context.agendaTrialBlocked=true;

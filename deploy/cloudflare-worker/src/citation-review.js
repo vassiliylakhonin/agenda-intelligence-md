@@ -1,6 +1,8 @@
 import {reviewAnswer} from './answer-review.js';
 import {CATALOG_CASES} from './catalog-cases.js';
 import {OUTPUT_LOCAL_REVIEW_DOCS} from './output-trial.js';
+import {AGENDA_PUBLIC_ORIGIN} from './web-discovery.js';
+import {DONOR_REPORT_QA_ANCHOR, RESEARCH_PORTFOLIO_PATH} from './research-portfolio.js';
 // Browser source is kept literal to survive Wrangler's keepNames bundling.
 // This prepares one caller-declared claim, never infers support or fetches a URL.
 export const CITATION_REVIEW_SCRIPT = String.raw`
@@ -250,6 +252,7 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExa
         <p><strong>AI claim</strong> The Orchid cable spans 2 meters.<br>
         <strong>Exact source quote</strong> “The Orchid cable spans 2 kilometers.”</p>
         <p><strong>Warning</strong> Review numeric context for <strong>2 meters</strong>. The source uses the same number with a different unit. Changing the claim to 2,000 meters clears this warning. Human review still applies.</p>
+        <p>Need a person to review a real donor report? <a href="${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}#${DONOR_REPORT_QA_ANCHOR}">Scope one donor report review</a>.</p>
         <button type="button" class="primary-action primary-action-main" onclick="runNumericExample(event)">Run fictional citation example · uses 1 attempt</button>
         <button type="button" onclick="loadNumericExample()">Load this example into the review form</button>
         <p>The live check returns the flagged line and a suggested correction. It uses one free trial attempt if admitted. Opening or loading the sample is free and uses no attempt.</p>
