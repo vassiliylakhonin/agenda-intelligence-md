@@ -38,3 +38,19 @@ test('eCMR first screen links the exact carrier-loss pair and a scoped review', 
     assert.ok(first.includes(value), value);
   }
 });
+
+test('portfolio separates programme hiring and freight review and names the case reviewer', async () => {
+  const page = await req('/work-with-vassiliy');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  const hiring = html.match(/<section[^>]*aria-labelledby="programme-mel"[\s\S]*?<\/section>/)?.[0];
+  const freight = html.match(/<section[^>]*aria-labelledby="freight-handoff-review"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(hiring && freight);
+  for (const value of ['five Central Asian countries', 'across four', 'more than 15', 'remote roles', 'Programme%20management%20or%20MEL%20opportunity']) {
+    assert.ok(hiring.includes(value), value);
+  }
+  assert.match(freight, /eCMR%20exchange%20acceptance%20review/);
+  assert.match(freight, /ecmr-d25a-handoff#carrier-evidence/);
+  const ecmr = await (await req(ECMR_CASE_PATH)).text();
+  assert.match(ecmr, /class="byline">By <a href="\/work-with-vassiliy#freight-handoff-review">Vassiliy Lakhonin/);
+});
