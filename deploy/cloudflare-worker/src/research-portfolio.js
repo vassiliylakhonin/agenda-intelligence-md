@@ -4,6 +4,7 @@ import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT } from "./portfolio-analytics.js";
 
 export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
+export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
 
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
@@ -107,6 +108,16 @@ ${agendaNavHtml('services')}
       <p><strong>Before sending files:</strong> describe one route or handoff, the two formats, the existing check and the acceptance date. No attachments in the first email. We agree on scope, fee and a secure transfer method first. This is independent QA, not a platform, regulatory certificate or claim of compatibility.</p>
       <div class="links"><a data-portfolio-action="email_freight" href="mailto:${escapeHtml(contactEmail)}?subject=eCMR%20exchange%20acceptance%20review&amp;body=Route%20or%20handoff%3A%0ASender%20and%20receiver%20formats%3A%0ACheck%20already%20in%20place%3A%0AAcceptance%20date%3A%0A">Request a scoped quote</a></div>
       <div class="links"><a data-portfolio-action="ecmr_case" href="/research/ecmr-d25a-handoff#line-matching">See the synthetic eCMR example</a><a data-portfolio-action="cim_smgs_case" href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff">Rail example: CIM/SMGS</a></div>
+    </div>
+  </section>
+
+  <section class="section split" aria-labelledby="${DONOR_REPORT_QA_ANCHOR}">
+    <h2 id="${DONOR_REPORT_QA_ANCHOR}">Evidence review for one donor report</h2>
+    <div>
+      <p>For monitoring, evaluation and programme teams checking a draft before submission. I manually compare the agreed claims in one draft with the redacted source material you can share.</p>
+      <p><strong>You receive a discrepancy table:</strong> claim in the draft, exact source reference, what differs or is missing, and the next question for your team. This is a human review of supplied records, not automated fact-checking or source certification. Your team owns the final report.</p>
+      <p><strong>Start with a short email:</strong> tell me the report type, its deadline and the figures or passages you want checked. No upload or attachments in the first message. We agree on scope and how to share redacted material before sending any files.</p>
+      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0AFigures%20or%20passages%20to%20check%3A%0A">Discuss one donor report</a></div>
     </div>
   </section>
 
