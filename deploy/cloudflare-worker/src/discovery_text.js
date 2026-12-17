@@ -33,7 +33,7 @@ export const GLAMA_JSON = {
   "name": "agenda-intelligence",
   "description": "Review supplied claim evidence, identify missing trade and project documents, and route strategic-risk questions for human review.",
   "maintainers": ["vassiliylakhonin"],
-  "homepage": "https://agendamcp.dpdns.org/",
+  "homepage": "https://agendamcp.dpdns.org/overview",
   "repository": "https://github.com/vassiliylakhonin/agenda-intelligence-md"
 };
 
@@ -165,7 +165,7 @@ Hosted machine access: /.well-known/agent-contract.json links same-origin per-to
 > Deterministic evidence-packet linter, claim verification preflight, and specialized risk gates for AI agent actions.
 
 ## Discovery Surfaces
-- [Sample Redacted Deal Dossier](https://agendamcp.dpdns.org/sample-dossier): Synthetic evidence-review example; not a completed client audit; no signature or certification.
+- [Sample Redacted Deal Dossier](https://agendamcp.dpdns.org/sample-dossier.html): Synthetic evidence-review example; not a completed client audit; no signature or certification.
 - [ARD (Agent Resource Discovery)](https://agendamcp.dpdns.org/.well-known/ard.json): Machine-readable resource catalog and endpoint registry.
 - [AI Catalog](https://agendamcp.dpdns.org/.well-known/ai-catalog.json): Canonical AI catalog with machine-readable resource descriptors.
 - [A2A Agent Card](https://agendamcp.dpdns.org/.well-known/agent-card.json): Agent-to-Agent discovery card and capabilities.
@@ -190,7 +190,7 @@ Hosted machine access: /.well-known/agent-contract.json links same-origin per-to
 - [Agent Output Verification Gate](https://output-verification.agendamcp.dpdns.org): Deterministic evidence verification and claim linter for LLM outputs.
 - [Pre-Action Check Gate](https://output-verification.agendamcp.dpdns.org): Stateless policy boundary pre-flight checks before agent execution.
 - [Agent Financial Guard Gate](https://agent-financial-guard.agendamcp.dpdns.org): Pre-sign review of supplied financial intent and local risk rules; no verified spending history or transaction authorization.
-- [Strategic Risk Triage Hub](https://agendamcp.dpdns.org): Multi-domain risk routing and strategic evidence aggregation.
+- [Strategic Risk Triage Hub](https://agendamcp.dpdns.org/overview): Multi-domain risk routing and strategic evidence aggregation.
 
 ## Connect an agent
 - [corridor_bankability_screen](https://agendamcp.dpdns.org/mcp/agent): illustrative supplied-financial-data screen; no lender approval, current hydrology verification or financing guarantee.

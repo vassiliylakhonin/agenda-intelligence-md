@@ -703,7 +703,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
       <textarea id="agenda-question" class="home-question" rows="3" aria-describedby="agenda-question-hint"></textarea>
       <p id="agenda-question-hint" class="home-help">Describe the task and the country or route involved. Use redacted details.</p>
       <button id="profile-run" type="submit">Find a review free</button>
-      <a href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">See a saved routing example</a>
+      <a href="${homePath}?example=1#worked-example" onclick="showWorkedExample(); return false;">See a saved routing example</a>
       <details><summary>Structured request JSON</summary>` : ''}
       ${freeTrial ? `<h3>Prepare your request</h3><p>The fields start with a synthetic example. Replace it with your redacted file, or start blank. Adding a document record does not verify its content.</p>
       <button type="button" onclick="document.getElementById('profile-intake').startBlank()">Start a blank request</button>
@@ -723,7 +723,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
   ${handoffTargets.length ? handoffHtml(handoffTargets,escapeHtml) : ''}
   ${serviceOffersHtml(escapeHtml,SUPPORT_CONTACT_EMAIL,REPOSITORY_URL)}
   <h2>API access and operation prices</h2>
-  <div class="card"><p>${escapeHtml(priceLine)} <a href="/terms#access">Shared trial, payment and service terms</a> · <a href="/.well-known/x402">Current operation prices</a> · <a href="/sample-dossier">Synthetic sample dossier</a></p></div>
+  <div class="card"><p>${escapeHtml(priceLine)} <a href="/terms#access">Shared trial, payment and service terms</a> · <a href="/.well-known/x402">Current operation prices</a> · <a href="https://agendamcp.dpdns.org/sample-dossier.html">Synthetic sample dossier</a></p></div>
 
   <details style="margin: 20px 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; background: #fafafa;">
     <summary style="font-weight: 700; cursor: pointer; font-size: 15px; color: var(--fg);">🛠️ Try it (curl &amp; AI Agent Integration)</summary>
@@ -745,7 +745,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
   <details><summary>Machine discovery and API endpoints</summary>
   <ul class="endpoints">
     <li><span class="label">Source freshness and configured dependencies:</span> <a href="${origin}/health/dependencies">/health/dependencies</a></li>
-    <li><span class="label">Sample dossier:</span> <a href="${origin}/sample-dossier">/sample-dossier</a></li>
+    <li><span class="label">Sample dossier:</span> <a href="https://agendamcp.dpdns.org/sample-dossier.html">/sample-dossier.html</a></li>
     <li><span class="label">Legacy payment activation and recovery:</span> <a href="${origin}/v1/settle">/v1/settle</a></li>
     <li><span class="label">AI catalog:</span> <a href="${origin}/.well-known/ai-catalog.json">/.well-known/ai-catalog.json</a></li>
     <li><span class="label">Agent card:</span> <a href="${origin}/.well-known/agent-card.json">/.well-known/agent-card.json</a></li>

@@ -24,7 +24,7 @@ test('Agenda editorial pages share the same ordered navigation and contextual ac
     const html = await response.text();
     const nav = html.match(/<nav class="agenda-nav" aria-label="Site">(.+?)<\/nav>/s)?.[1];
     assert.ok(nav, path);
-    const brandHref = ['/', '/overview', '/project-directory'].includes(path) ? '/overview' : '/';
+    const brandHref = '/overview';
     assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [brandHref, '/project-directory', '/work-with-vassiliy'], path);
     assert.equal((nav.match(/aria-current/g) || []).length, 1, path);
     assert.ok(nav.includes(`href="${active}" aria-current="${current}"`), path);

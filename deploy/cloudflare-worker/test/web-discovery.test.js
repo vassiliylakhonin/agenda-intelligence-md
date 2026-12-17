@@ -127,3 +127,26 @@ test('home leads with a synthetic eCMR example and keeps supplier and AI checks 
   assert.match(supplier, /id="supplier-sample"/);
   assert.doesNotMatch(specialistHome, /Check an eCMR handoff before go-live/);
 });
+
+test('browser links lead to canonical HTML without changing the machine root or dossier alias', async () => {
+  const home = await (await get(root, '/overview')).text();
+  assert.match(home, /href="https:\/\/agendamcp\.dpdns\.org\/sample-dossier\.html"/);
+  assert.doesNotMatch(home, /href="(?:https:\/\/agendamcp\.dpdns\.org)?\/sample-dossier"/);
+  for (const path of ['/research/ecmr-d25a-handoff', '/work-with-vassiliy', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review', '/trust', '/sample-dossier.html']) {
+    const page = await get(root,path);
+    assert.equal(page.status,200,path);
+    assert.match(await page.text(), /href="(?:https:\/\/agendamcp\.dpdns\.org)?\/overview"/,path);
+  }
+  const sitemap = await (await get(root,'/sitemap.xml')).text();
+  assert.match(sitemap, /<loc>https:\/\/agendamcp\.dpdns\.org\/sample-dossier\.html<\/loc>/);
+  const legacy = await get(root,'/sample-dossier');
+  assert.equal(legacy.status,200);
+  assert.match(await legacy.text(), /rel="canonical" href="https:\/\/agendamcp\.dpdns\.org\/sample-dossier\.html"/);
+  const markdown = await get(root,'/sample-dossier?format=md');
+  assert.match(markdown.headers.get('content-type'), /^text\/markdown/);
+  for (const accept of ['*/*','application/json']) {
+    const machine = await handleRequest(new Request(root + '/', {headers:{accept}}), {});
+    assert.equal(machine.status,200);
+    assert.match(machine.headers.get('content-type'),/^application\/json/);
+  }
+});
