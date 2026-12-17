@@ -28,7 +28,12 @@ test("published first-call examples work through the HTTP MCP route for every ca
     const listing = await rpc(profile, "tools/list");
     for (const tool of listing.body.result.tools) {
       const guide = readiness(tool);
-      assert.deepEqual(guide.required_arguments, tool.inputSchema.required || []);
+      const expectedRequired = {
+        agent_financial_pre_sign_check: ["run_id", "transaction", "intent"],
+        m2m_escrow_arbitration_ruling: ["escrow_id", "deal_terms", "specification", "delivery_submission"]
+      }[tool.name] || tool.inputSchema.required || [];
+      assert.deepEqual(guide.required_arguments, expectedRequired);
+      if (expectedRequired.length) assert.doesNotMatch(tool.description, /No arguments are required/);
       assert.equal(guide.example_is_synthetic, true);
       assert.equal(guide.access.pricing_url, `${origin}/.well-known/x402`);
       assert.ok(tool.description.includes("Base call: free."));

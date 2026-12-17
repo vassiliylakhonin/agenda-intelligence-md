@@ -16,6 +16,7 @@ import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-finan
 import { NORTH_SOUTH_CASE_PATH, northSouthCaseHtml } from './north-south-rail-case.js';
 import { mineralPreparationPlan } from './mineral-preparation.js';
 import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFILES} from './remediation.js';
+import {mcpCallRecovery, withMcpFirstShapeCheck} from './mcp-onboarding.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
 import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse} from "./x402-v2.js";
@@ -13745,8 +13746,7 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
 
   if (payload.method === "tools/list") {
     return respond(id, {
-      tools: openAiOutput ? [openAiOutputTool()] : hostedMcpTools(profile, request, env).filter((tool) =>
-        !outputVerificationPlugin || tool.name === "agent_output_verification" || isMcpTrialTool(tool.name) || isAnswerReviewTool(tool.name) || tool.name === INPUT_VALIDATION_TOOL),
+      tools: openAiOutput ? [openAiOutputTool()] : visibleHostedMcpTools(profile, request, env, outputVerificationPlugin),
       ttlMs: MCP_TOOL_LIST_TTL_MS,
       cacheScope: MCP_TOOL_LIST_CACHE_SCOPE
     });
@@ -13755,7 +13755,10 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
   if (payload.method === "tools/call") {
     const name = params.name;
     if (typeof name !== "string") {
-      return jsonRpcError(id, -32602, "tools/call requires a string tool name");
+      if (openAiOutput) return jsonRpcError(id, -32602, "tools/call requires a string tool name");
+      return jsonRpcError(id, -32602, "Set params.name to a published tool name and put inputs in params.arguments.", {
+        tool_hint: mcpCallRecovery(originFromRequest(request) + path, visibleHostedMcpTools(profile, request, env, outputVerificationPlugin))
+      });
     }
     if (openAiOutput) return respond(id, await runOpenAiOutputTool(request, env, params, id));
     if (name === COUNTERPARTY_LOOKUP) {
@@ -13832,16 +13835,19 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
     }
     const spec = mcpToolSpecForProfile(profile, name);
     if (!spec || (outputVerificationPlugin && name !== "agent_output_verification")) {
-      const available = hostedMcpTools(profile, request, env)
-        .map((tool) => tool.name)
-        .filter((toolName) => !outputVerificationPlugin || toolName === "agent_output_verification" || isMcpTrialTool(toolName) || isAnswerReviewTool(toolName) || toolName === INPUT_VALIDATION_TOOL);
-      return respond(id, mcpToolResult({ error: `Unknown tool: ${name}`, available }, true));
+      const published = visibleHostedMcpTools(profile, request, env, outputVerificationPlugin);
+      const tool_hint = mcpCallRecovery(originFromRequest(request) + path, published);
+      return respond(id, mcpToolResult({ error: `Unknown tool: ${name}`, available: tool_hint.available_tools, tool_hint }, true));
     }
     const toolArguments = params.arguments ?? {};
     const legacyRequestWrapper = mcpUsesLegacyRequestWrapper(profile, toolArguments, name);
     const unknown=name===MEMO_QUALITY_TOOL ? [] : mcpUnknownFields(profile,name,toolArguments);
-    if(unknown.length)return respond(id,mcpToolResult({code:'invalid_input',error:'INVALID_TOOL_INPUT',evaluation_performed:false,attempt_consumed:false,
-      remediation:inputRemediation(unknown,'.well-known/schemas/tools/'+name+'/input.schema.json',{profile})},true));
+    if(unknown.length) {
+      const published = visibleHostedMcpTools(profile, request, env, outputVerificationPlugin);
+      return respond(id,mcpToolResult({code:'invalid_input',error:'INVALID_TOOL_INPUT',evaluation_performed:false,attempt_consumed:false,
+        tool_hint:mcpCallRecovery(originFromRequest(request) + path, published, published.find(tool => tool.name === name)),
+        remediation:inputRemediation(unknown,'.well-known/schemas/tools/'+name+'/input.schema.json',{profile})},true));
+    }
     const callParams = mcpArgumentsToParams(profile, toolArguments, name);
     const { result, promptChars, structuredChars, modulesUsed } = await runProfileRequest(profile, callParams, request, env);
     const probeReason = actionProbeReason(request, promptChars);
@@ -14149,8 +14155,16 @@ function hostedMcpTools(profile, request, env) {
     canonical.description += ' For a free shape check, run com.agenda/readiness.first_check. It uses no trial attempt. For a citation review with your own evidence, check free_trial_status and explicitly call review_answer.';
     tools.push(...answerTools);
   }
-  return trialEnabled
-    ? [...tools,...mcpTrialTools(workerTrialAdapter(profile),outputTrialTerms(profile, env))] : tools;
+  const endpoint = origin + (new URL(request.url).pathname === '/mcp/output-verification' ? '/mcp/output-verification' : '/mcp/agent');
+  const authentication = productionAuthKey(profile, env) ? 'bearer_required' : 'none';
+  const published = trialEnabled ? [...tools,...mcpTrialTools(workerTrialAdapter(profile),outputTrialTerms(profile, env))] : tools;
+  return published.map(tool => withMcpFirstShapeCheck(tool, endpoint, authentication));
+}
+
+function visibleHostedMcpTools(profile, request, env, outputVerificationPlugin) {
+  return hostedMcpTools(profile, request, env).filter(tool =>
+    !outputVerificationPlugin || tool.name === "agent_output_verification" ||
+    isMcpTrialTool(tool.name) || isAnswerReviewTool(tool.name) || tool.name === INPUT_VALIDATION_TOOL);
 }
 
 function profileInstructions(profile, request, env, singleTool = false) {
@@ -16468,14 +16482,18 @@ function paidRequestHint(request, body, profile, env) {
   const guide = path === '/v1/corridor-bankability/screen' ? GATE_REQUEST_GUIDES.corridor_bankability
     : route?.guide || GATE_REQUEST_GUIDES[route?.guideProfile];
   if (path.startsWith('/mcp')) {
-    const tool = hostedMcpTools(profile, request, env).find(t => t.name === body?.params?.name);
+    const published = visibleHostedMcpTools(profile, request, env, path === '/mcp/output-verification');
+    const tool = published.find(t => t.name === body?.params?.name);
     if (!tool) return { transport: 'mcp', documentation: '/api/openapi.json',
       headers: { 'Content-Type': 'application/json', 'MCP-Protocol-Version': '2025-11-25' },
       example_request: { jsonrpc: '2.0', id: 'discover-tools', method: 'tools/list' },
+      tool_hint: mcpCallRecovery(originFromRequest(request) + path, published),
       instruction: 'Serialize a JSON object, list the published tools, then use the selected inputSchema. This discovery example performs no evaluation.' };
-    const example = tool._meta['com.agenda/readiness'].example_arguments;
+    const readiness = tool._meta['com.agenda/readiness'];
+    const example = readiness.example_arguments;
     return { transport: 'mcp', schema: tool.inputSchema,
-      required_fields: toolInputRequiredFields(tool),
+      required_fields: toolInputRequiredFields(tool), argument_location: 'params.arguments',
+      ...(readiness.first_shape_check ? { first_shape_check: readiness.first_shape_check } : {}),
       headers: { 'MCP-Protocol-Version': '2025-11-25' },
       ...(example !== null ? { example_request: { jsonrpc: '2.0', id: 'example', method: 'tools/call',
         params: { name: tool.name, arguments: example } } } : {}),

@@ -426,7 +426,10 @@ export function mcpToolsForProfile(profile, options = {}) {
     const access = free ? (spec.name === MEMO_QUALITY_TOOL && options.freeAccess
       ? {...options.freeAccess, free_routing:undefined, free_trial:undefined} : options.freeAccess) : options.access ? {...options.access,free_routing:undefined,
       base_call_price: spec.name === 'corridor_bankability_screen' || options.access.billing_mode === 'pay_per_call' ? 'paid' : options.access.base_call_price} : undefined;
-    const required = inputSchema.required || [];
+    // The first branch is the canonical flat request; the second, if present,
+    // preserves the legacy wrapper. Calling either is still governed by its schema.
+    const required = inputSchema.required || [...(inputSchema.oneOf || []), ...(inputSchema.anyOf || [])]
+      .find(branch => Array.isArray(branch?.required))?.required || [];
     const tool = {
       name: spec.name,
       description: [summary,
