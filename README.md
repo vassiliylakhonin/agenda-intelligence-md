@@ -4,7 +4,7 @@
 
 **Catch broken citations, altered quotes, and unsupported numbers in AI output.**
 
-[**Try the one-claim evidence check**](https://output-verification.agendamcp.dpdns.org/?utm_source=github&utm_medium=referral&utm_campaign=mcp_catalog_readme#one-claim-review) · [**Run locally**](#first-run) · [**Read the Aktau case**](https://agendamcp.dpdns.org/research/aktau-port-financing)
+[**Try the one-claim evidence check**](https://output-verification.agendamcp.dpdns.org/?utm_source=github&utm_medium=referral&utm_campaign=mcp_catalog_readme#one-claim-review) · [**Browse Agenda**](https://agendamcp.dpdns.org/overview) · [**Run locally**](#first-run) · [**Read the Aktau case**](https://agendamcp.dpdns.org/research/aktau-port-financing)
 
 Give it claims and the source excerpts behind them. It flags unresolved references, quotes that don't appear in the source, and numbers the supplied text doesn't support.
 

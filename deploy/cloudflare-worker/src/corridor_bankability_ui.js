@@ -443,7 +443,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
       </div>
       <div style="display:flex; gap:10px;">
         <a href="${origin}/explorer" target="_blank" class="btn btn-secondary" style="width:auto; text-decoration:none; padding:6px 14px; font-size:12px;">M2M Escrow Explorer</a>
-        <a href="${origin}/sample-dossier" target="_blank" class="btn btn-secondary" style="width:auto; text-decoration:none; padding:6px 14px; font-size:12px;">Sample Deal Dossier</a>
+        <a href="https://agendamcp.dpdns.org/sample-dossier.html" target="_blank" class="btn btn-secondary" style="width:auto; text-decoration:none; padding:6px 14px; font-size:12px;">Sample Deal Dossier</a>
         <a href="${origin}/llms.txt" target="_blank" class="btn btn-secondary" style="width:auto; text-decoration:none; padding:6px 14px; font-size:12px;">llms.txt</a>
       </div>
     </div>

@@ -4,7 +4,7 @@ displayName: "Agenda Intelligence — Evidence Packet Checks"
 description: "Deterministic checks for supplied AI evidence packets: broken source references, quote and number mismatches, and missing evidence. Includes strategic-risk routing and human-review handoffs. No independent factual verification, live web retrieval, sanctions clearance or permission to act."
 version: "1.21.2"
 repository: "https://github.com/vassiliylakhonin/agenda-intelligence-md"
-homepage: "https://agendamcp.dpdns.org/"
+homepage: "https://agendamcp.dpdns.org/overview"
 keywords:
   - mcp
   - evidence-packets

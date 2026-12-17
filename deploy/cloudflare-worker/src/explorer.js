@@ -222,7 +222,7 @@ export function handleExplorerRequest(request, env = {}) {
       </div>
       <div style="display:flex; gap:10px;">
         <a href="${origin}/v1/x402/pricing" target="_blank" class="btn btn-secondary" style="width:auto; text-decoration:none;">x402 Micropayments API</a>
-        <a href="${origin}/sample-dossier" target="_blank" class="btn btn-secondary" style="width:auto; text-decoration:none;">Sample Dossier</a>
+        <a href="https://agendamcp.dpdns.org/sample-dossier.html" target="_blank" class="btn btn-secondary" style="width:auto; text-decoration:none;">Sample Dossier</a>
       </div>
     </div>
   </div>
