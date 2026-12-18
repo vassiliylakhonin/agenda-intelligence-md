@@ -17050,6 +17050,18 @@ const INDEXNOW_KEY = 'bf0d5870683270464d15bc746b24c492';
 
 async function handleRequestInner(request, env = {}, ctx = {}) {
   const url = new URL(request.url);
+  // Temporary public ownership proof; stop serving it when the challenge expires.
+  if (request.method === "GET" && url.origin === AGENDA_PUBLIC_ORIGIN &&
+      url.pathname === "/.well-known/mcp-checkup-claim.txt" &&
+      Date.now() < Date.parse("2026-12-19T09:26:33.347Z")) {
+    return new Response("d360a336-71a7-48d2-8bb9-f7b8c44debd3", {
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      }
+    });
+  }
   if (url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === `/${INDEXNOW_KEY}.txt` &&
       (request.method === 'GET' || request.method === 'HEAD')) {
     return new Response(request.method === 'HEAD' ? null : INDEXNOW_KEY, {
