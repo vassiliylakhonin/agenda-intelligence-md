@@ -61,7 +61,7 @@ import { normalizePaymentTrace, paymentTraceId, paymentTraceResponse } from "./p
 import { snapshotHealth } from "./upstream_snapshot.js";
 import { COUNTERPARTY_LOOKUP, counterpartyName, counterpartyLookupEnabled, counterpartyLookupTool,
   counterpartyLookupDiscovery, counterpartyLookupResult } from "./counterparty-lookup.js";
-import { snapshotAssetResponse } from "./snapshot-assets.js";
+import { EU_PACKAGE_22_COVERAGE_REASON, snapshotAssetResponse } from "./snapshot-assets.js";
 import { GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH, GULF_EVIDENCE_JSON_PATH, GULF_EVIDENCE_ORIGIN, gulfCharteringEvidence, gulfCharteringEvidenceHtml, gulfCharteringEvidenceZhHtml } from "./gulf-chartering-evidence.js";
 import { consumeProQuota } from "./payment-ledger.js";
 import { OUTPUT_TRIAL_PATH, OUTPUT_TRIAL_DAILY_LIMIT, trialAttemptLimit, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability, withOutputTrialLocalAlternative } from './output-trial.js';
@@ -10172,6 +10172,9 @@ async function cisSecondarySanctionsResult(request, env) {
     response.beneficial_ownership_clearance.verified_blocked_percentage = null;
   }
   if (upstreamResult.status !== "success") response.evidence_gaps.push("Current sanctions name screening is not assessed; obtain a fresh source before relying on a negative result.");
+  if (upstreamResult.degrade_reason === EU_PACKAGE_22_COVERAGE_REASON) {
+    response.evidence_gaps.push(EU_PACKAGE_22_COVERAGE_REASON);
+  }
   response.source_record_review = reviewSourceRecords(request.dated_sources || [], {dateRequired:true});
   response.readiness_contract = profileReadinessContract(response, {
     profile: "cis_secondary_sanctions",
@@ -10232,8 +10235,10 @@ function cisArtifactText(response, liveRetrievalStatus, sanctionsMatchesMerged =
     // degraded paths nothing was screened, and the status line above says so.
     ...(liveRetrievalStatus === "stale"
       ? [
-          "Name screening: UNKNOWN - the public-list snapshot is stale (older than the freshness " +
-            "maximum) or carries no publication date; no name screening was performed against current lists"
+          response.evidence_gaps?.includes(EU_PACKAGE_22_COVERAGE_REASON)
+            ? "Name screening: UNKNOWN - " + EU_PACKAGE_22_COVERAGE_REASON
+            : "Name screening: UNKNOWN - the public-list snapshot is stale (older than the freshness " +
+              "maximum) or carries no publication date; no name screening was performed against current lists"
         ]
       : ["success", "static_snapshot"].includes(liveRetrievalStatus)
         ? [
