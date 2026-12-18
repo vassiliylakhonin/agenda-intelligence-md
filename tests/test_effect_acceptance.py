@@ -6,7 +6,13 @@ from contextlib import closing, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from agenda_intelligence.effect_acceptance import EXPECTATION, MAX_BYTES, OBSERVATION, main, review
+from agenda_intelligence.effect_acceptance import (
+    EXPECTATION,
+    MAX_BYTES,
+    OBSERVATION,
+    main,
+    review,
+)
 
 SCOPE = {"operation_id": "demo-op-01", "effect_kind": "ticket_created", "target_ref": "demo-queue"}
 
@@ -79,10 +85,22 @@ class TestEffectAcceptance(unittest.TestCase):
         unexpected = sqlite_observation(ONE)
         unexpected["records"][0]["status"] = "completed"
         self.assertEqual(review(expected(), unexpected)["findings"], ["invalid_observation"])
-        self_report = {"agent_report": "completed", "observed_rows": 1}
-        self.assertEqual(review(expected(), self_report)["findings"], ["invalid_observation"])
         wrong_policy = {**expected(), "expected_effect": True}
         self.assertEqual(review(wrong_policy, sqlite_observation(ONE))["findings"], ["invalid_expectation"])
+
+    def test_actual_langgraph_replay_summary_is_not_a_row_export(self):
+        summary = {
+            "agent_report": "completed",
+            "approved_fixture": True,
+            "attempts": 2,
+            "deduplicating_sink": True,
+            "factuality": "not_assessed",
+            "findings": [],
+            "observed_rows": 1,
+            "result": "synthetic_effect_correlated",
+            "scenario": "idempotent_sink",
+        }
+        self.assertEqual(review(expected(), summary)["findings"], ["invalid_observation"])
 
     def test_cli_exit_codes_and_ambiguous_input(self):
         for payload, status, findings in [
