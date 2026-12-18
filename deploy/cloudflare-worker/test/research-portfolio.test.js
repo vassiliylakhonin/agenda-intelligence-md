@@ -140,3 +140,18 @@ test("bank case explains authorization and evidence separately with reproducible
   for (const text of ['Synthetic offline case', 'not_performed', 'synthetic_posting_correlated', 'review_required', 'vizier_ledger_missing', 'factuality: not_assessed', 'No bank, customer, live transaction', 'examples/bank-agent-evidence', 'vizier/pull/192']) assert.ok(article.includes(text), text);
   assert.doesNotMatch(article, /<(form|input|script)\b/i);
 });
+
+test("sanctions feed assurance is crawlable and separates service from screening data readiness", async () => {
+  const response = await request(portfolio, { accept: "text/html" });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  const section = html.match(/<section[^>]*aria-labelledby="sanctions-feed-assurance">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.ok(html.includes('href="#sanctions-feed-assurance"'));
+  for (const value of [
+    "163 listings", "89,470 names", "all 14 MCP client checks passed", "CIS data readiness failed",
+    "/actions/runs/50276022307", "/actions/runs/50295378331", "/actions/runs/50302346337",
+    "/examples/sanctions-feed-assurance", "No clearance, certification or legal advice",
+    "subject=Sanctions%20Feed%20Assurance", 'href="#contact"'
+  ]) assert.ok(section.includes(value), value);
+});
