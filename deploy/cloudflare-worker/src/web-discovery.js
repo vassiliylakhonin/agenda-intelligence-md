@@ -40,8 +40,8 @@ export function webPageHead({title, description, url, escapeHtml}) {
 
 export function projectDirectoryHtml({origin, escapeHtml}) {
   const url = origin + PROJECT_DIRECTORY_PATH;
-  const title = 'Central Asian Trade and Transport: Cases & Tools | Agenda Intelligence';
-  const description = 'Published research by Vassiliy Lakhonin on Central Asian rail, ports, border crossings and freight documents, plus tools for evidence review.';
+  const title = 'Kazakhstan logistics & Middle Corridor research | Agenda Intelligence';
+  const description = 'Kazakhstan logistics and Middle Corridor research: border crossing data, eCMR XML checks, Aktau port financing and China–Europe freight quote comparisons.';
   const groups = PUBLIC_PROJECT_GROUPS.map(([label, items, [context, sourceName, sourceUrl]]) => `
 <section><h2>${escapeHtml(label)}</h2><ul>${items.map(([name, href, note]) =>
   `<li><a href="${escapeHtml(href)}">${escapeHtml(name)}</a><p>${escapeHtml(note)}</p></li>`).join('')}</ul>
@@ -61,7 +61,11 @@ ${agendaEditorialCss}
 ${agendaNavCss}</style>
 </head><body class="agenda-editorial"><a class="skip" href="#main-content">Skip to content</a>${agendaNavHtml('projects', false, AGENDA_OVERVIEW_PATH)}
 <main id="main-content"><p class="agenda-kicker">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Central Asian trade and transport</h1>
-<p class="lead">Compare a freight handoff, verify a transport project update, or check a document pack before review. Start with a published case; no account is needed to read it.</p>
+<p class="lead">Check a Kazakhstan–Central Asia freight document handoff, compare Middle Corridor route and infrastructure evidence, or review a supplier or AI evidence pack. The published examples are free to read.</p>
+<section aria-labelledby="freight-questions"><h2 id="freight-questions">Questions to resolve before booking or testing a freight exchange</h2>
+<ul><li><a href="/research/ecmr-d25a-handoff#kazakhstan-ecmr-status">eCMR in Kazakhstan: treaty status and technical acceptance checks</a><p>Separate legal status, the regional pilot concept and whether the sender and receiver can preserve the agreed data.</p></li>
+<li><a href="/research/kazakhstan-china-border-crossing-times">Which Kazakhstan–China border crossing is faster?</a><p>Compare historical CAREC figures for road and rail; they cannot establish today's queue or availability.</p></li>
+<li><a href="/research/shipment-decision-card">Compare China–Europe freight quotes to the same warehouse</a><p>Use the synthetic cost example to identify missing delivery charges and confirm the receiving appointment before ranking offers.</p></li></ul></section>
 <section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2><ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}
 <details><summary>Other tools and experiments</summary><ul><li><a href="/corridor-bankability-screener">Corridor financing scenario demo</a><p>Illustrative inputs only. Not a lender assessment.</p></li><li><a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/">Free trade evidence routing</a><p>Find the specialist review that matches a question.</p></li></ul><p><a href="${COPPER_CASE_PATH}">Copper shipment evidence example</a> · <a href="/.well-known/ai-catalog.json">Full machine-readable service catalog</a></p></details>

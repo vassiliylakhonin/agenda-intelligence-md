@@ -150,3 +150,30 @@ test('browser links lead to canonical HTML without changing the machine root or 
     assert.match(machine.headers.get('content-type'),/^application\/json/);
   }
 });
+
+test('search-oriented freight case links are crawlable with dated limits and stable canonicals', async () => {
+  const [directory, ecmr, en, zh] = await Promise.all([
+    '/project-directory', '/research/ecmr-d25a-handoff', '/research/shipment-decision-card',
+    '/research/shipment-decision-card?lang=zh-Hans'
+  ].map(async path => {
+    const r = await get(root, path); assert.equal(r.status, 200, path); return r.text();
+  }));
+  assert.match(directory, /<title>Kazakhstan logistics &amp; Middle Corridor research/);
+  assert.match(directory, /href="\/research\/ecmr-d25a-handoff#kazakhstan-ecmr-status"/);
+  assert.match(directory, /historical CAREC figures/);
+  assert.match(ecmr, /<title>eCMR XML validation in Kazakhstan:/);
+  assert.match(ecmr, /id="kazakhstan-ecmr-status"/);
+  assert.match(ecmr, /Status checked 18 December 2026/);
+  assert.match(ecmr, /does not list Kazakhstan/);
+  assert.match(ecmr, /Neither source establishes that a particular Kazakhstan shipment can go paperless/);
+  assert.ok(ecmr.includes('https://treaties.un.org/Pages/ViewDetails.aspx?chapter=11&amp;mtdsg_no=XI-B-11-b&amp;src=TREATY'));
+  assert.ok(ecmr.includes('https://www.eeas.europa.eu/delegations/kazakhstan/central-asian-experts-advance-regional-pilot-digital-freight-transport_en'));
+  assert.ok(ecmr.includes('rel="canonical" href="' + root + '/research/ecmr-d25a-handoff"'));
+  assert.match(en, /<title>Compare China–Europe freight quotes:/);
+  assert.match(zh, /<title>中国发欧洲运费报价怎么比/);
+  for (const [html, suffix] of [[en, ''], [zh, '?lang=zh-Hans']]) {
+    assert.ok(html.includes('rel="canonical" href="' + root + '/research/shipment-decision-card' + suffix + '"'));
+    assert.ok(html.includes('hreflang="en"'));
+    assert.ok(html.includes('hreflang="zh-Hans"'));
+  }
+});

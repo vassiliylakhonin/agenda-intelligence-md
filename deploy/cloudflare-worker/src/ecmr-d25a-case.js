@@ -14,8 +14,8 @@ const CMR = 'https://unece.org/fileadmin/DAM/trans/conventn/cmr_e.pdf#page=4';
 export function ecmrCaseHtml(origin, escapeHtml) {
   const url = origin + ECMR_CASE_PATH;
   const headline = 'eCMR D25A XML validation: what a freight handoff can lose';
-  const title = headline + ' | Agenda Intelligence';
-  const desc = 'A replay of 20 synthetic XML handoffs shows what a tested eCMR D25A schema bundle can validate and where comparison between two files is still needed.';
+  const title = 'eCMR XML validation in Kazakhstan: D25A handoff example | Agenda Intelligence';
+  const desc = 'Kazakhstan–Uzbekistan eCMR D25A example: 20 synthetic XML handoffs show what schema validation misses. Compare files and acceptance checks.';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc)}"><link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(desc)}"><meta property="og:url" content="${escapeHtml(url)}">
@@ -59,6 +59,13 @@ python -m unittest -v test_offline_fixtures.py</code></pre>
 <p>In a second synthetic example, two goods lines have equal weights and package counts. The receiver reorders the lines and assigns new sequence numbers. Both files pass the tested D25A XSD bundle, and a comparison by sequence number, weight and count alone sees no change.</p>
 <p><strong>Handoff result:</strong> Without an agreed stable line key, send the pair to review. The result means the lines could not be matched reliably, not that the schema failed or a real carrier lost data.</p>
 <p><a href="${DEMO}/fixtures/equal_mass_reordered_renumbered">Inspect the two synthetic XML files</a> · <a href="${RESULTS}">See the replay results</a>.</p>
+</section>
+<section id="kazakhstan-ecmr-status" aria-labelledby="kazakhstan-ecmr-heading">
+<h2 id="kazakhstan-ecmr-heading">eCMR in Kazakhstan: what to check before a cross-border pilot</h2>
+<p><strong>Status checked 18 December 2026.</strong> The <a href="https://treaties.un.org/Pages/ViewDetails.aspx?chapter=11&amp;mtdsg_no=XI-B-11-b&amp;src=TREATY">UN Treaty Collection list dated 17 December 2026</a> includes Uzbekistan and Kyrgyzstan as parties to the eCMR Additional Protocol, but does not list Kazakhstan. Separately, the <a href="https://www.eeas.europa.eu/delegations/kazakhstan/central-asian-experts-advance-regional-pilot-digital-freight-transport_en">EU Delegation's September 2026 update</a> describes work on a regional eCMR pilot concept involving all five Central Asian countries. Treaty status, a regional pilot concept and an operator's acceptance rules are three different things. Neither source establishes that a particular Kazakhstan shipment can go paperless.</p>
+<p>For a TMS or carrier onboarding test, establish four things before changing the handoff:</p>
+<ol><li>Confirm with the responsible parties which document format and signatures are accepted for the particular shipment and jurisdictions.</li><li>Record the sender and receiver profiles, mandatory fields and code lists; do not assume they are identical.</li><li>Compare the carrier identifiers and addresses, locations, references, units and goods lines, including stable line keys after reordering.</li><li>Keep both versions and the discrepancy record, and agree who resolves any missing or unmatched evidence before acceptance.</li></ol>
+<p>This is a technical review checklist, not legal advice or an assessment of a live route. <a href="#carrier-evidence">Replay the synthetic XML pair</a> or <a href="#ecmr-review">scope an independent exchange review</a> for your own agreed requirements.</p>
 </section>
 <h2>Evidence and limits</h2><p>Both sides were tested against 28 unmodified XSDs from the locally supplied schema bundle. Its entry point, <code>eCMR_100pD25A.xsd</code>, declares version <code>100.D25A</code>. The repo records the exact byte fingerprint and does not redistribute the bundle. The fingerprint is not a UNECE-published checksum; the tested bundle was not independently matched to the public download.</p>
 <p>A full replay of XSD validation requires the matching schema archive. Without it, public CI regenerates the synthetic fixtures and rechecks comparisons for the 16 pairs previously accepted by the schema. That offline check does not rerun XSD validation.</p>
