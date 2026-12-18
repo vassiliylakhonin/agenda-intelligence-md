@@ -42,7 +42,12 @@ class TestEffectAcceptance(unittest.TestCase):
             ("exactly_one", (ONE, ONE), "review_required", ["duplicate_effect"]),
             ("exactly_one", (WRONG_TARGET,), "review_required", ["record_scope_mismatch"]),
             ("exactly_one", (WRONG_EFFECT,), "review_required", ["record_scope_mismatch"]),
-            ("exactly_one", (ONE, DUPLICATE, FOREIGN), "review_required", ["record_scope_mismatch", "duplicate_effect"]),
+            (
+                "exactly_one",
+                (ONE, DUPLICATE, FOREIGN),
+                "review_required",
+                ["record_scope_mismatch", "duplicate_effect"],
+            ),
         ]:
             with self.subTest(policy=policy, rows=rows):
                 result = review(expected(policy), sqlite_observation(*rows))
