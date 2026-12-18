@@ -5,7 +5,7 @@ import { KURYK_DELAY_PATH } from './kuryk-alat-delay-case.js';
 
 export const SHIPMENT_CARD_PATH = '/research/shipment-decision-card';
 export const SHIPMENT_CARD_TITLE = 'Shipment decision card: compare quotes to the same warehouse';
-export const SHIPMENT_CARD_DESCRIPTION = 'One synthetic shipment, two languages: compare quotes to the same warehouse, separate ETA from the receiving slot, and see when evidence is missing.';
+export const SHIPMENT_CARD_DESCRIPTION = 'Compare China–Europe freight quotes in English or Chinese: terminal versus warehouse delivery, missing last-mile charges, receiving slots and waiting costs, using a synthetic shipment.';
 
 const A_BASE = 3100;
 const A_LAST_MILE = 450;
@@ -63,7 +63,7 @@ const COPY = {
   en: {
     role:'Consignee view', label:'Worked example · Synthetic shipment',
     headline:'Which quote is cheaper to the same warehouse?',
-    intro:'Two freight quotes, one delivery point. Review the missing charges and check when the warehouse can actually receive the cargo.',
+    intro:'Compare two China–Europe freight quotes using the same delivery point. Check missing last-mile charges, waiting costs and when the warehouse can receive the cargo.',
     limits:'Fictional rates, documents, and times. No live rate, booking, or delivery guarantee.',
     labels:{confirmed:'Confirmed', estimated:'Estimated', missing:'Missing'},
     quote:'Quote', base:'Quoted amount', scope:'Quoted delivery point', terminal:'Terminal', warehouse:'Warehouse',
@@ -85,7 +85,7 @@ const COPY = {
   'zh-Hans': {
     role:'发货方视图', label:'案例演示 · 虚构货运数据',
     headline:'送到同一个仓库，哪份报价更便宜？',
-    intro:'两份运费报价，先按同一个交货点比较。核对缺少的费用，再确认仓库什么时候能收货。',
+    intro:'中国发往欧洲的两份运费报价，先按同一个交货点比较。核对末端配送费、等待费和仓库收货时间。',
     limits:'运费、单据和时间均为虚构示例，不是实时报价、订舱确认或交付保证。',
     labels:{confirmed:'已确认', estimated:'预估', missing:'缺失'},
     quote:'报价', base:'报价金额', scope:'报价送达点', terminal:'货运站', warehouse:'仓库',
@@ -115,7 +115,9 @@ export function shipmentDecisionCardHtml(origin, lang, e) {
   const [before, after] = data.scenarios;
   const link = origin + SHIPMENT_CARD_PATH;
   const reviewHref = 'mailto:' + SUPPORT_CONTACT_EMAIL + '?subject=' + encodeURIComponent('Shipment quote review | Agenda');
-  const title = t.headline + ' | Agenda Intelligence';
+  const title = locale === 'en'
+    ? 'Compare China–Europe freight quotes: terminal vs warehouse | Agenda Intelligence'
+    : '中国发欧洲运费报价怎么比？货运站与仓库费用核对 | Agenda Intelligence';
   const badge = state => '<span class="badge ' + state + '" data-status="' + state + '">' + e(t.labels[state]) + '</span>';
   const cost = (sum, state = sum === null ? 'missing' : 'confirmed') => money(sum) + ' ' + badge(state);
   const row = (label, left, right) => '<tr><th scope="row">' + e(label) + '</th><td>' + left + '</td><td>' + right + '</td></tr>';
