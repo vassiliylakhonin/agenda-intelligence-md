@@ -26,9 +26,7 @@ def main():
         expectation, observation = root / "expectation.json", root / "observation.json"
         expectation.write_text(json.dumps(expected), encoding="utf-8")
         with sqlite3.connect(":memory:") as sink:
-            sink.execute(
-                "CREATE TABLE effects (record_id TEXT, operation_id TEXT, effect_kind TEXT, target_ref TEXT, value TEXT)"
-            )
+            sink.execute("CREATE TABLE effects (record_id, operation_id, effect_kind, target_ref, value)")
             for index, exit_code, outcome, findings in (
                 (1, 0, "one_effect_matches_supplied_expectation", []),
                 (2, 1, "review_required", ["duplicate_effect"]),
