@@ -12,6 +12,8 @@ Give it claims and the source excerpts behind them. It flags unresolved referenc
 
 **Core checks run locally. No model API key, account, or network needed after installation.**
 
+**Agent effect acceptance for CI/CD.** Check an agent's expected action result against a separately exported system-of-record observation; fail on missing, duplicate or mismatched evidence. [GitHub Action](.github/actions/effect-acceptance/README.md) · [Two-file contract](examples/effect-acceptance-input/) · [Reproducible Git case](examples/git-effect-acceptance/). This is evidence correlation, not execution or authorization.
+
 [![PyPI](https://img.shields.io/pypi/v/agenda-intelligence-md)](https://pypi.org/project/agenda-intelligence-md/)
 [![Python](https://img.shields.io/pypi/pyversions/agenda-intelligence-md)](https://pypi.org/project/agenda-intelligence-md/)
 [![CI](https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/workflows/ci.yml/badge.svg)](https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/workflows/ci.yml)
