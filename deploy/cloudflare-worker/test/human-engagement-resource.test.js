@@ -53,13 +53,19 @@ test('Agenda Root offers a public provider resource through legacy and current M
     assert.match(service.contact.first_message,/No attachments/);
     assert.deepEqual([...new Set(service.engagements.map(e=>e.kind))],['paid_project','hiring','research_collaboration']);
     assert.ok(service.engagements.some(e=>e.area==='freight_document_review' && e.samples[0].basis.includes('Synthetic')));
+    assert.match(service.pricing,/On request/);
+    for (const [area, anchor] of [["mcp_a2a_integration_review","mcp-a2a-review"], ["recurring_central_asia_research","recurring-research-review"], ["bank_ai_agent_readiness_review","bank-agent-readiness"]]) {
+      const offer=service.engagements.find(e=>e.area===area);
+      assert.equal(offer.kind,"paid_project");
+      assert.equal(offer.scope_url,origin+"/work-with-vassiliy#"+anchor);
+    }
     assert.ok(service.engagements.every(e=>new URL(e.scope_url).origin===origin));
     assert.ok(service.boundaries.some(b=>b.includes('does not send email')));
   }
   const profile=await request(contact, {headers:{Accept:'text/html'}});
   assert.equal(profile.status,200);
   const html=await profile.text();
-  for (const section of ['contact','programme-mel','freight-handoff-review','central-asia-research','donor-report-qa'])
+  for (const section of ['contact','programme-mel','freight-handoff-review','central-asia-research','donor-report-qa','review-packages','mcp-a2a-review','recurring-research-review','bank-agent-readiness'])
     assert.ok(html.includes('id="'+section+'"'),section);
   assert.match(html,/class="contact-address"[^>]*href="mailto:/);
 });

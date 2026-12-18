@@ -9,7 +9,7 @@ export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
   const title = "Vassiliy Lakhonin | Central Asia Programme Management, MEL & eCMR Review";
-  const description = "Central Asia programme management and monitoring, evaluation and learning (MEL) from Almaty. Available for remote roles and contracts. Independent eCMR handoff reviews for freight teams.";
+  const description = "Central Asia programme management and monitoring, evaluation and learning (MEL) from Almaty. Available for remote roles and contracts. Independent eCMR, report evidence and MCP/A2A integration reviews; scoped research support.";
   const identity = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -91,13 +91,14 @@ ${agendaNavHtml('services')}
   <div class="hero">
     <p class="agenda-kicker">Independent research by Vassiliy Lakhonin · <a href="https://orcid.org/0000-0002-7967-8150" rel="me" aria-label="Vassiliy Lakhonin on ORCID">ORCID</a></p>
     <h1>Work with Vassiliy Lakhonin</h1>
-    <p class="lead">I manage and monitor development programmes across Central Asia. I also independently review eCMR handoffs before a freight integration goes live.</p>
+    <p class="lead">I manage and monitor development programmes across Central Asia. I also independently review freight handoffs, evidence in draft reports, and agent integration contracts before teams rely on them.</p>
     <p class="location">Based in Almaty, Kazakhstan · Open to remote roles and contracts</p>
     <div class="links">
       <a class="cta" href="#programme-mel">Hire for programme delivery or MEL</a>
       <a class="cta" href="#freight-handoff-review">Request an eCMR review</a>
       <a data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Email about a research project</a>
       <a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">See the Aktau port case</a>
+      <a href="#review-packages">Compare review packages</a>
     </div>
     <nav class="links" aria-label="On this page"><a href="#central-asia-research">Research</a><a href="#freight-handoff-review">Freight</a><a data-portfolio-action="contact_section" href="#contact">Contact</a></nav>
   </div>
@@ -109,6 +110,17 @@ ${agendaNavHtml('services')}
       <p>At DAI, I coordinated programme delivery across five Central Asian countries and later led regional monitoring and evaluation across four for USAID’s Resilient Communities Activity. I trained more than 15 local NGO partners on reporting and evidence quality, served on a grant selection committee, and conducted site checks.</p>
       <p>I can help a donor-funded team align workplans and indicators, check what partners have delivered, and resolve gaps before reporting.</p>
       <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Programme%20management%20or%20MEL%20opportunity&amp;body=Role%20or%20contract%3A%0AProgramme%20and%20geography%3A%0AExpected%20start%3A%0A">Email about a role or MEL contract</a><a href="https://www.linkedin.com/in/vassiliy-lakhonin/">Professional profile on LinkedIn</a></div>
+    </div>
+  </section>
+
+  <section class="section split" aria-labelledby="review-packages">
+    <h2 id="review-packages">Review packages</h2>
+    <div>
+      <p>Start with a defined deliverable, not a subscription or a software purchase. Pricing is on request for every package; I confirm scope, fee and timing before any work begins.</p>
+      <div class="row"><h3>One case or document review</h3><p>One matched freight exchange, one pair of freight offers or agreed claims in one donor report. Receive a comparison with source references, gaps and next questions.</p><div class="links"><a href="#freight-handoff-review">Freight exchange</a><a href="#donor-report-qa">Donor report</a><a href="#central-asia-research">Freight offers or research</a></div></div>
+      <div class="row"><h3>MCP/A2A integration review</h3><p>One agreed test endpoint and a written integration-readiness review.</p><div class="links"><a href="#mcp-a2a-review">See scope and request a quote</a></div></div>
+      <div class="row"><h3>Bank AI Agent Readiness Review</h3><p>One planned banking workflow: check who can approve an action, how it is stopped, and what evidence an auditor could reconstruct.</p><div class="links"><a href="#bank-agent-readiness">See the banking review scope</a></div></div>
+      <div class="row"><h3>Ongoing Central Asia research support</h3><p>An agreed recurring brief, source updates and evidence gaps for one decision area.</p><div class="links"><a href="#recurring-research-review">Scope a recurring assignment</a></div></div>
     </div>
   </section>
 
@@ -129,7 +141,7 @@ ${agendaNavHtml('services')}
       <p>For monitoring, evaluation and programme teams checking a draft before submission. I manually compare the agreed claims in one draft with the redacted source material you can share.</p>
       <p><strong>You receive a discrepancy table:</strong> claim in the draft, exact source reference, what differs or is missing, and the next question for your team. This is a human review of supplied records, not automated fact-checking or source certification. Your team owns the final report.</p>
       <p><strong>Start with a short email:</strong> tell me the report type, its deadline and the figures or passages you want checked. No upload or attachments in the first message. We agree on scope and how to share redacted material before sending any files.</p>
-      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0AFigures%20or%20passages%20to%20check%3A%0A">Discuss one donor report</a></div>
+      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0AFigures%20or%20passages%20to%20check%3A%0A">Request a quote for one donor report</a></div>
     </div>
   </section>
 
@@ -140,6 +152,36 @@ ${agendaNavHtml('services')}
       <div class="links"><a href="/research/shipment-decision-card">Compare two freight quotes in English or Chinese</a><a href="/research/kuryk-alat-departure-evidence">See a synthetic ferry delay review</a></div>
       <p>Start with the decision, geography, and deadline. We agree on the scope and fee before work begins.</p>
       <div class="links"><a data-portfolio-action="carec_case" href="/research/kazakhstan-china-border-crossing-times#route-brief">Route brief: Dostyk or Altynkol?</a><a data-portfolio-action="mointy_case" href="${MOINTY_CASE_PATH}">Railway case: 322.3 km or 366 km?</a><a href="/research/north-south-rail-evidence">North–South rail: what is actually confirmed?</a><a data-portfolio-action="contact_section" href="#contact">Discuss a research assignment</a></div>
+    </div>
+  </section>
+
+  <section class="section split" aria-labelledby="mcp-a2a-review">
+    <h2 id="mcp-a2a-review">MCP/A2A integration review</h2>
+    <div>
+      <p>For teams exposing an MCP server or A2A agent to other tools and clients. I review one agreed endpoint or a local test setup against its published interface: discovery, schemas, representative read-only calls, error responses, and documented access and authorization boundaries.</p>
+      <p><strong>You receive:</strong> an evidence-backed findings table, reproducible observations, prioritized fixes and a retest plan. I exercise only agreed, non-destructive operations. This is integration QA, not penetration testing, a security certification, or a guarantee of safety.</p>
+      <p><strong>Pricing on request.</strong> Send the protocol, public or test endpoint (if safe to share), intended client and the question you want resolved. Do not send credentials, secret keys, private logs or production data in the first email. Scope, permissions, fee and timing are agreed before testing.</p>
+      <div class="links"><a data-portfolio-action="email_mcp_review" href="mailto:${escapeHtml(contactEmail)}?subject=MCP%2FA2A%20integration%20review&amp;body=Protocol%20and%20test%20setup%3A%0AIntended%20client%3A%0AQuestion%20or%20known%20issue%3A%0ATiming%3A%0A">Request an integration review quote</a><a href="https://mcpcheckup.com/check/vassiliylakhonin/agenda-intelligence-md">Independent Agenda protocol checks</a><a href="https://github.com/vassiliylakhonin/vizier">Vizier permission examples</a></div>
+    </div>
+  </section>
+
+  <section class="section split" aria-labelledby="bank-agent-readiness">
+    <h2 id="bank-agent-readiness">Bank AI Agent Readiness Review</h2>
+    <div>
+      <p>For a Kazakhstan bank or fintech team piloting an AI agent. Start with one proposed workflow, such as drafting and routing a payment instruction for staff approval. We use a synthetic or bank-approved redacted scenario, not live transactions.</p>
+      <p><strong>You receive:</strong> a control map against the ARDFM consultation, a set of test scenarios and expected evidence, and a prioritized gap list showing what the bank still needs to implement or validate. The review covers human approval, least privilege, software enforcement, safe stop and reconciliation with the system of record.</p>
+      <p>Long-term log retention, the AI inventory, model validation and customer review channels depend on the bank's systems and responsibilities. The <a href="https://www.gov.kz/org/ardfm/documents/details/1111926?lang=ru">ARDFM document</a> is a consultation, not an enacted requirement. This review is not legal advice, an audit opinion, or a compliance certification.</p>
+      <p><strong>Pricing on request.</strong> Send a non-confidential description of the workflow, actions the agent could propose, who approves them, and the pilot date. No customer records, credentials, transaction logs or attachments in the first email.</p>
+      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Bank%20AI%20Agent%20Readiness%20Review&amp;body=Workflow%3A%0AProposed%20agent%20actions%3A%0AApprover%3A%0APilot%20date%3A%0A">Request a bank readiness review quote</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">See the synthetic bank evidence replay</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">See the synthetic authorization rehearsal</a></div>
+    </div>
+  </section>
+
+  <section class="section split" aria-labelledby="recurring-research-review">
+    <h2 id="recurring-research-review">Ongoing Central Asia research support</h2>
+    <div>
+      <p>For teams following a Central Asian route, market, investment or programme. Agree one decision area, cadence and source coverage; I prepare dated brief updates, flag evidence changes and open questions, and discuss the implications for your team.</p>
+      <p><strong>Pricing on request.</strong> The scope and frequency are agreed first. This is independent analytical support, not live tracking, investment advice, or regulatory clearance.</p>
+      <div class="links"><a data-portfolio-action="email_recurring_review" href="mailto:${escapeHtml(contactEmail)}?subject=Recurring%20Central%20Asia%20research%20support&amp;body=Decision%20area%3A%0AGeographies%3A%0ADesired%20cadence%3A%0ADeadline%20or%20start%3A%0A">Request a recurring research quote</a><a href="/research/aktau-port-financing">See a source-linked research example</a></div>
     </div>
   </section>
 
