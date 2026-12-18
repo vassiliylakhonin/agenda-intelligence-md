@@ -59,13 +59,17 @@ test('Agenda Root offers a public provider resource through legacy and current M
       assert.equal(offer.kind,"paid_project");
       assert.equal(offer.scope_url,origin+"/work-with-vassiliy#"+anchor);
     }
+    const bank = service.engagements.find(e=>e.area==='bank_ai_agent_readiness_review');
+    assert.equal(bank.samples[0].url,origin+"/work-with-vassiliy#bank-agent-case");
+    assert.match(bank.samples[0].basis,/Synthetic/);
+    assert.ok(bank.samples[1].url.endsWith('/examples/bank-agent-evidence'));
     assert.ok(service.engagements.every(e=>new URL(e.scope_url).origin===origin));
     assert.ok(service.boundaries.some(b=>b.includes('does not send email')));
   }
   const profile=await request(contact, {headers:{Accept:'text/html'}});
   assert.equal(profile.status,200);
   const html=await profile.text();
-  for (const section of ['contact','programme-mel','freight-handoff-review','central-asia-research','donor-report-qa','review-packages','mcp-a2a-review','recurring-research-review','bank-agent-readiness'])
+  for (const section of ['contact','programme-mel','freight-handoff-review','central-asia-research','donor-report-qa','review-packages','mcp-a2a-review','recurring-research-review','bank-agent-readiness','bank-agent-case'])
     assert.ok(html.includes('id="'+section+'"'),section);
   assert.match(html,/class="contact-address"[^>]*href="mailto:/);
 });
