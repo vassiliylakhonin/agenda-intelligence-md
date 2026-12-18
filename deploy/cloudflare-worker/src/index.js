@@ -33,7 +33,7 @@ import {x402DiscoveryExtension,settlementDiscovery} from './payment-discovery.js
 import { agentOnboarding, PROFILE_TASKS, profileWorkflow } from './agent-onboarding.js';
 import { FIRST_CHECK_CLIENT_SOURCE } from './first-check-client.js';
 import { mcpTrialTools, mcpTrialResult, mcpTrialEvaluationOutcome } from './mcp-trial.js';
-import {mcpHttpRejection,mcpHttpStatus,isModernMcpHttp} from './mcp-http.js';
+import {mcpHttpRejection,mcpHttpStatus,isModernMcpHttp,acceptsMcpEventStream} from './mcp-http.js';
 import {ANSWER_REVIEW_TOOL,ANSWER_REVIEW_OPEN_TOOL,ANSWER_REVIEW_URI,ANSWER_REVIEW_MIME,
   answerReviewTools, isAnswerReviewTool,answerReviewErrors,reviewAnswer,answerReviewTerms} from './answer-review.js';
 import {ANSWER_REVIEW_HTML} from './answer-review-html.js';
@@ -17962,9 +17962,16 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       allow: "GET, HEAD, POST, OPTIONS",
       "accept-post": "application/json",
       "cache-control": "public, max-age=300",
+      vary: "Accept",
       ...aiCatalogHeaders(request)
     };
     if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+    if (acceptsMcpEventStream(request)) {
+      return jsonResponse({
+        error: "sse_not_supported",
+        discovery: `${url.origin}/.well-known/mcp-probing.json`
+      }, 405, { ...headers, allow: "HEAD, POST, OPTIONS", "cache-control": "no-store" });
+    }
     const document = mcpCapabilityDocument(request, env);
     if (outputVerificationMcpPath) {
       document.endpoint = `${url.origin}/mcp/output-verification`;

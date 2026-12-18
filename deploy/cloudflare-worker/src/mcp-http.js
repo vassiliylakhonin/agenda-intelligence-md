@@ -30,3 +30,17 @@ export function mcpHttpStatus(request,body,result) {
   if(result?.error?.code===-32601)return 404;
   return [-32600,-32700,-32020,-32022].includes(result?.error?.code)?400:200;
 }
+
+// A transport GET explicitly admitting SSE must not receive the catalog JSON.
+// Wildcards and q=0 remain valid for the separate discovery representation.
+export function acceptsMcpEventStream(request) {
+  const ranges = request.headers.get('accept')?.match(/(?:[^",]|"(?:[^"\\]|\\.)*")+/g) || [];
+  return ranges.some(range => {
+    const [mediaType = '', ...parameters] = range.match(/(?:[^";]|"(?:[^"\\]|\\.)*")+/g) || [];
+    if (mediaType.trim().toLowerCase() !== 'text/event-stream') return false;
+    const quality = parameters.find(parameter => /^\s*q\s*=/i.test(parameter));
+    if (!quality) return true;
+    const value = quality.slice(quality.indexOf('=') + 1).trim();
+    return /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(value) && Number(value) > 0;
+  });
+}

@@ -127,7 +127,8 @@ def fleet_origins():
 
 
 def probe(url, body=None, identify=True):
-    headers = {"Accept": "application/json, text/event-stream", "X-Client-Id": OWNER_CLIENT_ID}
+    accept = "application/json" if body is None else "application/json, text/event-stream"
+    headers = {"Accept": accept, "X-Client-Id": OWNER_CLIENT_ID}
     if identify:
         headers["User-Agent"] = USER_AGENT
     if body is not None:
