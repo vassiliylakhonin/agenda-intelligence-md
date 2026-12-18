@@ -61,6 +61,47 @@ and example arguments in `_meta["com.agenda/readiness"].example_arguments`.
 Use those arguments directly in `tools/call.params.arguments`; do not send a
 local stdio tool name to a Worker that does not list it.
 
+## Find a human specialist, not an automated evaluation
+
+Agenda Root advertises `agenda://provider/vassiliy-lakhonin` in the standard
+`resources/list` response. Read it when someone explicitly wants independent
+human support for a project, a programme or MEL hire, or a research collaboration.
+The record gives the public scope, work samples and [email contact page](https://agendamcp.dpdns.org/work-with-vassiliy#contact).
+It is profile information, not a recommendation or statement of availability.
+
+```sh
+curl -sS https://agendamcp.dpdns.org/mcp/agent \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  --data-binary '{"jsonrpc":"2.0","id":1,"method":"resources/list"}'
+
+curl -sS https://agendamcp.dpdns.org/mcp/agent \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  --data-binary '{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"agenda://provider/vassiliy-lakhonin"}}'
+```
+
+`resources/read` takes the exact string `params.uri`. The response is
+`result.contents[0]` with `uri`, `mimeType: "application/json"`, and `text`.
+Parse `text` as a JSON object with this version 1.0 shape:
+
+| Field | JSON shape |
+| --- | --- |
+| `schema_version` | String, currently `"1.0"` |
+| `provider` | Object: `name`, `based_in`, `profile_url`, `experience` (strings) |
+| `engagements` | Array of objects: `kind` (`paid_project`, `hiring`, or `research_collaboration`), `area`, `what_to_ask_for`, `scope_url` (strings), and `samples` (array of `{url, basis}` with string fields, possibly empty) |
+| `contact` | Object: `method: "email_via_public_profile"`, `url`, `first_message` (strings) |
+| `boundaries` | Array of strings |
+
+Reading the resource is free and does not send email, accept files, evaluate a
+case or start payment. For an inquiry, share the email link on the canonical
+contact page with the human user; do not call it as a tool or send anything
+on their behalf. A tools-only client can find the same contact link in the
+existing `strategic_risk_triage` description and the optional
+`com.agenda/human-engagement` tool metadata. No new tool is called or needed.
+This resource is not in the specialist Workers' catalogs.
+
+
 ## 3. Free A2A connectivity check
 
 ```bash
