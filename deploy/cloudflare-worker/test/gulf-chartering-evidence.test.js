@@ -65,6 +65,7 @@ test('missing, incomplete and stale observations cannot become live or yield fal
     assert.deepEqual(data.imf_weekly_change,{status:'unknown',delta:null});
   }
   assert.equal(gulfCharteringEvidence({asOf:'2026-12-08'}).observations[1].availability,'unknown');
+  assert.equal(gulfCharteringEvidence({asOf:'2026-12-10'}).observations[2].availability,'unknown');
   const stale=gulfCharteringEvidence({asOf:'2026-12-24'});
   assert.ok(stale.observations.every(row=>row.freshness==='stale_historical'));
   assert.deepEqual(stale.imf_weekly_change,{status:'historical_only',delta:12});
