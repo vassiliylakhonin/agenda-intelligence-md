@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { handleRequest } from '../src/index.js';
-import researchWorker from '../src/research-entry.js';
+import worker from '../src/index.js';
 import middleCorridorWorker from '../src/middle-corridor-entry.js';
 
 const origin = 'https://agendamcp.dpdns.org';
@@ -13,9 +12,8 @@ function route(path, env, headers, method = 'GET', rpc) {
   const req = new Request(origin + path, {
     method, headers, ...(rpc ? {body: JSON.stringify(rpc)} : {})
   });
-  if (env.AGENT_PROFILE === 'agenda') return researchWorker.fetch(req, env);
   if (env.AGENT_PROFILE === 'kazakhstan') return middleCorridorWorker.fetch(req, env);
-  return handleRequest(req, env);
+  return worker.fetch(req, env);
 }
 
 test('every configured profile preserves discovery but refuses MCP SSE GET', async () => {
