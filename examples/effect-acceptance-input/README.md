@@ -48,3 +48,8 @@ The repository tests use actual queries of a separate synthetic SQLite sink. The
 The [Git receipt replay](../git-effect-acceptance/) also exercises the verifier against
 actual committed Git objects in an isolated repository, including an uncommitted
 correction that the committed snapshot cannot attest.
+
+For CI, use the [Agenda effect acceptance GitHub Action](../../.github/actions/effect-acceptance/README.md)
+with the same two files. When installing from a checkout that includes the
+entry point (`pip install -e .`), the equivalent terminal command is
+`agenda-effect-acceptance --expectation expectation.json --observation observation.json`.

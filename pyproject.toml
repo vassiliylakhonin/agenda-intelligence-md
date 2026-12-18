@@ -61,6 +61,7 @@ agenda-intelligence-http = "agenda_intelligence.http_api:main"
 agenda-intelligence-a2a = "agenda_intelligence.a2a_adapter:main"
 agenda-mcp-check = "agenda_intelligence.mcp_check:main"
 agenda-action-check = "agenda_intelligence.action_gate:main"
+agenda-effect-acceptance = "agenda_intelligence.effect_acceptance:main"
 agenda-checkout-check = "agenda_intelligence.checkout_check:main"
 
 [tool.setuptools]
