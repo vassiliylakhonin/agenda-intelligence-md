@@ -23,10 +23,7 @@ OWNER_CLIENT_ID = "agenda-owner-mcp-monitor"
 MAX_BYTES = 1_000_000
 CORRIDOR = "corridor-bankability-analyst"
 CIS = "cis-secondary-sanctions-a2a"
-EU_HOLD_REASON = (
-    "EU consolidated list coverage of the Council’s 17 December 2026 sanctions package "
-    "has not been verified;"
-)
+EU_HOLD_REASON = "EU consolidated list coverage of the Council’s 17 December 2026 sanctions package"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -353,9 +350,8 @@ def dependency_status(host):
 
 def client_passed(host, require_default_urllib=False):
     checks = [check for check in host["checks"] if check["check"] != "dependency_readiness"]
-    return bool(checks) and all(check["passed"] for check in checks) and (
-        not require_default_urllib or host["default_urllib"]["passed"]
-    )
+    default_passed = not require_default_urllib or host["default_urllib"]["passed"]
+    return bool(checks) and all(check["passed"] for check in checks) and default_passed
 
 
 def failed(report, require_default_urllib=False, section="all"):
@@ -404,7 +400,9 @@ async def main():
     parser.add_argument("--worker", choices=fleet_names())
     parser.add_argument("--section", choices=("all", "client", "dependencies"), default="all")
     parser.add_argument(
-        "--read-report", type=Path, help="Check dependency results from an existing report without network calls"
+        "--read-report",
+        type=Path,
+        help="Check dependency results from an existing report without network calls",
     )
     args = parser.parse_args()
     if args.read_report:
