@@ -130,3 +130,13 @@ test("scoped engagement packages show quote-only offers and safe contact routes"
   assert.match(html,/examples\/bank-agent-evidence/);
   assert.match(html,/Do not send credentials, secret keys, private logs or production data/);
 });
+
+
+test("bank case explains authorization and evidence separately with reproducible synthetic outcomes", async () => {
+  const html = await (await request(portfolio)).text();
+  const article = html.match(/<article[^>]*aria-labelledby="bank-agent-case">[\s\S]*?<\/article>/)?.[0];
+  assert.ok(article);
+  assert.ok(html.includes('href="#bank-agent-case"'));
+  for (const text of ['Synthetic offline case', 'not_performed', 'synthetic_posting_correlated', 'review_required', 'vizier_ledger_missing', 'factuality: not_assessed', 'No bank, customer, live transaction', 'examples/bank-agent-evidence', 'vizier/pull/192']) assert.ok(article.includes(text), text);
+  assert.doesNotMatch(article, /<(form|input|script)\b/i);
+});
