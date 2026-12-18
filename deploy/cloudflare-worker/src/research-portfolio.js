@@ -130,6 +130,7 @@ ${agendaNavHtml('services')}
       <p>Start with a defined deliverable, not a subscription or a software purchase. Pricing is on request for every package; I confirm scope, fee and timing before any work begins.</p>
       <div class="row"><h3>One case or document review</h3><p>One matched freight exchange, one pair of freight offers or agreed claims in one donor report. Receive a comparison with source references, gaps and next questions.</p><div class="links"><a href="#freight-handoff-review">Freight exchange</a><a href="#donor-report-qa">Donor report</a><a href="#central-asia-research">Freight offers or research</a></div></div>
       <div class="row"><h3>MCP/A2A integration review</h3><p>One agreed test endpoint and a written integration-readiness review.</p><div class="links"><a href="#mcp-a2a-review">See scope and request a quote</a></div></div>
+      <div class="row"><h3>Sanctions Feed Assurance</h3><p>Check whether one official change made it from the source to the screening system that handles your requests.</p><div class="links"><a href="#sanctions-feed-assurance">See the CIS case and review scope</a></div></div>
       <div class="row"><h3>Bank AI Agent Readiness Review</h3><p>One planned banking workflow: check who can approve an action, how it is stopped, and what evidence an auditor could reconstruct.</p><div class="links"><a href="#bank-agent-readiness">See the banking review scope</a><a href="#bank-agent-case">See the lost-acknowledgement case</a></div></div>
       <div class="row"><h3>Ongoing Central Asia research support</h3><p>An agreed recurring brief, source updates and evidence gaps for one decision area.</p><div class="links"><a href="#recurring-research-review">Scope a recurring assignment</a></div></div>
     </div>
@@ -176,6 +177,21 @@ ${agendaNavHtml('services')}
     </div>
   </section>
 
+  <section class="section split" aria-labelledby="sanctions-feed-assurance">
+    <h2 id="sanctions-feed-assurance">Sanctions Feed Assurance</h2>
+    <div>
+      <p>A recent feed build and a working API do not show that a new designation is reflected in the screening system. I trace one official change across three records: the applicable source and required scope, the vendor feed's source timestamp and build digest, and a separately obtained receipt of what the screening system actually tested and ran.</p>
+      <article class="bank-case" aria-labelledby="sanctions-feed-case">
+        <h3 id="sanctions-feed-case">The API worked. The sanctions snapshot stayed on hold.</h3>
+        <p>On 17 December 2026 the <a href="https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/">Council of the EU announced its 22nd package</a>, including 82 individuals and 81 entities, and confirmed publication of the legal acts in the Official Journal. We did not reconcile the legal scope against the consolidated feed.</p>
+        <p>The existing compact index (16 December, 15:16:50 UTC; 89,470 names from four sources) predated the change. The <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/runs/50276022307">refresh workflow</a> could not retrieve the expected EU source. No replacement was published in that run. The <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/runs/50295378331">CIS deployment placed snapshot screening on hold</a>; the later <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/runs/50302346337">live monitor confirmed</a> that all 14 MCP client checks passed while CIS data readiness failed. That is an availability result, not a sanctions assessment.</p>
+      </article>
+      <p><strong>What you receive:</strong> a one-page evidence report for one event, one feed build and one screening environment: what matched, what is missing, and which record a reviewer should obtain next. Missing or mismatched evidence is blocked for review. No clearance, certification or legal advice.</p>
+      <p>The <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/sanctions-feed-assurance">offline replay</a> uses only synthetic records. It shows a version mismatch, missing coverage and a missing screening receipt, plus a passing fixture limited to the supplied test. It does not authenticate a source or verify a real screening system.</p>
+      <p><strong>Quote on request.</strong> In the first email, share only the jurisdiction, the type of change and the screening environment. No customer names, transaction data or screening exports.</p>
+      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Sanctions%20Feed%20Assurance">Request a feed assurance quote</a><a href="#contact">Other ways to get in touch</a></div>
+    </div>
+  </section>
   <section class="section split" aria-labelledby="bank-agent-readiness">
     <h2 id="bank-agent-readiness">Bank AI Agent Readiness Review</h2>
     <div>
