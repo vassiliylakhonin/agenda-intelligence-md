@@ -55,12 +55,10 @@ class EffectAcceptanceActionTests(unittest.TestCase):
                         encoding="utf-8",
                     )
                     output.write_text("", encoding="utf-8")
-                    result = subprocess.run(
-                        ["bash", str(ACTION)], env=env, cwd=work, capture_output=True, text=True
-                    )
+                    result = subprocess.run(["bash", str(ACTION)], env=env, cwd=work, capture_output=True, text=True)
                     self.assertEqual(result.returncode, code, result.stderr)
                     self.assertEqual(json.loads(result.stdout)["outcome"], outcome)
-                    self.assertEqual(json.loads(output.read_text()[len("result="):]), json.loads(result.stdout))
+                    self.assertEqual(json.loads(output.read_text()[len("result=") :]), json.loads(result.stdout))
             o.unlink()
             result = subprocess.run(["bash", str(ACTION)], env=env, cwd=work, capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
