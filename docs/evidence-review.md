@@ -52,7 +52,34 @@ agenda-intelligence review /path/to/manifest.json --format json
 `--strict` exits non-zero unless every claim is `packet_complete`. Markdown
 output contains the claim matrix, reviewer actions, source inventory, and
 limitations. JSON output uses the existing evidence-packet response contract.
-Neither output repeats the source text.
+Neither Markdown nor JSON repeats the source text. HTML is a standalone
+reviewer view that includes source excerpts; keep it private by default.
+
+## Deliver a report and audit record together
+
+Generate a readable report for the reviewer and retain the machine-readable
+response as an audit sidecar. Use the same manifest and unchanged local sources
+for both commands:
+
+```bash
+agenda-intelligence review examples/evidence-review/manifest.json --format markdown --out review.md
+agenda-intelligence review examples/evidence-review/manifest.json --format json --out audit.json
+```
+
+The Markdown groups claims, source inventory, and reviewer actions. In the JSON,
+use the claim ID to locate a finding, then consult its supplied source IDs,
+issue codes, and matching source offsets when available. Offsets refer to the
+extracted text, not PDF pages or file byte positions. Coverage refers only to
+the evidence supplied to this run; missing sources are not retrieved. A
+`source_review_required` result means a reviewer should resolve the flagged
+claims before using them, not that the claims are necessarily false.
+
+The audit is a separate deliverable, not an approval or a snapshot of the
+underlying documents. Do not edit the inputs between commands. Review both
+files before sharing: claims and source metadata may be sensitive even
+without source excerpts. Use HTML only when recipients are allowed to see
+embedded passages, including those hidden until a claim is opened. For CI, add `--strict` to the final command to
+write the audit record before returning a nonzero status for review findings.
 
 ## Supported local files
 
