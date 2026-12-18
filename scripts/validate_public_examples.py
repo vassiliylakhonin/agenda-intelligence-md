@@ -160,6 +160,51 @@ def validate_examples() -> None:
             validate_with_schema(path, request_schema, "agenda-request")
         elif path in trace_doc_files:
             continue
+        elif path == ROOT / "examples" / "shipment-recovery" / "fixture.json":
+            # Public synthetic packet only. The Node regression suite exercises
+            # the exact same fixture and asserts shortlist and issue codes.
+            validate_with_schema(
+                path,
+                {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["as_of", "max_confirmation_age_minutes", "shipment", "offers"],
+                    "properties": {
+                        "as_of": {"type": "string", "format": "date-time"},
+                        "max_confirmation_age_minutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+                        "shipment": {
+                            "type": "object",
+                            "required": [
+                                "origin", "destination", "equipment", "gross_kg", "currency",
+                                "pickup_by", "deliver_by", "empty_return_location",
+                                "empty_return_by", "release", "required_extra_charges",
+                            ],
+                        },
+                        "offers": {
+                            "type": "array",
+                            "minItems": 5,
+                            "maxItems": 5,
+                            "items": {
+                                "type": "object",
+                                "required": [
+                                    "id", "origin", "destination", "equipment", "currency",
+                                    "empty_return_location", "max_gross_kg", "availability",
+                                    "valid_until", "pickup_at", "delivery_at", "empty_return_at",
+                                    "checks", "price_confirmation", "charges_minor", "total_minor",
+                                    "no_unpriced_exclusions",
+                                ],
+                                "properties": {
+                                    "id": {"type": "string", "minLength": 1},
+                                    "total_minor": {"type": "integer", "minimum": 0},
+                                    "charges_minor": {"type": "object"},
+                                    "no_unpriced_exclusions": {"type": "boolean"},
+                                },
+                            },
+                        },
+                    },
+                },
+                "shipment-recovery synthetic packet",
+            )
         elif path.is_relative_to(a2a_fixture_dir):
             validate_a2a_jsonrpc_example(path)
         elif any(path.is_relative_to(directory) for directory in commercial_fixture_dirs):
