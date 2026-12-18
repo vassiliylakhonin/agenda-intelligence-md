@@ -64,7 +64,7 @@ const text = JSON.stringify({
       area: "bank_ai_agent_readiness_review",
       what_to_ask_for: "Review one proposed bank or fintech agent workflow with synthetic or approved redacted inputs. Receive a control map against the ARDFM consultation, acceptance scenarios, and a gap list. This is not an audit opinion or compliance certification, and it never executes live transactions.",
       scope_url: `${profileUrl}#bank-agent-readiness`,
-      samples: [{url: "https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence", basis: "Synthetic control and evidence replay, not a bank deployment."}]
+      samples: [{url: `${profileUrl}#bank-agent-case`, basis: "Synthetic lost-acknowledgement case: a matched mock ledger record versus missing evidence; not a bank deployment."}, {url: "https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence", basis: "Reproducible synthetic control and evidence replay."}]
     },
     {
       kind: "hiring",
