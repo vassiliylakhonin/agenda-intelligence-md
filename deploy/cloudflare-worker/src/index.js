@@ -13606,9 +13606,6 @@ function openAiOutputTool() {
 }
 
 async function runOpenAiOutputTool(request, env, params, id) {
-  if (params.name !== OPENAI_OUTPUT_TOOL) {
-    return mcpToolResult({code:"unknown_tool", available:[OPENAI_OUTPUT_TOOL]}, true);
-  }
   const args = params.arguments;
   if (["x-payment-tx", "x-payment-signature", "payment-signature", "x-payment"].some(key => request.headers.has(key)) ||
       params._meta?.["x402/payment"] !== undefined || containsInlinePayment(args)) {
@@ -13764,7 +13761,13 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
         tool_hint: mcpCallRecovery(originFromRequest(request) + path, visibleHostedMcpTools(profile, request, env, outputVerificationPlugin))
       });
     }
-    if (openAiOutput) return respond(id, await runOpenAiOutputTool(request, env, params, id));
+    if (openAiOutput) {
+      if (name !== OPENAI_OUTPUT_TOOL) {
+        const tool_hint = mcpCallRecovery(originFromRequest(request) + path, [openAiOutputTool()]);
+        return jsonRpcError(id, -32602, "Unknown tool", { available: tool_hint.available_tools, tool_hint });
+      }
+      return respond(id, await runOpenAiOutputTool(request, env, params, id));
+    }
     if (name === COUNTERPARTY_LOOKUP) {
       const result = await runCounterpartyLookup(request, env, profile, params.arguments, params);
       return respond(id, mcpToolResult(result.body, result.status !== 200));
@@ -13841,7 +13844,7 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
     if (!spec || (outputVerificationPlugin && name !== "agent_output_verification")) {
       const published = visibleHostedMcpTools(profile, request, env, outputVerificationPlugin);
       const tool_hint = mcpCallRecovery(originFromRequest(request) + path, published);
-      return respond(id, mcpToolResult({ error: `Unknown tool: ${name}`, available: tool_hint.available_tools, tool_hint }, true));
+      return jsonRpcError(id, -32602, "Unknown tool", { available: tool_hint.available_tools, tool_hint });
     }
     const toolArguments = params.arguments ?? {};
     const legacyRequestWrapper = mcpUsesLegacyRequestWrapper(profile, toolArguments, name);

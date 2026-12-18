@@ -123,7 +123,7 @@ test('native trials cannot select another operation, hide credentials or execute
 test('trial disabled, missing store and malformed status stay errors without reservations',()=>quiet(async()=>{
   const env=environment('agenda');
   const off=await rpcData({...env,WORKER_FREE_TRIAL:'0'},'free_trial',{text:'Question'});
-  assert.equal(off.result.isError,true);
+  assert.equal(off.error.code,-32602);
   assert.equal(await count(env),0);
   assert.ok((await rpcData(env,'free_trial_status',{unwanted:true})).error);
   for(const name of ['free_trial_status','free_trial']) {
