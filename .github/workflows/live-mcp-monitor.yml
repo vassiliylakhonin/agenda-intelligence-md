@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   discovery:
+    name: MCP client compatibility
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -64,14 +65,14 @@ jobs:
           target.write_text(json.dumps(baseline, indent=2) + '\n')
           PYTHON
           fi
-      - name: Require SDK, default urllib, application client, health, dependencies and discovery contracts
+      - name: Check SDK, urllib, liveness and discovery; collect dependency readiness separately
         env:
           DEPLOYED_WORKFLOW: ${{ github.event.workflow_run.name }}
         run: |
           if [ "$DEPLOYED_WORKFLOW" = "Deploy Agent Output Verification" ]; then
-            python scripts/check_live_mcp.py --require-default-urllib --worker agent-output-verification-a2a --output live-mcp-report.json
+            python scripts/check_live_mcp.py --section client --require-default-urllib --worker agent-output-verification-a2a --output live-mcp-report.json
           else
-            python scripts/check_live_mcp.py --require-default-urllib --output live-mcp-report.json
+            python scripts/check_live_mcp.py --section client --require-default-urllib --output live-mcp-report.json
           fi
       - name: Save client compatibility report
         if: always()
@@ -93,3 +94,21 @@ jobs:
               if not host["default_urllib"]["passed"]:
                   print(f"::error::{host['host']}: default urllib {host['default_urllib']['classification']}")
           PY
+
+  dependencies:
+    name: Dependency data readiness
+    needs: discovery
+    if: ${{ !cancelled() && (needs.discovery.result == 'success' || needs.discovery.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Download the same live probe report
+        uses: actions/download-artifact@v4
+        with:
+          name: live-mcp-report
+      - name: Require ready dependencies, including CIS sanctions data
+        run: python scripts/check_live_mcp.py --section dependencies --read-report live-mcp-report.json

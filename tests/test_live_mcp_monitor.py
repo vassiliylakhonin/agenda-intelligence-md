@@ -79,7 +79,7 @@ def test_200_error_is_not_initialize_success():
 
 
 def test_default_urllib_has_separate_strict_gate():
-    report = {"hosts": [{"checks": [{"passed": True}], "default_urllib": {"passed": False}}]}
+    report = {"hosts": [{"checks": [{"check": "health", "passed": True}], "default_urllib": {"passed": False}}]}
     assert not monitor.failed(report)
     assert monitor.failed(report, True)
     report["hosts"][0]["checks"][0]["passed"] = False
@@ -442,3 +442,42 @@ def test_corridor_discovery_uses_mcp_metadata_without_claiming_a_signed_a2a_card
     assert not monitor.failed({"hosts": [host]}, True)
     assert not any("/agent-card.json" in path or "/jwks.json" in path for path in paths)
     assert not any(check["check"] == "a2a_card_signature" for check in host["checks"])
+
+
+@pytest.mark.parametrize(
+    ("status", "snapshot", "client_ok", "ready", "label"),
+    [
+        (
+            503,
+            {"status": "stale", "reason": monitor.EU_HOLD_REASON + "; see source"},
+            True,
+            False,
+            "FAIL (EU package 22 coverage hold)",
+        ),
+        (503, {"status": "malformed"}, True, False, "FAIL (HTTP 503)"),
+        (200, {"status": "success"}, False, True, "PASS"),
+    ],
+)
+def test_independent_checks_keep_data_or_client_failure_visible(status, snapshot, client_ok, ready, label):
+    host = {
+        "host": monitor.CIS,
+        "checks": [
+            {"check": "mcp_sdk_default_identity", "passed": client_ok},
+            {"check": "dependency_readiness", "passed": ready, "status": status, "data": {"snapshot": snapshot}},
+        ],
+        "default_urllib": {"passed": True, "classification": "compatible"},
+    }
+    report = {"hosts": [host]}
+    assert monitor.dependency_status(host) == label
+    assert monitor.failed(report, True, "client") is not client_ok
+    assert monitor.failed(report, True, "dependencies") is not ready
+    assert monitor.failed(report, True)
+    wrong_host = {**host, "host": "agenda-intelligence-a2a"}
+    if label == "FAIL (EU package 22 coverage hold)":
+        assert monitor.dependency_status(wrong_host) == "FAIL (HTTP 503)"
+
+
+def test_missing_dependency_is_failure_for_expected_host_but_not_unprobed_profiles():
+    host = {"host": monitor.CIS, "checks": [{"check": "health", "passed": True}]}
+    assert monitor.failed({"hosts": [host]}, section="dependencies")
+    assert not monitor.failed({"hosts": [{**host, "host": monitor.CORRIDOR}]}, section="dependencies")

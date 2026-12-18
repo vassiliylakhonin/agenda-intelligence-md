@@ -22,6 +22,8 @@ USER_AGENT = "Agenda-MCP-Monitor/1.0"
 OWNER_CLIENT_ID = "agenda-owner-mcp-monitor"
 MAX_BYTES = 1_000_000
 CORRIDOR = "corridor-bankability-analyst"
+CIS = "cis-secondary-sanctions-a2a"
+EU_HOLD_REASON = "EU consolidated list coverage of the Council’s 17 December 2026 sanctions package"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -271,9 +273,7 @@ async def check_host(name):
     if name not in {"vizier", CORRIDOR}:
         try:
             response = await read_probe("dependency_readiness", origin + "/health/dependencies")
-            valid = response["status"] == 200 and dependency_ready(
-                response["data"], require_snapshot=name == "cis-secondary-sanctions-a2a"
-            )
+            valid = response["status"] == 200 and dependency_ready(response["data"], require_snapshot=name == CIS)
             checks.append({"check": "dependency_readiness", "passed": valid, **response})
         except Exception as error:
             checks.append({"check": "dependency_readiness", "passed": False, "error": str(error)[:500]})
@@ -324,12 +324,71 @@ async def check_host(name):
     }
 
 
-def failed(report, require_default_urllib=False):
-    return any(
-        not all(check["passed"] for check in host["checks"])
-        or (require_default_urllib and not host["default_urllib"]["passed"])
-        for host in report["hosts"]
-    )
+def dependency_status(host):
+    dependency = next((check for check in host["checks"] if check["check"] == "dependency_readiness"), None)
+    if dependency is None:
+        return "NOT APPLICABLE" if host.get("host") in {"vizier", CORRIDOR} else "FAIL (missing check)"
+    if dependency["passed"]:
+        return "PASS"
+    data = dependency.get("data")
+    snapshot = data.get("snapshot") if isinstance(data, dict) else None
+    reason = snapshot.get("reason") if isinstance(snapshot, dict) else None
+    if (
+        host["host"] == CIS
+        and dependency.get("status") == 503
+        and isinstance(snapshot, dict)
+        and snapshot.get("status") == "stale"
+        and isinstance(reason, str)
+        and reason.startswith(EU_HOLD_REASON)
+    ):
+        return "FAIL (EU package 22 coverage hold)"
+    status = dependency.get("status")
+    return f"FAIL (HTTP {status})" if type(status) is int else "FAIL (probe error)"
+
+
+def client_passed(host, require_default_urllib=False):
+    checks = [check for check in host["checks"] if check["check"] != "dependency_readiness"]
+    default_passed = not require_default_urllib or host["default_urllib"]["passed"]
+    return bool(checks) and all(check["passed"] for check in checks) and default_passed
+
+
+def failed(report, require_default_urllib=False, section="all"):
+    for host in report["hosts"]:
+        if section in {"all", "client"} and not client_passed(host, require_default_urllib):
+            return True
+        if section == "dependencies" and dependency_status(host).startswith("FAIL"):
+            return True
+        if section == "all" and any(
+            not check["passed"] for check in host["checks"] if check["check"] == "dependency_readiness"
+        ):
+            return True
+    return not bool(report["hosts"])
+
+
+def print_summary(hosts, require_default_urllib=False, section="all"):
+    if section == "dependencies":
+        lines = ["# Live dependency readiness", "", "| Host | Data readiness |", "|---|---|"]
+        lines.extend(f"| {host['host']} | {dependency_status(host)} |" for host in hosts)
+    else:
+        lines = [
+            "# Live MCP client compatibility",
+            "",
+            "| Host | MCP client / health / discovery | Data readiness | Card signature | Default urllib |",
+            "|---|---|---|---|---|",
+        ]
+        for host in hosts:
+            signature = next((check for check in host["checks"] if check["check"] == "a2a_card_signature"), None)
+            signature_label = "N/A (MCP only)" if signature is None else "PASS" if signature["passed"] else "FAIL"
+            label = "PASS" if client_passed(host, require_default_urllib) else "FAIL"
+            lines.append(
+                f"| {host['host']} | {label} | {dependency_status(host)} | "
+                f"{signature_label} | {host['default_urllib']['classification']} |"
+            )
+    summary = "\n".join(lines) + "\n"
+    print(summary)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+            stream.write(summary)
 
 
 async def main():
@@ -337,7 +396,21 @@ async def main():
     parser.add_argument("--output", type=Path, default=Path("live-mcp-report.json"))
     parser.add_argument("--require-default-urllib", action="store_true")
     parser.add_argument("--worker", choices=fleet_names())
+    parser.add_argument("--section", choices=("all", "client", "dependencies"), default="all")
+    parser.add_argument(
+        "--read-report",
+        type=Path,
+        help="Check dependency results from an existing report without network calls",
+    )
     args = parser.parse_args()
+    if args.read_report:
+        if args.section != "dependencies" or args.worker:
+            parser.error("--read-report requires --section dependencies without --worker")
+        report = json.loads(args.read_report.read_text())
+        print_summary(report["hosts"], section=args.section)
+        raise SystemExit(1 if failed(report, section=args.section) else 0)
+    if args.section == "dependencies":
+        parser.error("--section dependencies requires --read-report")
     semaphore = asyncio.Semaphore(3)
 
     async def limited(name):
@@ -348,26 +421,8 @@ async def main():
     report = {"checked_at": datetime.now(timezone.utc).isoformat(), "read_only": True, "hosts": hosts}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n")
-    lines = [
-        "# Live MCP discovery",
-        "",
-        "| Host | SDK / urllib app / health / discovery / dependencies | Card signature | Default urllib |",
-        "|---|---|---|---|",
-    ]
-    for host in hosts:
-        passed = all(check["passed"] for check in host["checks"])
-        signature = next((check for check in host["checks"] if check["check"] == "a2a_card_signature"), None)
-        signature_label = "N/A (MCP only)" if signature is None else "PASS" if signature["passed"] else "FAIL"
-        lines.append(
-            f"| {host['host']} | {'PASS' if passed else 'FAIL'} | "
-            f"{signature_label} | {host['default_urllib']['classification']} |"
-        )
-    summary = "\n".join(lines) + "\n"
-    print(summary)
-    if os.environ.get("GITHUB_STEP_SUMMARY"):
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
-            stream.write(summary)
-    raise SystemExit(1 if failed(report, args.require_default_urllib) else 0)
+    print_summary(hosts, args.require_default_urllib, args.section)
+    raise SystemExit(1 if failed(report, args.require_default_urllib, args.section) else 0)
 
 
 if __name__ == "__main__":
