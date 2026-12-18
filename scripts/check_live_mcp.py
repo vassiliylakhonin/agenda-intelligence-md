@@ -273,9 +273,7 @@ async def check_host(name):
     if name not in {"vizier", CORRIDOR}:
         try:
             response = await read_probe("dependency_readiness", origin + "/health/dependencies")
-            valid = response["status"] == 200 and dependency_ready(
-                response["data"], require_snapshot=name == CIS
-            )
+            valid = response["status"] == 200 and dependency_ready(response["data"], require_snapshot=name == CIS)
             checks.append({"check": "dependency_readiness", "passed": valid, **response})
         except Exception as error:
             checks.append({"check": "dependency_readiness", "passed": False, "error": str(error)[:500]})
