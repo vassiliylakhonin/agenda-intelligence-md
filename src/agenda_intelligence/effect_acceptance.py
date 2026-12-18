@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 EXPECTATION = "agenda.effect-expectation.v1"
@@ -14,6 +15,10 @@ MAX_RECORDS = 1000
 
 def _text(value):
     return type(value) is str and 0 < len(value) <= 256 and value == value.strip() and value.isprintable()
+
+
+def _fingerprint(value):
+    return type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
 
 def _scope(value):
@@ -34,10 +39,12 @@ def review(expected, observed):
     """Correlate supplied records; neither source nor caller policy is independently authenticated."""
     if (
         type(expected) is not dict
-        or expected.keys() != {"schema", "scope", "expected_effect"}
+        or expected.keys() != {"schema", "scope", "expected_effect", "effect_fingerprint"}
         or expected["schema"] != EXPECTATION
         or not _scope(expected["scope"])
         or expected["expected_effect"] not in ("exactly_one", "none")
+        or (expected["expected_effect"] == "exactly_one" and not _fingerprint(expected["effect_fingerprint"]))
+        or (expected["expected_effect"] == "none" and expected["effect_fingerprint"] is not None)
     ):
         return _result("review_required", "invalid_expectation")
     if observed is None:
@@ -62,8 +69,9 @@ def review(expected, observed):
         or len(rows) > MAX_RECORDS
         or any(
             type(row) is not dict
-            or row.keys() != SCOPE | {"record_id"}
-            or not all(_text(item) for item in row.values())
+            or row.keys() != SCOPE | {"record_id", "effect_fingerprint"}
+            or not all(_text(row[key]) for key in SCOPE | {"record_id"})
+            or not _fingerprint(row["effect_fingerprint"])
             for row in rows
         )
     ):
@@ -76,11 +84,13 @@ def review(expected, observed):
         return _result("review_required", "expected_effect_not_observed")
     if expected["expected_effect"] == "none":
         return _result("review_required", "effect_when_none_expected")
-    matching = sum(all(row[key] == expected["scope"][key] for key in SCOPE) for row in rows)
+    matching = [row for row in rows if all(row[key] == expected["scope"][key] for key in SCOPE)]
     findings = []
-    if matching != len(rows):
+    if len(matching) != len(rows):
         findings.append("record_scope_mismatch")
-    if matching > 1:
+    if any(row["effect_fingerprint"] != expected["effect_fingerprint"] for row in matching):
+        findings.append("record_effect_mismatch")
+    if len(matching) > 1:
         findings.append("duplicate_effect")
     if findings:
         return _result("review_required", *findings)
