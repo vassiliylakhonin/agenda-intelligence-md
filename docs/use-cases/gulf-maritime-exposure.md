@@ -128,3 +128,48 @@ As of 2026-06-03, this worker has zero paying customers, zero named pilot users,
 For remote MCP initialization, free discovery and A2A heartbeat, see the
 [hosted quickstart](../deployment/hosted-quickstart.md). Hosted evaluation of your own input requires
 the signed payment flow; the saved worked example on the site is free.
+
+
+## Public Hormuz evidence brief
+
+The Gulf deployment provides a read-only [chartering evidence brief](https://gulf-maritime-exposure.agendamcp.dpdns.org/research/hormuz-chartering-evidence)
+and the [same data in JSON](https://gulf-maritime-exposure.agendamcp.dpdns.org/research/hormuz-chartering-evidence.json).
+They are separate from the voyage gate and require neither a key nor a payment.
+They do not change any tool, verdict, access or pricing.
+
+### Sources and snapshot rules
+
+- [IMF PortWatch, Strait of Hormuz](https://portwatch.imf.org/pages/cb5856222a5b4105adc6ee7e880a1730/)
+  supplies the AIS-based transit-call series. On 18 December 2026 we checked
+  the published `Daily_Chokepoints_Data` ArcGIS table for `chokepoint6`:
+  inclusive 26 November–2 December and 3–9 December, seven distinct dates and
+  seven non-null `n_total` fields each. The weekly sums are 19 and 31. The two
+  aggregate queries are included in the JSON observations to allow reproduction.
+  This is not unique ships or a complete count, and higher observed calls over
+  two historical windows do not establish recovery.
+- [UKMTO Weekly Overview no. 19, page 2](https://www.ukmto.org/-/media/ukmto/products/20261211-ukmto_vra_overview_u.pdf#page=2),
+  published 11 December, reports a minimum of 161 corroborated transits for
+  the 3–9 December window. It combines AIS, maritime reporting and
+  corroboration of information shared by US NCAGS. UKMTO says the earlier
+  reporting method is not directly comparable. Do not combine or compute a
+  ratio between PortWatch and UKMTO.
+- [International Group of P&I Clubs — regional cover context](https://www.igpandi.org/article/iranpersian-gulf-update-on-cover/)
+  illustrates why policy and cover types have to be distinguished. It is
+  not a voyage quote, promise of cover or determination of the terms that apply.
+
+The v1 JSON identifies the snapshot, date checked, UTC date of freshness
+assessment, observation windows, count definition, source, method and limits.
+Missing or incomplete observations are unknown, not zero. At more than 14
+days after a window ends, the view marks the observation stale for briefing
+purposes. It may still show a clearly labeled archival comparison when both
+weeks use the same definition. No daily rows, locations, vessel identities
+or navigation instructions are published. There is no runtime fetch or
+scheduled refresh in v1. Updating the snapshot requires reviewed source data
+and a new release; do not change the checked date without rechecking sources.
+
+The example is synthetic: more observed traffic and an indicative quote are not
+evidence of applicable voyage-specific insurance. Obtain and verify written
+war-risk terms with the insurer or authorized broker and check the P&I
+certificate/entry and scope with the issuer. The card also identifies who
+checks the agreed charter-party terms and costs. This is commercial evidence
+collection, not navigation guidance, an insurance service or legal advice.
