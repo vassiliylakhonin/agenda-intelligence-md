@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleRequest } from '../src/index.js';
-import { GULF_EVIDENCE_PATH as path, GULF_EVIDENCE_JSON_PATH as jsonPath, GULF_EVIDENCE_ORIGIN as origin, gulfCharteringEvidence } from '../src/gulf-chartering-evidence.js';
+import { GULF_EVIDENCE_PATH as path, GULF_EVIDENCE_ZH_PATH as zhPath, GULF_EVIDENCE_JSON_PATH as jsonPath, GULF_EVIDENCE_ORIGIN as origin, gulfCharteringEvidence, gulfCharteringEvidenceZhHtml } from '../src/gulf-chartering-evidence.js';
 
 const env={AGENT_PROFILE:'gulf_maritime_exposure', BILLING_MODE:'pay_per_call'};
 const get=(p, method='GET', active=env, base=origin)=>handleRequest(new Request(base+p,{method,headers:{accept:'text/html'}}),active);
@@ -71,4 +71,46 @@ test('missing, incomplete and stale observations cannot become live or yield fal
   assert.deepEqual(stale.imf_weekly_change,{status:'historical_only',delta:12});
   assert.equal(stale.live_feed,false);
   assert.equal(stale.example.status,'evidence_incomplete');
+});
+
+test('Gulf EN and zh-Hans share the same dated observations and reciprocal alternate links',async()=>{
+  const data=await (await get(jsonPath)).json();
+  for(const [p,lang,other,otherLang] of [[path,'en',zhPath,'zh-Hans'],[zhPath,'zh-Hans',path,'en']]){
+    const response=await get(p);
+    assert.equal(response.status,200);
+    const h=await response.text();
+    assert.ok(h.includes('<html lang="'+lang+'">'));
+    assert.ok(h.includes('rel="canonical" href="'+origin+p+'"'));
+    assert.ok(h.includes('rel="alternate" hreflang="en" href="'+origin+path+'"'));
+    assert.ok(h.includes('rel="alternate" hreflang="zh-Hans" href="'+origin+zhPath+'"'));
+    assert.ok(h.includes('href="'+other+'" lang="'+otherLang+'"'));
+    assert.ok(h.includes('type="application/json" href="'+jsonPath+'"'));
+    assert.ok(h.includes(data.snapshot_id) && h.includes(data.source_checked_on));
+    const rows=[...h.matchAll(/<tr><th scope="row">[^<]*<\/th><td>([^<]+)<\/td><td><strong data-count="([0-9]+)"/g)];
+    assert.equal(rows.length,data.observations.length);
+    rows.forEach(([,dates,count],n)=>{
+      const r=data.observations[n];
+      assert.ok(dates.includes(r.start) && dates.includes(r.end));
+      assert.equal(Number(count),r.count);
+    });
+  }
+  const landing=await (await get('/')).text();
+  assert.ok(landing.includes('href="'+zhPath+'" lang="zh-Hans"'));
+  const h=await (await get(zhPath)).text();
+  for(const phrase of ['霍尔木兹海峡','战争险','保赔险（P&I）','租船合同','承保范围','证据尚不齐全']) assert.ok(h.includes(phrase.replace('&','&amp;')),phrase);
+  assert.match(h,/work-with-vassiliy#contact/);
+  assert.doesNotMatch(h,/<form|mailto:|<iframe|<script/);
+  assert.equal(await (await get(zhPath,'HEAD')).text(),'');
+  assert.equal((await get(zhPath,'POST')).status,405);
+  assert.equal((await get(zhPath,'GET',{AGENT_PROFILE:'agenda'},'https://agendamcp.dpdns.org')).status,404);
+  assert.equal((await get(zhPath+'/')).headers.get('location'),origin+zhPath);
+});
+test('Gulf Chinese renderer uses current snapshot classification for stale and unknown data',()=>{
+  const baseline=gulfCharteringEvidence({asOf:'2026-12-18'});
+  const data=gulfCharteringEvidence({asOf:'2026-12-25',observations:{imf_previous:baseline.observations[0]}});
+  const h=gulfCharteringEvidenceZhHtml(data,String);
+  assert.match(h,/历史资料已过时/);
+  assert.equal((h.match(/不能按零处理/g)||[]).length,2);
+  assert.equal((h.match(/data-count=/g)||[]).length,1);
+  assert.match(h,/无法提供同一口径的周度比较/);
 });

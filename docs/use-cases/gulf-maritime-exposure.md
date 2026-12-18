@@ -133,6 +133,7 @@ the signed payment flow; the saved worked example on the site is free.
 ## Public Hormuz evidence brief
 
 The Gulf deployment provides a read-only [chartering evidence brief](https://gulf-maritime-exposure.agendamcp.dpdns.org/research/hormuz-chartering-evidence)
+[in Simplified Chinese](https://gulf-maritime-exposure.agendamcp.dpdns.org/zh/research/hormuz-chartering-evidence),
 and the [same data in JSON](https://gulf-maritime-exposure.agendamcp.dpdns.org/research/hormuz-chartering-evidence.json).
 They are separate from the voyage gate and require neither a key nor a payment.
 They do not change any tool, verdict, access or pricing.
