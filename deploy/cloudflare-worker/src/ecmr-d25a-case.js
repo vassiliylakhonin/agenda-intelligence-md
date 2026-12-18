@@ -15,7 +15,7 @@ export function ecmrCaseHtml(origin, escapeHtml) {
   const url = origin + ECMR_CASE_PATH;
   const headline = 'eCMR D25A XML validation: what a freight handoff can lose';
   const title = 'eCMR XML validation in Kazakhstan: D25A handoff example | Agenda Intelligence';
-  const desc = 'Kazakhstan–Uzbekistan eCMR example: 20 synthetic XML pairs show why schema validation alone cannot confirm a freight document handoff. Review the files and acceptance checks.';
+  const desc = 'Kazakhstan–Uzbekistan eCMR D25A example: 20 synthetic XML handoffs show what schema validation misses. Compare files and acceptance checks.';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc)}"><link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(desc)}"><meta property="og:url" content="${escapeHtml(url)}">
