@@ -234,6 +234,13 @@ See the [workspace guide](https://github.com/vassiliylakhonin/agenda-intelligenc
 
 Core code lives in `src/`; runnable packets in `examples/`; guides in `docs/`; adapters in `clients/` and `integrations/`; deployment packages in `deploy/`.
 
+## Independent hosted checks
+
+- [MCP Checkup: Agenda root](https://mcpcheckup.com/check/vassiliylakhonin/agenda-intelligence-md) measures the hosted endpoint's reachability, discovery and selected protocol behaviour. See the report for the latest timestamp, failures and skipped checks.
+- [Agenstry: hosted agent directory](https://agenstry.com/providers/Vassiliy%20Lakhonin) lists the A2A cards and observed availability of individual hosted profiles.
+
+These observations do not test the local Python checker or establish end-to-end conformance, factual accuracy, or customer adoption. To evaluate a real workflow, start with the [public Output Verification demo](https://output-verification.agendamcp.dpdns.org/) or [discuss your use case](https://agendamcp.dpdns.org/work-with-vassiliy#contact).
+
 ## Contributing and feedback
 
 Found a missed mismatch or a valid claim that gets flagged? [Open an issue](https://github.com/vassiliylakhonin/agenda-intelligence-md/issues/new/choose) with a minimal, sanitized packet, the expected result, and the actual finding. Reproducible cases and integration examples are useful contributions.
