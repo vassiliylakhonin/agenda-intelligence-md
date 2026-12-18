@@ -61,6 +61,7 @@ import { snapshotHealth } from "./upstream_snapshot.js";
 import { COUNTERPARTY_LOOKUP, counterpartyName, counterpartyLookupEnabled, counterpartyLookupTool,
   counterpartyLookupDiscovery, counterpartyLookupResult } from "./counterparty-lookup.js";
 import { snapshotAssetResponse } from "./snapshot-assets.js";
+import { GULF_EVIDENCE_PATH, GULF_EVIDENCE_JSON_PATH, GULF_EVIDENCE_ORIGIN, gulfCharteringEvidence, gulfCharteringEvidenceHtml } from "./gulf-chartering-evidence.js";
 import { consumeProQuota } from "./payment-ledger.js";
 import { OUTPUT_TRIAL_PATH, OUTPUT_TRIAL_DAILY_LIMIT, trialAttemptLimit, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability, withOutputTrialLocalAlternative } from './output-trial.js';
 import { trialCompletionStats, trialOriginGroup } from './trial-receipts.js';
@@ -17489,6 +17490,22 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       "cache-control": "public, max-age=3600",
       ...aiCatalogHeaders(request)
     });
+  }
+
+  if ([GULF_EVIDENCE_PATH, GULF_EVIDENCE_PATH + "/", GULF_EVIDENCE_JSON_PATH].includes(url.pathname)) {
+    if (deploymentProfile !== "gulf_maritime_exposure") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const path = url.pathname.endsWith("/") ? GULF_EVIDENCE_PATH : url.pathname;
+    if (url.origin !== GULF_EVIDENCE_ORIGIN || path !== url.pathname) {
+      return Response.redirect(GULF_EVIDENCE_ORIGIN + path, 308);
+    }
+    const headers = {"cache-control":"public, max-age=300", "x-content-type-options":"nosniff"};
+    const head = request.method === "HEAD";
+    if (path === GULF_EVIDENCE_JSON_PATH) {
+      if (head) return new Response(null, {headers:{...headers,"content-type":"application/json; charset=utf-8"}});
+      return jsonResponse(gulfCharteringEvidence(), 200, headers);
+    }
+    return htmlResponse(head ? null : gulfCharteringEvidenceHtml(gulfCharteringEvidence(), escapeHtml), 200, headers);
   }
 
   if (url.pathname === MOINTY_CASE_PATH || url.pathname === MOINTY_CASE_PATH + "/") {
