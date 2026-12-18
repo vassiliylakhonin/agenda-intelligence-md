@@ -47,6 +47,8 @@ test('MCP content negotiation distinguishes explicit SSE from JSON, browser and 
   const cases = [
     [undefined, 200], ['*/*', 200], ['text/html, */*;q=0.8', 200],
     ['application/json, text/event-stream;q=0', 200],
+    ['application/json; example="x,text/event-stream,y"', 200],
+    ['text/event-stream; example="x;q=0;y"', 405],
     ['application/json, Text/Event-Stream; Q=0.25', 405],
     ['application/json, text/event-stream', 405]
   ];
