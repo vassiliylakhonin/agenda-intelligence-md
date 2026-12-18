@@ -444,12 +444,20 @@ def test_corridor_discovery_uses_mcp_metadata_without_claiming_a_signed_a2a_card
     assert not any(check["check"] == "a2a_card_signature" for check in host["checks"])
 
 
-@pytest.mark.parametrize(("status", "snapshot", "client_ok", "ready", "label"), [
-    (503, {"status": "stale", "reason": monitor.EU_HOLD_REASON + " see source"}, True, False,
-     "FAIL (EU package 22 coverage hold)"),
-    (503, {"status": "malformed"}, True, False, "FAIL (HTTP 503)"),
-    (200, {"status": "success"}, False, True, "PASS"),
-])
+@pytest.mark.parametrize(
+    ("status", "snapshot", "client_ok", "ready", "label"),
+    [
+        (
+            503,
+            {"status": "stale", "reason": monitor.EU_HOLD_REASON + "; see source"},
+            True,
+            False,
+            "FAIL (EU package 22 coverage hold)",
+        ),
+        (503, {"status": "malformed"}, True, False, "FAIL (HTTP 503)"),
+        (200, {"status": "success"}, False, True, "PASS"),
+    ],
+)
 def test_independent_checks_keep_data_or_client_failure_visible(status, snapshot, client_ok, ready, label):
     host = {
         "host": monitor.CIS,
