@@ -63,3 +63,43 @@ test("exact normalized name prioritizes all matching official lists within the e
   assert.deepEqual(absent.matches, []);
   __resetCache();
 });
+
+test("CIS EU coverage hold suppresses screening before and after the announcement regardless of build date", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-18T14:00:00Z"));
+  for (const generated of ["2026-12-16T15:16:50Z", "2026-12-18T12:00:00Z"]) {
+    __resetCache();
+    const env = {...environment(publishedSnapshotFixture(generated)), SNAPSHOT_EU_PACKAGE_22_HOLD: "1"};
+    const exactMatch = await matchCounterparty(env, { name: "EXAMPLE LISTED NAME" });
+    assert.equal(exactMatch.status, "stale", generated);
+    assert.ok(exactMatch.snapshot_age_ms < 72 * 3600 * 1000);
+    assert.deepEqual(exactMatch.matches, []);
+    assert.match(exactMatch.degrade_reason, /17 December 2026/);
+
+    const health = await handleRequest(new Request("https://example.test/health/dependencies"), env);
+    assert.equal(health.status, 503);
+    const {snapshot} = await health.json();
+    assert.equal(snapshot.status, "stale");
+    assert.equal(snapshot.generated_at, generated);
+    assert.match(snapshot.reason, /www\.consilium\.europa\.eu/);
+
+    const rest = await handleRequest(new Request("https://example.test/v1/cis-secondary-sanctions/exposure", {
+      method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(request)
+    }), env);
+    assert.equal(rest.status, 200);
+    const response = await rest.json();
+    assert.equal(response.live_retrieval_status, "stale");
+    assert.equal(response.screening_assessment.status, "not_assessed");
+    assert.equal(response.screening_assessment.name_matches, null);
+    assert.equal(response.next_action, "insufficient");
+    assert.equal(response.authorization_granted, false);
+    assert.ok(response.evidence_gaps.some(gap => gap.includes("17 December 2026")));
+  }
+
+  __resetCache();
+  const reviewed = environment(publishedSnapshotFixture("2026-12-18T12:00:00Z"));
+  assert.equal((await matchCounterparty(reviewed, {name: "EXAMPLE LISTED NAME"})).status, "success");
+  __resetCache();
+  const aged = environment(publishedSnapshotFixture("2026-12-15T12:00:00Z"));
+  assert.equal((await matchCounterparty(aged, {name: "EXAMPLE LISTED NAME"})).status, "stale");
+  __resetCache();
+});

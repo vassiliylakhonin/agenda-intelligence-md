@@ -1,5 +1,5 @@
 import { sha256Jcs } from "./decision-receipt.js";
-import { SNAPSHOT_HOST, SNAPSHOT_PATH } from "./snapshot-assets.js";
+import { EU_PACKAGE_22_COVERAGE_REASON, euPackage22CoverageHold, SNAPSHOT_HOST, SNAPSHOT_PATH } from "./snapshot-assets.js";
 // Snapshot live-retrieval adapter for the Cloudflare Worker.
 //
 // Server-side name screening against a fresh, compact public-list name index
@@ -438,7 +438,10 @@ export async function matchCounterparty(env, options = {}) {
   const generatedMs = generatedAt ? Date.parse(generatedAt) : NaN;
   const snapshotAgeMs = Number.isFinite(generatedMs) ? Date.now() - generatedMs : null;
   const stale = snapshotAgeMs === null || snapshotAgeMs < -5 * 60 * 1000 || snapshotAgeMs > maxAgeMs;
-  if (stale) {
+  const coverageHold = euPackage22CoverageHold(env);
+  // A newer build date does not prove the upstream EU data contains the
+  // Council package. Only a reviewed operator configuration change clears this.
+  if (stale || coverageHold) {
     return {
       status: "stale",
       matches: [],
@@ -449,7 +452,8 @@ export async function matchCounterparty(env, options = {}) {
       snapshot_age_ms: snapshotAgeMs,
       snapshot_max_age_ms: maxAgeMs,
       degrade_reason:
-        snapshotAgeMs === null
+        coverageHold ? EU_PACKAGE_22_COVERAGE_REASON
+          : snapshotAgeMs === null
           ? "snapshot carries no generated_at_utc; freshness cannot be established"
           : snapshotAgeMs < 0 ? "snapshot publication date is in the future"
           : `snapshot is ${Math.round(snapshotAgeMs / 3600000)}h old, older than the ${Math.round(maxAgeMs / 3600000)}h maximum`

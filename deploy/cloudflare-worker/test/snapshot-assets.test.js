@@ -101,3 +101,20 @@ test('CIS screening and dependency health consume the bound asset with no same-z
     __resetCache();
   }
 });
+
+test('EU hold advises raw download users without replacing deployed snapshot bytes', async () => {
+  const {env} = environment();
+  env.SNAPSHOT_EU_PACKAGE_22_HOLD = '1';
+  for (const method of ['GET', 'HEAD']) {
+    const response = await worker.fetch(new Request(origin + path, {method}), env);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), method === 'HEAD' ? '' : body);
+    assert.equal(response.headers.get('etag'), '"asset-hash"');
+    assert.equal(response.headers.get('x-agenda-snapshot-coverage'), 'eu_package_22_verification_pending');
+    assert.match(response.headers.get('link'), /www\.consilium\.europa\.eu.*rel="related"/);
+    assert.match(response.headers.get('access-control-expose-headers'), /x-agenda-snapshot-coverage/);
+  }
+  delete env.SNAPSHOT_EU_PACKAGE_22_HOLD;
+  const reviewed = await worker.fetch(new Request(origin + path), env);
+  assert.equal(reviewed.headers.get('x-agenda-snapshot-coverage'), null);
+});

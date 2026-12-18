@@ -19,6 +19,29 @@ to Pages-side processing, outside our zone rules. The machine host's existing
 BIC exceptions remain scoped to GET/HEAD of this one public file. Other zone
 protections, authentication, quotas and API behavior are preserved.
 
+## Temporary CIS screening hold: EU listings announced 17 December 2026
+
+The [Council announcement](https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/)
+reports new listings. The previously published snapshot predates that
+announcement, and the official consolidated feed could not be refreshed.
+`SNAPSHOT_EU_PACKAGE_22_HOLD = "1"` in the existing CIS Worker marks live
+snapshot screening as stale/not assessed, even for a file whose index build
+date is within 72 hours. The dependency endpoint returns 503 with the reason.
+The canonical raw GET/HEAD still serves the original bytes and adds
+`X-Agenda-Snapshot-Coverage: eu_package_22_verification_pending` and a link to
+the Council announcement; the raw file remains only an archival input.
+This does not remove prior downloads or mark the separate Pages copy.
+
+Release the hold only after retrieving the full official EU consolidated feed
+and verifying it reflects the relevant listings and changes in the Council's
+official acts, rebuilding all four required inputs, and verifying the
+published candidate and digest. Record this review and then remove the CIS
+config flag in a reviewed deployment. A later index build time, unchanged
+record totals, or four declared source names do not prove EU coverage.
+The existing freshness, four-feed, publication and Vizier deployment gates
+still apply. Keep the hold in any rollback until that review is done; do not
+redeploy an earlier version that lacks it.
+
 Rehearse all four official-source, canary, shape, timestamp and 10% drift gates:
 
 ```

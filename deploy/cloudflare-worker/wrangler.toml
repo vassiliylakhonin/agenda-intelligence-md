@@ -135,6 +135,9 @@ WORKER_FREE_TRIAL = "1"
 # then reports live_retrieval_status "disabled" and falls back to caller-supplied
 # evidence. It never reports an unscreened name as clean.
 SNAPSHOT_INDEX_URL = "https://sanctions-index.agendamcp.dpdns.org/sanctions-name-index-compact.json"
+# Keep this incident hold until a reviewer verifies EU source coverage of the
+# Council's 17 Dec 2026 package. A newer generated_at_utc is not clearance.
+SNAPSHOT_EU_PACKAGE_22_HOLD = "1"
 VIZIER_BASE_URL = "https://vizier.vassiliy-lakhonin.workers.dev"
 
 # Optional access controls for the message/send route — both OFF by default so
