@@ -153,7 +153,7 @@ test('compact review and full trial share admission; invalid input and credentia
 });
 test('compact review never appears on another product or when trials are disabled; production auth remains required',async()=>{
   for(const env of [{...environment(),WORKER_FREE_TRIAL:'0'}, {...environment(),AGENT_PROFILE:'market_entry_readiness'}]) {
-    const response=await tool(env,'review_answer',input);assert.ok(response.status===404||(await response.json()).result.isError);assert.equal(await count(env),0);
+    const response=await tool(env,'review_answer',input);assert.ok(response.status===404||(await response.json()).error?.code===-32602);assert.equal(await count(env),0);
   }
   const env={...environment(),AGENT_PROFILE:'cis_secondary_sanctions',CIS_SECONDARY_SANCTIONS_API_KEY:'private-test-key'};
   const denied=await handleRequest(new Request('https://example.test/mcp/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'review_answer',arguments:input}})}),env);

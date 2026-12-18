@@ -108,8 +108,14 @@ def test_openai_catalog_output_audit_is_free_and_scoped():
     assert spec["name"] == "agent_output_verification"
     # The check only reads caller-supplied input; admission counters are internal.
     assert spec["annotations"]["readOnlyHint"] is True
+    blocked = result["blocked"]
+    assert blocked["status"] == 200
+    assert blocked["payment"] is None
+    assert "result" not in blocked["body"]
+    assert blocked["body"]["error"]["code"] == -32602
+    assert blocked["body"]["error"]["data"]["available"] == ["agent_output_verification"]
+    assert blocked["body"]["error"]["data"]["tool_hint"]["automatic_payment"] is False
     for key, code in {
-        "blocked": "unknown_tool",
         "invalid": "invalid_input",
         "payment": "payment_not_applicable",
         "limited": "hourly_limit_reached",

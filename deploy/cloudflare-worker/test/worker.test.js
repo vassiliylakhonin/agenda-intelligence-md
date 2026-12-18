@@ -6060,8 +6060,8 @@ test("Output Verification plugin MCP URL exposes only review and input validatio
     jsonrpc: "2.0", id: 2, method: "tools/call",
     params: { name: "decision_check", arguments: {} }
   }, request);
-  assert.equal(blocked.result.isError, true);
-  assert.deepEqual(blocked.result.structuredContent.available, ["agent_output_verification", "validate_input"]);
+  assert.equal(blocked.error.code, -32602);
+  assert.deepEqual(blocked.error.data.available, ["agent_output_verification", "validate_input"]);
   const probe = await handleRequest(new Request(request.url), MCP_ENV);
   assert.equal(probe.status, 200);
   assert.deepEqual((await probe.json()).tools, ["agent_output_verification", "validate_input"]);
@@ -6610,15 +6610,40 @@ test("mcp tools/call keeps the largest worker result below a bounded context cos
   assert.ok(Buffer.byteLength(JSON.stringify(response)) < 31_500);
 });
 
-test("mcp tools/call rejects an unknown tool as a tool error, not a protocol error", async () => {
-  const response = await mcpCall({
-    jsonrpc: "2.0",
-    id: 5,
-    method: "tools/call",
-    params: { name: "not_a_tool", arguments: {} }
-  });
-  assert.equal(response.result.isError, true);
-  assert.ok(response.result.structuredContent.error.includes("Unknown tool"));
+test("mcp tools/call returns a protocol error for unknown tools with safe discovery guidance", async () => {
+  for (const [path, env] of [
+    ["/mcp", MCP_ENV],
+    ["/mcp/agent", { AGENT_PROFILE: "agenda" }],
+    ["/mcp/openai-output-verification", MCP_ENV],
+    ["/mcp/agent", { AGENT_PROFILE: "kazakhstan" }],
+  ]) {
+    const endpoint = "https://worker.example" + path;
+    const request = new Request(endpoint, { method: "POST", headers: { "user-agent": "node:test" } });
+    const list = await mcpCall({ jsonrpc: "2.0", id: 4, method: "tools/list" }, request, env);
+    const httpResponse = await handleRequest(new Request(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: { name: "not_a_tool", arguments: {} }
+      })
+    }), env);
+    assert.equal(httpResponse.status, 200);
+    assert.equal(httpResponse.headers.has("payment-required"), false);
+    const response = await httpResponse.json();
+    assert.equal(response.jsonrpc, "2.0");
+    assert.equal(response.id, 5);
+    assert.equal(response.error.code, -32602);
+    assert.match(response.error.message, /Unknown tool/);
+    assert.ok(!("result" in response));
+    assert.deepEqual(response.error.data.available, list.result.tools.map(({ name }) => name));
+    const hint = response.error.data.tool_hint;
+    assert.equal(hint.discovery_request.endpoint, endpoint);
+    assert.equal(hint.automatic_retry, false);
+    assert.equal(hint.automatic_payment, false);
+  }
 });
 
 test("mcp rejects an unsupported protocol version stated in _meta", async () => {
