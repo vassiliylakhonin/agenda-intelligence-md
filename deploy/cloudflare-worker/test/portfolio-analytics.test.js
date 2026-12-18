@@ -384,3 +384,28 @@ test('quote clicks count anonymized categories without email content', async () 
     assert.equal((await recordPortfolioEvent(invoke(JSON.stringify({...body,message:'confidential'})),origin,()=>assert.fail())).status,400);
   }
 });
+
+
+test('all new service contact links can be counted by their bounded offer and MCP source',async()=>{
+  const html=await (await handleRequest(new Request(origin+'/work-with-vassiliy?src=mcp_provider#contact'))).text();
+  const actions=['email_programme_mel','email_donor_review','email_sanctions_review','email_bank_review'];
+  assert.equal((html.match(/data-portfolio-action="email_[a-z_]+" href="mailto:/g)||[]).length,
+    (html.match(/href="mailto:/g)||[]).length);
+  for(const action of actions) assert.ok(html.includes('data-portfolio-action="'+action+'" href="mailto:'), action);
+  const sent=[],listeners={};
+  vm.runInNewContext(portfolioScript,{
+    URL,URLSearchParams,navigator:{},window:{},location:{search:'?src=mcp_provider&private=ignored',hash:'#bank-agent-readiness'},
+    document:{referrer:'',visibilityState:'visible',addEventListener:(k,f)=>{listeners[k]=f;}},
+    fetch:(url,init)=>{sent.push(JSON.parse(init.body));return Promise.resolve();}
+  });
+  for(const action of actions) {
+    listeners.click({isTrusted:true,target:{closest:()=>({dataset:{portfolioAction:action}})}});
+    listeners.click({isTrusted:true,target:{closest:()=>({dataset:{portfolioAction:action}})}});
+  }
+  assert.deepEqual(sent.map(e=>e.action),['page_view',...actions]);
+  assert.ok(sent.every(e=>e.source==='mcp_provider'&&e.entry==='bank_review'));
+  const rows=[];
+  for(const payload of sent) assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(payload)),origin,e=>rows.push(e))).status,204);
+  assert.equal(rows.length,5);
+  assert.ok(!JSON.stringify(rows).includes('private'));
+});

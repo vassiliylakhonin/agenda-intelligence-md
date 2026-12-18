@@ -111,9 +111,9 @@ test("scoped engagement packages show quote-only offers and safe contact routes"
   assert.ok(overview);
   assert.match(overview, /Pricing is on request for every package/);
   for (const [sectionId, action, subject] of [
-    ["donor-report-qa", null, "Donor%20report%20evidence%20review"],
+    ["donor-report-qa", "email_donor_review", "Donor%20report%20evidence%20review"],
     ["mcp-a2a-review", "email_mcp_review", "MCP%2FA2A%20integration%20review"],
-    ["bank-agent-readiness", null, "Bank%20AI%20Agent%20Readiness%20Review"],
+    ["bank-agent-readiness", "email_bank_review", "Bank%20AI%20Agent%20Readiness%20Review"],
     ["recurring-research-review", "email_recurring_review", "Recurring%20Central%20Asia%20research%20support"]
   ]) {
     const section = html.match(new RegExp('<section[^>]*aria-labelledby="' + sectionId + '">[\\s\\S]*?<\\/section>'))?.[0];

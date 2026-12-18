@@ -43,12 +43,14 @@ test('Agenda Root offers a public provider resource through legacy and current M
     const info=answer.result.contents[0];
     assert.equal(info.uri,uri);
     assert.equal(info.mimeType,advertised.mimeType);
-    assert.doesNotMatch(info.text,/mailto:|https?:[^" ]+\?/);
+    assert.doesNotMatch(info.text,/mailto:/);
+    assert.deepEqual([...info.text.matchAll(/https?:[^" ]+\?/g)].map(match=>match[0]), [origin+'/work-with-vassiliy?']);
     const service=JSON.parse(info.text);
     assert.equal(service.schema_version,'1.0');
     assert.equal(service.provider.name,'Vassiliy Lakhonin');
     assert.equal(service.provider.based_in,'Almaty, Kazakhstan');
     assert.equal(service.contact.url,contact);
+    assert.equal(service.contact.referral_url,origin+'/work-with-vassiliy?src=mcp_provider#contact');
     assert.equal(service.contact.method,'email_via_public_profile');
     assert.match(service.contact.first_message,/No attachments/);
     assert.deepEqual([...new Set(service.engagements.map(e=>e.kind))],['paid_project','hiring','research_collaboration']);

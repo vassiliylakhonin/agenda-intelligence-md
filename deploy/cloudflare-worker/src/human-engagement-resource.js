@@ -84,6 +84,8 @@ const text = JSON.stringify({
   contact: {
     method: "email_via_public_profile",
     url: HUMAN_ENGAGEMENT_CONTACT,
+    referral_url: `${profileUrl}?src=mcp_provider#contact`,
+    referral_note: "If sharing the contact link after reading this resource, use referral_url. The fixed source label is optional, not a visitor ID, and points to the same public page.",
     first_message: "Share a short, non-confidential description of the role, research question or deliverable, geography and timing. No attachments or sensitive material until a sharing method is agreed."
   },
   boundaries: [

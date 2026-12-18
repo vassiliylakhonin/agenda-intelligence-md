@@ -120,7 +120,7 @@ ${agendaNavHtml('services')}
       <p>I’m open to remote roles and contracts in programme management, implementation and monitoring, evaluation and learning (MEL). I work from Almaty, Kazakhstan.</p>
       <p>At DAI, I coordinated programme delivery across five Central Asian countries and later led regional monitoring and evaluation across four for USAID’s Resilient Communities Activity. I trained more than 15 local NGO partners on reporting and evidence quality, served on a grant selection committee, and conducted site checks.</p>
       <p>I can help a donor-funded team align workplans and indicators, check what partners have delivered, and resolve gaps before reporting.</p>
-      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Programme%20management%20or%20MEL%20opportunity&amp;body=Role%20or%20contract%3A%0AProgramme%20and%20geography%3A%0AExpected%20start%3A%0A">Email about a role or MEL contract</a><a href="https://www.linkedin.com/in/vassiliy-lakhonin/">Professional profile on LinkedIn</a></div>
+      <div class="links"><a data-portfolio-action="email_programme_mel" href="mailto:${escapeHtml(contactEmail)}?subject=Programme%20management%20or%20MEL%20opportunity&amp;body=Role%20or%20contract%3A%0AProgramme%20and%20geography%3A%0AExpected%20start%3A%0A">Email about a role or MEL contract</a><a href="https://www.linkedin.com/in/vassiliy-lakhonin/">Professional profile on LinkedIn</a></div>
     </div>
   </section>
 
@@ -153,7 +153,7 @@ ${agendaNavHtml('services')}
       <p>For monitoring, evaluation and programme teams checking a draft before submission. I manually compare the agreed claims in one draft with the redacted source material you can share.</p>
       <p><strong>You receive a discrepancy table:</strong> claim in the draft, exact source reference, what differs or is missing, and the next question for your team. This is a human review of supplied records, not automated fact-checking or source certification. Your team owns the final report.</p>
       <p><strong>Start with a short email:</strong> tell me the report type, its deadline and the figures or passages you want checked. No upload or attachments in the first message. We agree on scope and how to share redacted material before sending any files.</p>
-      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0AFigures%20or%20passages%20to%20check%3A%0A">Request a quote for one donor report</a></div>
+      <div class="links"><a data-portfolio-action="email_donor_review" href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0AFigures%20or%20passages%20to%20check%3A%0A">Request a quote for one donor report</a></div>
     </div>
   </section>
 
@@ -189,7 +189,7 @@ ${agendaNavHtml('services')}
       <p><strong>What you receive:</strong> a one-page evidence report for one event, one feed build and one screening environment: what matched, what is missing, and which record a reviewer should obtain next. Missing or mismatched evidence is blocked for review. No clearance, certification or legal advice.</p>
       <p>The <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/sanctions-feed-assurance">offline replay</a> uses only synthetic records. It shows a version mismatch, missing coverage and a missing screening receipt, plus a passing fixture limited to the supplied test. It does not authenticate a source or verify a real screening system.</p>
       <p><strong>Quote on request.</strong> In the first email, share only the jurisdiction, the type of change and the screening environment. No customer names, transaction data or screening exports.</p>
-      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Sanctions%20Feed%20Assurance">Request a feed assurance quote</a><a href="#contact">Other ways to get in touch</a></div>
+      <div class="links"><a data-portfolio-action="email_sanctions_review" href="mailto:${escapeHtml(contactEmail)}?subject=Sanctions%20Feed%20Assurance">Request a feed assurance quote</a><a href="#contact">Other ways to get in touch</a></div>
     </div>
   </section>
   <section class="section split" aria-labelledby="bank-agent-readiness">
@@ -221,7 +221,7 @@ ${agendaNavHtml('services')}
       </article>
       <p>For a separate CI check after execution, <a href="${EFFECT_ACCEPTANCE_CASE_PATH}">see how to verify the recorded effect of one workflow</a>.</p>
       <p><strong>Pricing on request.</strong> Send a non-confidential description of the workflow, actions the agent could propose, who approves them, and the pilot date. No customer records, credentials, transaction logs or attachments in the first email.</p>
-      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Bank%20AI%20Agent%20Readiness%20Review&amp;body=Workflow%3A%0AProposed%20agent%20actions%3A%0AApprover%3A%0APilot%20date%3A%0A">Request a bank readiness review quote</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">See the synthetic bank evidence replay</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">See the synthetic authorization rehearsal</a></div>
+      <div class="links"><a data-portfolio-action="email_bank_review" href="mailto:${escapeHtml(contactEmail)}?subject=Bank%20AI%20Agent%20Readiness%20Review&amp;body=Workflow%3A%0AProposed%20agent%20actions%3A%0AApprover%3A%0APilot%20date%3A%0A">Request a bank readiness review quote</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">See the synthetic bank evidence replay</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">See the synthetic authorization rehearsal</a></div>
     </div>
   </section>
 

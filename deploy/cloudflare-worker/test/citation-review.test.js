@@ -56,7 +56,8 @@ test('citation example links to an anchored human donor report review without se
     assert.ok(service.includes(phrase),phrase);
   }
   assert.match(service,/href="mailto:[^"]+\?subject=Donor%20report%20evidence%20review/);
-  assert.doesNotMatch(service,/<(?:form|input|script)\b|data-portfolio-action|onsubmit\s*=/i);
+  assert.doesNotMatch(service,/<(?:form|input|script)\b|onsubmit\s*=/i);
+  assert.deepEqual([...service.matchAll(/data-portfolio-action="([^"]+)"/g)].map(m=>m[1]),["email_donor_review"]);
 });
 
 test('both browser forms respect a known exhausted allowance without sending another request',async()=>quiet(async()=>{
