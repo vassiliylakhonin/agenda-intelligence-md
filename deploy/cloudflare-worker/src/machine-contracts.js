@@ -9,8 +9,9 @@ import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES} 
 import {evaluationAmount,financialGuardFreePilot,isFreeRoutingTool} from './pricing-policy.js';
 import {settlementDiscovery} from './payment-discovery.js';
 import {MEMO_QUALITY_TOOL} from './memo-quality-gate.js';
+import {SHIPMENT_RECOVERY_DEMO} from './shipment-recovery-demo.js';
 export {evaluationAmount} from './pricing-policy.js';
-export const FREE_MACHINE_TOOLS=new Set([COUNTERPARTY_LOOKUP,'fleet_directory','decision_policies_list','free_trial_status','free_trial','free_trial_feedback','review_answer','open_answer_review',INPUT_VALIDATION_TOOL,MEMO_QUALITY_TOOL]);
+export const FREE_MACHINE_TOOLS=new Set([COUNTERPARTY_LOOKUP,'fleet_directory','decision_policies_list','free_trial_status','free_trial','free_trial_feedback','review_answer','open_answer_review',INPUT_VALIDATION_TOOL,MEMO_QUALITY_TOOL,SHIPMENT_RECOVERY_DEMO]);
 export const toolSchemaUrl=(origin,name,kind='input')=>`${origin}/.well-known/schemas/tools/${name}/${kind}.schema.json`;
 export function publicToolSchema(origin,tool,kind) {
   const schema=kind==='input'?tool.inputSchema:tool.outputSchema;
