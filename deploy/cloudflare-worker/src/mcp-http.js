@@ -34,8 +34,9 @@ export function mcpHttpStatus(request,body,result) {
 // A transport GET explicitly admitting SSE must not receive the catalog JSON.
 // Wildcards and q=0 remain valid for the separate discovery representation.
 export function acceptsMcpEventStream(request) {
-  return (request.headers.get('accept') || '').split(',').some(range => {
-    const [mediaType, ...parameters] = range.split(';');
+  const ranges = request.headers.get('accept')?.match(/(?:[^",]|"(?:[^"\\]|\\.)*")+/g) || [];
+  return ranges.some(range => {
+    const [mediaType = '', ...parameters] = range.match(/(?:[^";]|"(?:[^"\\]|\\.)*")+/g) || [];
     if (mediaType.trim().toLowerCase() !== 'text/event-stream') return false;
     const quality = parameters.find(parameter => /^\s*q\s*=/i.test(parameter));
     if (!quality) return true;
