@@ -61,7 +61,7 @@ import { snapshotHealth } from "./upstream_snapshot.js";
 import { COUNTERPARTY_LOOKUP, counterpartyName, counterpartyLookupEnabled, counterpartyLookupTool,
   counterpartyLookupDiscovery, counterpartyLookupResult } from "./counterparty-lookup.js";
 import { snapshotAssetResponse } from "./snapshot-assets.js";
-import { GULF_EVIDENCE_PATH, GULF_EVIDENCE_JSON_PATH, GULF_EVIDENCE_ORIGIN, gulfCharteringEvidence, gulfCharteringEvidenceHtml } from "./gulf-chartering-evidence.js";
+import { GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH, GULF_EVIDENCE_JSON_PATH, GULF_EVIDENCE_ORIGIN, gulfCharteringEvidence, gulfCharteringEvidenceHtml, gulfCharteringEvidenceZhHtml } from "./gulf-chartering-evidence.js";
 import { consumeProQuota } from "./payment-ledger.js";
 import { OUTPUT_TRIAL_PATH, OUTPUT_TRIAL_DAILY_LIMIT, trialAttemptLimit, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability, withOutputTrialLocalAlternative } from './output-trial.js';
 import { trialCompletionStats, trialOriginGroup } from './trial-receipts.js';
@@ -17492,10 +17492,10 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     });
   }
 
-  if ([GULF_EVIDENCE_PATH, GULF_EVIDENCE_PATH + "/", GULF_EVIDENCE_JSON_PATH].includes(url.pathname)) {
+  if ([GULF_EVIDENCE_PATH, GULF_EVIDENCE_PATH + "/", GULF_EVIDENCE_ZH_PATH, GULF_EVIDENCE_ZH_PATH + "/", GULF_EVIDENCE_JSON_PATH].includes(url.pathname)) {
     if (deploymentProfile !== "gulf_maritime_exposure") return new Response(null, {status:404});
     if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
-    const path = url.pathname.endsWith("/") ? GULF_EVIDENCE_PATH : url.pathname;
+    const path = url.pathname.replace(/\/$/, "");
     if (url.origin !== GULF_EVIDENCE_ORIGIN || path !== url.pathname) {
       return Response.redirect(GULF_EVIDENCE_ORIGIN + path, 308);
     }
@@ -17505,7 +17505,8 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       if (head) return new Response(null, {headers:{...headers,"content-type":"application/json; charset=utf-8"}});
       return jsonResponse(gulfCharteringEvidence(), 200, headers);
     }
-    return htmlResponse(head ? null : gulfCharteringEvidenceHtml(gulfCharteringEvidence(), escapeHtml), 200, headers);
+    const render = path === GULF_EVIDENCE_ZH_PATH ? gulfCharteringEvidenceZhHtml : gulfCharteringEvidenceHtml;
+    return htmlResponse(head ? null : render(gulfCharteringEvidence(), escapeHtml), 200, headers);
   }
 
   if (url.pathname === MOINTY_CASE_PATH || url.pathname === MOINTY_CASE_PATH + "/") {
