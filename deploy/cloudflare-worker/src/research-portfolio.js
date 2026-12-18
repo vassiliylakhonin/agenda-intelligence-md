@@ -9,7 +9,7 @@ export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
   const title = "Vassiliy Lakhonin | Central Asia Programme Management, MEL & eCMR Review";
-  const description = "Central Asia programme management and monitoring, evaluation and learning (MEL) from Almaty. Available for remote roles and contracts. Independent eCMR, report evidence and MCP/A2A integration reviews; scoped research support.";
+  const description = "Central Asia programme management and monitoring, evaluation and learning (MEL) from Almaty. Available for remote roles and contracts. Independent eCMR, report evidence and MCP/A2A integration reviews; scoped research support and a synthetic bank AI agent readiness case.";
   const identity = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -73,6 +73,16 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
     .cta { display: inline-flex; align-items: center; padding: .65rem 1rem; min-height: 2.75rem; background: #17543f; color: #fff; font-weight: 650; border-radius: .2rem; text-decoration: none; }
     .cta:hover { background: #123b2e; color: #fff; }
     .contact-address { overflow-wrap: anywhere; }
+    .bank-case { margin: 1.5rem 0; padding: 1.2rem; border: 1px solid #b9c9bd; background: #f2f6f2; border-radius: .35rem; }
+    .bank-case h3 { font: 700 1.35rem/1.25 var(--agenda-serif); }
+    .bank-case figure { margin: 1.15rem 0; }
+    .bank-flow { list-style: decimal; padding-left: 1.4rem; margin: .75rem 0; }
+    .bank-flow li { padding: .45rem .65rem; border-left: 3px solid #44765f; background: #fff; margin-block: .35rem; }
+    .bank-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .65rem; margin: .85rem 0; }
+    .bank-result { padding: .8rem; background: #fff; border-top: 3px solid #44765f; min-width: 0; }
+    .bank-result.review { border-color: #966326; }
+    .bank-result p { margin: .3rem 0; }
+    .bank-result code { overflow-wrap: anywhere; font-size: .86rem; }
     footer { border-top: 1px solid #cbd1c7; padding-block: .5rem 1.5rem; }
     @media (max-width: 44rem) {
       .split { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
@@ -119,7 +129,7 @@ ${agendaNavHtml('services')}
       <p>Start with a defined deliverable, not a subscription or a software purchase. Pricing is on request for every package; I confirm scope, fee and timing before any work begins.</p>
       <div class="row"><h3>One case or document review</h3><p>One matched freight exchange, one pair of freight offers or agreed claims in one donor report. Receive a comparison with source references, gaps and next questions.</p><div class="links"><a href="#freight-handoff-review">Freight exchange</a><a href="#donor-report-qa">Donor report</a><a href="#central-asia-research">Freight offers or research</a></div></div>
       <div class="row"><h3>MCP/A2A integration review</h3><p>One agreed test endpoint and a written integration-readiness review.</p><div class="links"><a href="#mcp-a2a-review">See scope and request a quote</a></div></div>
-      <div class="row"><h3>Bank AI Agent Readiness Review</h3><p>One planned banking workflow: check who can approve an action, how it is stopped, and what evidence an auditor could reconstruct.</p><div class="links"><a href="#bank-agent-readiness">See the banking review scope</a></div></div>
+      <div class="row"><h3>Bank AI Agent Readiness Review</h3><p>One planned banking workflow: check who can approve an action, how it is stopped, and what evidence an auditor could reconstruct.</p><div class="links"><a href="#bank-agent-readiness">See the banking review scope</a><a href="#bank-agent-case">See the lost-acknowledgement case</a></div></div>
       <div class="row"><h3>Ongoing Central Asia research support</h3><p>An agreed recurring brief, source updates and evidence gaps for one decision area.</p><div class="links"><a href="#recurring-research-review">Scope a recurring assignment</a></div></div>
     </div>
   </section>
@@ -171,6 +181,27 @@ ${agendaNavHtml('services')}
       <p>For a Kazakhstan bank or fintech team piloting an AI agent. Start with one proposed workflow, such as drafting and routing a payment instruction for staff approval. We use a synthetic or bank-approved redacted scenario, not live transactions.</p>
       <p><strong>You receive:</strong> a control map against the ARDFM consultation, a set of test scenarios and expected evidence, and a prioritized gap list showing what the bank still needs to implement or validate. The review covers human approval, least privilege, software enforcement, safe stop and reconciliation with the system of record.</p>
       <p>Long-term log retention, the AI inventory, model validation and customer review channels depend on the bank's systems and responsibilities. The <a href="https://www.gov.kz/org/ardfm/documents/details/1111926?lang=ru">ARDFM document</a> is a consultation, not an enacted requirement. This review is not legal advice, an audit opinion, or a compliance certification.</p>
+      <article class="bank-case" aria-labelledby="bank-agent-case">
+        <p class="fine">Synthetic offline case · 18 December 2026</p>
+        <h3 id="bank-agent-case">The acknowledgement is lost. Should the agent retry?</h3>
+        <p>A fictional internal review ticket is approved. The mock executor writes one record to a local SQLite ledger, but its acknowledgement is lost. Retrying blindly could repeat an action; treating approval as proof of completion is equally unsafe.</p>
+        <figure aria-label="Synthetic approval and reconciliation sequence">
+          <ol class="bank-flow">
+            <li><strong>Approve:</strong> Vizier checks the request against the synthetic approval.</li>
+            <li><strong>Execute once:</strong> the test harness writes the mock record; the acknowledgement is lost.</li>
+            <li><strong>Block reuse:</strong> the consumed claim cannot authorize another action.</li>
+            <li><strong>Reconcile:</strong> Agenda compares the trace with the separately supplied mock ledger row.</li>
+          </ol>
+          <figcaption class="fine">Two inputs matter: authorization evidence and a system-of-record observation. The claim itself records <code>not_performed</code>.</figcaption>
+        </figure>
+        <div class="bank-results">
+          <div class="bank-result"><strong>Matching ledger row</strong><p><code>synthetic_posting_correlated</code></p><p>One synthetic record was observed in the rehearsal; no fixture discrepancy detected.</p></div>
+          <div class="bank-result review"><strong>Ledger row removed</strong><p><code>review_required</code></p><p>Finding: <code>vizier_ledger_missing</code>. Do not infer completion or authorize a retry from this evidence.</p></div>
+        </div>
+        <p>The same cross-repo replay flagged all three planted defects: missing ledger, mismatched review ID and missing approval. It does not authenticate the trace or ledger, revalidate signatures, or establish factual truth. Both outputs retain <code>factuality: not_assessed</code>.</p>
+        <p class="fine">No bank, customer, live transaction or independent audit was involved. This is an acceptance-test example, not evidence of production readiness or regulatory compliance.</p>
+        <div class="links"><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">Reproduce the two-repository demo</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">Inspect the synthetic Vizier test</a></div>
+      </article>
       <p><strong>Pricing on request.</strong> Send a non-confidential description of the workflow, actions the agent could propose, who approves them, and the pilot date. No customer records, credentials, transaction logs or attachments in the first email.</p>
       <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Bank%20AI%20Agent%20Readiness%20Review&amp;body=Workflow%3A%0AProposed%20agent%20actions%3A%0AApprover%3A%0APilot%20date%3A%0A">Request a bank readiness review quote</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">See the synthetic bank evidence replay</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">See the synthetic authorization rehearsal</a></div>
     </div>
