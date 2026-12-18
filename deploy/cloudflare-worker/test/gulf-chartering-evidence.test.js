@@ -94,8 +94,10 @@ test('Gulf EN and zh-Hans share the same dated observations and reciprocal alter
       assert.equal(Number(count),r.count);
     });
   }
+  const landing=await (await get('/')).text();
+  assert.ok(landing.includes('href="'+zhPath+'" lang="zh-Hans"'));
   const h=await (await get(zhPath)).text();
-  for(const phrase of ['霍尔木兹海峡','战争险','保赔险（P&I）','租船合同','承保范围','证据尚不齐全']) assert.ok(h.includes(phrase),phrase);
+  for(const phrase of ['霍尔木兹海峡','战争险','保赔险（P&I）','租船合同','承保范围','证据尚不齐全']) assert.ok(h.includes(phrase.replace('&','&amp;')),phrase);
   assert.match(h,/work-with-vassiliy#contact/);
   assert.doesNotMatch(h,/<form|mailto:|<iframe|<script/);
   assert.equal(await (await get(zhPath,'HEAD')).text(),'');
