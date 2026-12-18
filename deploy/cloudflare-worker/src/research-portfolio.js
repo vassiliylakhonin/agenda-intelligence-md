@@ -119,6 +119,7 @@ ${agendaNavHtml('services')}
       <p>Start with a defined deliverable, not a subscription or a software purchase. Pricing is on request for every package; I confirm scope, fee and timing before any work begins.</p>
       <div class="row"><h3>One case or document review</h3><p>One matched freight exchange, one pair of freight offers or agreed claims in one donor report. Receive a comparison with source references, gaps and next questions.</p><div class="links"><a href="#freight-handoff-review">Freight exchange</a><a href="#donor-report-qa">Donor report</a><a href="#central-asia-research">Freight offers or research</a></div></div>
       <div class="row"><h3>MCP/A2A integration review</h3><p>One agreed test endpoint and a written integration-readiness review.</p><div class="links"><a href="#mcp-a2a-review">See scope and request a quote</a></div></div>
+      <div class="row"><h3>Bank AI Agent Readiness Review</h3><p>One planned banking workflow: check who can approve an action, how it is stopped, and what evidence an auditor could reconstruct.</p><div class="links"><a href="#bank-agent-readiness">See the banking review scope</a></div></div>
       <div class="row"><h3>Ongoing Central Asia research support</h3><p>An agreed recurring brief, source updates and evidence gaps for one decision area.</p><div class="links"><a href="#recurring-research-review">Scope a recurring assignment</a></div></div>
     </div>
   </section>
@@ -161,6 +162,17 @@ ${agendaNavHtml('services')}
       <p><strong>You receive:</strong> an evidence-backed findings table, reproducible observations, prioritized fixes and a retest plan. I exercise only agreed, non-destructive operations. This is integration QA, not penetration testing, a security certification, or a guarantee of safety.</p>
       <p><strong>Pricing on request.</strong> Send the protocol, public or test endpoint (if safe to share), intended client and the question you want resolved. Do not send credentials, secret keys, private logs or production data in the first email. Scope, permissions, fee and timing are agreed before testing.</p>
       <div class="links"><a data-portfolio-action="email_mcp_review" href="mailto:${escapeHtml(contactEmail)}?subject=MCP%2FA2A%20integration%20review&amp;body=Protocol%20and%20test%20setup%3A%0AIntended%20client%3A%0AQuestion%20or%20known%20issue%3A%0ATiming%3A%0A">Request an integration review quote</a><a href="https://mcpcheckup.com/check/vassiliylakhonin/agenda-intelligence-md">Independent Agenda protocol checks</a><a href="https://github.com/vassiliylakhonin/vizier">Vizier permission examples</a></div>
+    </div>
+  </section>
+
+  <section class="section split" aria-labelledby="bank-agent-readiness">
+    <h2 id="bank-agent-readiness">Bank AI Agent Readiness Review</h2>
+    <div>
+      <p>For a Kazakhstan bank or fintech team piloting an AI agent. Start with one proposed workflow, such as drafting and routing a payment instruction for staff approval. We use a synthetic or bank-approved redacted scenario, not live transactions.</p>
+      <p><strong>You receive:</strong> a control map against the ARDFM consultation, a set of test scenarios and expected evidence, and a prioritized gap list showing what the bank still needs to implement or validate. The review covers human approval, least privilege, software enforcement, safe stop and reconciliation with the system of record.</p>
+      <p>Long-term log retention, the AI inventory, model validation and customer review channels depend on the bank's systems and responsibilities. The <a href="https://www.gov.kz/org/ardfm/documents/details/1111926?lang=ru">ARDFM document</a> is a consultation, not an enacted requirement. This review is not legal advice, an audit opinion, or a compliance certification.</p>
+      <p><strong>Pricing on request.</strong> Send a non-confidential description of the workflow, actions the agent could propose, who approves them, and the pilot date. No customer records, credentials, transaction logs or attachments in the first email.</p>
+      <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Bank%20AI%20Agent%20Readiness%20Review&amp;body=Workflow%3A%0AProposed%20agent%20actions%3A%0AApprover%3A%0APilot%20date%3A%0A">Request a bank readiness review quote</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">See the synthetic bank evidence replay</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">See the synthetic authorization rehearsal</a></div>
     </div>
   </section>
 

@@ -60,6 +60,13 @@ const text = JSON.stringify({
       samples: [{url: `${origin}/research/aktau-port-financing`, basis: "Public-source infrastructure financing example."}]
     },
     {
+      kind: "paid_project",
+      area: "bank_ai_agent_readiness_review",
+      what_to_ask_for: "Review one proposed bank or fintech agent workflow with synthetic or approved redacted inputs. Receive a control map against the ARDFM consultation, acceptance scenarios, and a gap list. This is not an audit opinion or compliance certification, and it never executes live transactions.",
+      scope_url: `${profileUrl}#bank-agent-readiness`,
+      samples: [{url: "https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence", basis: "Synthetic control and evidence replay, not a bank deployment."}]
+    },
+    {
       kind: "hiring",
       area: "programme_delivery_and_mel",
       what_to_ask_for: "Remote programme management, implementation or monitoring, evaluation and learning roles or contracts.",

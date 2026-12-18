@@ -113,6 +113,7 @@ test("scoped engagement packages show quote-only offers and safe contact routes"
   for (const [sectionId, action, subject] of [
     ["donor-report-qa", null, "Donor%20report%20evidence%20review"],
     ["mcp-a2a-review", "email_mcp_review", "MCP%2FA2A%20integration%20review"],
+    ["bank-agent-readiness", null, "Bank%20AI%20Agent%20Readiness%20Review"],
     ["recurring-research-review", "email_recurring_review", "Recurring%20Central%20Asia%20research%20support"]
   ]) {
     const section = html.match(new RegExp('<section[^>]*aria-labelledby="' + sectionId + '">[\\s\\S]*?<\\/section>'))?.[0];
@@ -125,5 +126,7 @@ test("scoped engagement packages show quote-only offers and safe contact routes"
     assert.doesNotMatch(section, /\$\d|USD\s*\d/);
   }
   assert.match(html,/not penetration testing, a security certification/);
+  assert.match(html,/is a consultation, not an enacted requirement/);
+  assert.match(html,/examples\/bank-agent-evidence/);
   assert.match(html,/Do not send credentials, secret keys, private logs or production data/);
 });
