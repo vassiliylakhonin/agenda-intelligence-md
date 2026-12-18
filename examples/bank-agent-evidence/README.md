@@ -19,6 +19,22 @@ This offline demo reviews a fictional internal review ticket. It neither creates
 
 All cases retain factuality `not_assessed`. The script asserts outcomes and exits nonzero on regression.
 
+## Optional cross-repo rehearsal
+
+From the Vizier checkout containing [PR #192](https://github.com/vassiliylakhonin/vizier/pull/192), export the synthetic packet from the in-process REST and SDK test:
+
+```sh
+VIZIER_SYNTHETIC_EVIDENCE_PATH=/tmp/vizier-bank-evidence.json npm test -- tests/human-reviews.test.ts -t 'synthetic bank control rehearsal'
+```
+
+Then from this Agenda checkout:
+
+```sh
+PYTHONPATH=src python examples/bank-agent-evidence/replay.py --vizier-envelope /tmp/vizier-bank-evidence.json
+```
+
+The optional replay checks the rehearsal-specific trace fields and correlates the review ID with the separately observed mock ledger row. It expects a consumed claim with `not_performed` (the claim itself did not execute anything) and a lost executor acknowledgement. The mock ledger, not the claim or the missing acknowledgement, shows the simulated posting. The script also tests missing ledger, mismatched review ID and missing approval; it exits nonzero if the supplied packet fails or the mutations are not caught. This hook does not authenticate the JSON, revalidate a signature, recompute the request hash, inspect a real ledger or assess factuality. The original self-contained evidence/claim replay does not need Vizier.
+
 ## Mapping to the Kazakhstan consultation
 
 [АРРФР consultation, 10 December 2026](https://www.gov.kz/org/ardfm/documents/details/1111926?lang=ru) proposes controls; it is not itself a new binding rule. Page numbers below are printed in the paper.
