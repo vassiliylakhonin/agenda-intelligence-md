@@ -6,6 +6,14 @@
 
 - Add a reference map for all six CAREC corridors and named source plans for the China–Kyrgyzstan checkpoints, the China–Kyrgyzstan–Uzbekistan railway and M41 in Surkhandarya, alongside the existing Trans-Caspian plan. Add Kyrgyz Customs, the Kyrgyz Cabinet, the Uzbekistan Roads Committee, the World Bank documents host and CAREC CPMM to the bounded research catalog. Record coarse source and draft stages without logging requests or identifiers. Reference-only requests do not start a job; no deployment, quota or pricing change is implied by the repository update.
 
+## 1.27.4 — 2026-12-18
+
+### Python package
+
+- Add `agenda-effect-acceptance` for checking a supplied effect expectation against a separately exported observation. Report duplicate, missing, mismatched or partial observations for review; no execution, authentication, authorization or retry.
+- Include optional `subsoil_right_check` request and response fields in the local Critical Minerals schemas. Existing v1 payload fields and required sets are unchanged.
+- Python package only. This release does not redeploy the website, Workers, or publish to MCP Registry or npm.
+
 ## 1.27.3 — 2026-12-12
 
 ### Python package

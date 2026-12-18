@@ -37,7 +37,7 @@ A clean packet still returns `factuality_status=not_assessed` and requires human
 Requires **Python 3.9+**. Install the published package:
 
 ```bash
-python -m pip install "agenda-intelligence-md==1.27.3"
+python -m pip install "agenda-intelligence-md==1.27.4"
 agenda-intelligence --version
 ```
 
@@ -78,6 +78,16 @@ packet_complete
 ```
 
 **Next:** replace the fictional claim and excerpt with your own. Keep the original source text; rewriting it to agree with the answer defeats the check.
+
+## Local after-action check
+
+`agenda-effect-acceptance` compares a supplied expected action effect with a separately exported observation. It does not execute, authorize, or retry actions, authenticate the exporter, or prove the observation is complete.
+
+```bash
+agenda-effect-acceptance --expectation expectation.json --observation observation.json
+```
+
+Exit `0` means the supplied observation matches within scope; exit `1` means review. See the [input examples and limits](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/14686b4d2dcc6d94d46e81ad9fd5723558eb4433/examples/effect-acceptance-input/README.md).
 
 ## Where it fits
 

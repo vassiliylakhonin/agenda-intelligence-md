@@ -123,6 +123,7 @@ jobs:
           .wheel-smoke-venv/bin/agenda-intelligence validate-manifest
           .wheel-smoke-venv/bin/python -I scripts/smoke_rag_output.py
           .wheel-smoke-venv/bin/python -I scripts/smoke_memo_replay.py
+          .wheel-smoke-venv/bin/python -I scripts/smoke_effect_acceptance.py .wheel-smoke-venv/bin/agenda-effect-acceptance
 
   minimum-python:
     name: Python 3.9 core package smoke
