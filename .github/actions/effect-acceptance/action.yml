@@ -1,0 +1,22 @@
+name: Agenda effect acceptance
+description: Check an expected agent effect against separately supplied observations; fail if review is required.
+inputs:
+  expectation:
+    description: Path to the expectation JSON file
+    required: true
+  observation:
+    description: Path to the observation JSON file
+    required: true
+outputs:
+  result:
+    description: Machine-readable evidence review result (JSON)
+    value: ${{ steps.review.outputs.result }}
+runs:
+  using: composite
+  steps:
+    - id: review
+      shell: bash
+      env:
+        AGENDA_EXPECTATION: ${{ inputs.expectation }}
+        AGENDA_OBSERVATION: ${{ inputs.observation }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"
