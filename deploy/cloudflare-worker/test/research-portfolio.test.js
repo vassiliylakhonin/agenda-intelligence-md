@@ -104,3 +104,26 @@ test("home, project directory and portfolio share the editorial headline scale",
   assert.match(pages[2],/id="freight-handoff-review"/);
   assert.match(pages[2],/id="central-asia-research"/);
 });
+
+test("scoped engagement packages show quote-only offers and safe contact routes", async () => {
+  const html = await (await request(portfolio)).text();
+  const overview = html.match(/<section[^>]*aria-labelledby="review-packages">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(overview);
+  assert.match(overview, /Pricing is on request for every package/);
+  for (const [sectionId, action, subject] of [
+    ["donor-report-qa", null, "Donor%20report%20evidence%20review"],
+    ["mcp-a2a-review", "email_mcp_review", "MCP%2FA2A%20integration%20review"],
+    ["recurring-research-review", "email_recurring_review", "Recurring%20Central%20Asia%20research%20support"]
+  ]) {
+    const section = html.match(new RegExp('<section[^>]*aria-labelledby="' + sectionId + '">[\\s\\S]*?<\\/section>'))?.[0];
+    assert.ok(section, sectionId);
+    assert.ok(overview.includes('href="#'+sectionId+'"'), sectionId);
+    if (action) assert.ok(section.includes('data-portfolio-action="'+action+'"'), action);
+    else assert.doesNotMatch(section, /data-portfolio-action/i);
+    assert.ok(section.includes('?subject='+subject), subject);
+    assert.doesNotMatch(section, /<(form|input|script)\b/i);
+    assert.doesNotMatch(section, /\$\d|USD\s*\d/);
+  }
+  assert.match(html,/not penetration testing, a security certification/);
+  assert.match(html,/Do not send credentials, secret keys, private logs or production data/);
+});

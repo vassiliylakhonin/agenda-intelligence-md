@@ -375,3 +375,12 @@ test('case review links open distinct email drafts and measure genuine click int
   const mismatched={action:'copper_review_email_click',entry:'copper',source:'linkedin_ecmr_review'};
   assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(mismatched)),origin,()=>assert.fail())).status,400);
 });
+
+test('quote clicks count anonymized categories without email content', async () => {
+  for (const [action, entry] of [['email_mcp_review','mcp_review'],['email_recurring_review','recurring_review']]) {
+    const rows=[], body={action,source:'github',entry};
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(body)),origin,e=>rows.push(e))).status,204);
+    assert.deepEqual(rows,[{event:'agenda_portfolio_engagement',event_version:1,...body}]);
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify({...body,message:'confidential'})),origin,()=>assert.fail())).status,400);
+  }
+});

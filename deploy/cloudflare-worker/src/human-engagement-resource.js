@@ -22,6 +22,7 @@ const text = JSON.stringify({
     profile_url: profileUrl,
     experience: "Coordinated programme delivery across five Central Asian countries at DAI and led regional monitoring and evaluation across four for USAID's Resilient Communities Activity."
   },
+  pricing: "On request for all paid engagements. Scope, fee and timing are agreed with the person before any work or payment.",
   engagements: [
     {
       kind: "paid_project",
@@ -43,6 +44,20 @@ const text = JSON.stringify({
       what_to_ask_for: "A source-linked brief for a specific Central Asian transport, infrastructure or market-entry decision. Agree scope and fee separately.",
       scope_url: `${profileUrl}#central-asia-research`,
       samples: [{url: `${origin}/research/aktau-port-financing`, basis: "Public-source infrastructure financing case."}]
+    },
+    {
+      kind: "paid_project",
+      area: "mcp_a2a_integration_review",
+      what_to_ask_for: "Review one agreed server or test setup: discovery, schemas, representative permitted read-only calls, error responses and documented access boundaries. Receive an evidence-backed findings table, prioritized fixes and a retest plan. Integration QA, not penetration testing or certification.",
+      scope_url: `${profileUrl}#mcp-a2a-review`,
+      samples: [{url: "https://mcpcheckup.com/check/vassiliylakhonin/agenda-intelligence-md", basis: "Independent protocol checks of Agenda, not a client assessment or endorsement."}]
+    },
+    {
+      kind: "paid_project",
+      area: "recurring_central_asia_research",
+      what_to_ask_for: "Agree one Central Asian decision area and cadence for dated, source-linked updates and open evidence questions. Scope and fee by agreement; not live tracking or regulatory clearance.",
+      scope_url: `${profileUrl}#recurring-research-review`,
+      samples: [{url: `${origin}/research/aktau-port-financing`, basis: "Public-source infrastructure financing example."}]
     },
     {
       kind: "hiring",
