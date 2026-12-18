@@ -47,14 +47,20 @@ def scenarios():
     }
     # Fixed dummy receipt, not derived from the candidate at check time.
     receipt = {
-        "observed_manifest_sha256": sha256("{\"built_at\":\"2026-12-17T15:00:00+00:00\",\"source_update_at\":\"2026-12-17T14:00:00+00:00\",\"verified_scope\":[\"synthetic-coverage-A\",\"synthetic-coverage-B\"],\"version\":\"fixture-v2\"}".encode()).hexdigest(),
+        "observed_manifest_sha256": "eec99da3f25165a13f54c3a0a24ba7692e80d46269e329ed15f338ec0c2befc9",
         "observed_version": "fixture-v2",
         "observed_at": "2026-12-17T16:00:00+00:00",
         "observed_outcome": EXPECTED_OUTCOME,
     }
     return {
         "matched_fixture": (manifest, receipt),
-        "missing_scope": ({**manifest, "verified_scope": ["synthetic-coverage-A"]}, receipt),
+        "missing_scope": (
+            {**manifest, "verified_scope": ["synthetic-coverage-A"]},
+            {
+                **receipt,
+                "observed_manifest_sha256": "68cea7af99ffb5013e4a181df528b477e489415c6e8e73483f627e9e0d7ed184",
+            },
+        ),
         "mismatched_observed_version": (manifest, {**receipt, "observed_version": "fixture-v1"}),
         "missing_receipt": (manifest, None),
     }
