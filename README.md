@@ -19,6 +19,8 @@ Give it claims and the source excerpts behind them. It flags unresolved referenc
 [![CI](https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/workflows/ci.yml/badge.svg)](https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/v1.27.1/LICENSE)
 
+[AI risk in civil procurement: reproduce an evidence discrepancy and an unexpected action record](examples/ai-risk-procurement-evidence/README.md). The demo also shows why agreement with a supplied source is not a truth guarantee.
+
 ## See the problem it catches
 
 Two more ways an AI answer can misrepresent its sources:
