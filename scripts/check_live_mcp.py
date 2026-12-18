@@ -23,7 +23,10 @@ OWNER_CLIENT_ID = "agenda-owner-mcp-monitor"
 MAX_BYTES = 1_000_000
 CORRIDOR = "corridor-bankability-analyst"
 CIS = "cis-secondary-sanctions-a2a"
-EU_HOLD_REASON = "EU consolidated list coverage of the Council’s 17 December 2026 sanctions package has not been verified;"
+EU_HOLD_REASON = (
+    "EU consolidated list coverage of the Council’s 17 December 2026 sanctions package "
+    "has not been verified;"
+)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -400,7 +403,9 @@ async def main():
     parser.add_argument("--require-default-urllib", action="store_true")
     parser.add_argument("--worker", choices=fleet_names())
     parser.add_argument("--section", choices=("all", "client", "dependencies"), default="all")
-    parser.add_argument("--read-report", type=Path, help="Check dependency results from an existing report without network calls")
+    parser.add_argument(
+        "--read-report", type=Path, help="Check dependency results from an existing report without network calls"
+    )
     args = parser.parse_args()
     if args.read_report:
         if args.section != "dependencies" or args.worker:
