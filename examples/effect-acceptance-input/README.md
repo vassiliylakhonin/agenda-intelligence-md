@@ -44,3 +44,7 @@ PYTHONPATH=src python -m agenda_intelligence.effect_acceptance \
 Exit 0 means the supplied observation matches the expectation: one correlated row or no recorded effect **in the supplied scope**. Exit 1 signals review, such as a duplicate, mismatch, partial, missing, or unexpected record, with stable findings that don't echo source IDs. The verifier never authorizes execution or recommends retrying. It does not prove that the backing system recorded every effect or authenticate who exported that observation.
 
 The repository tests use actual queries of a separate synthetic SQLite sink. The [LangGraph replay](../agent-effect-acceptance/) demonstrates that two retry variants can report completion with different sink counts. Its printed summary is deliberately **not** an accepted input: a real adapter must export the underlying row identifiers, effect kind, target and query scope instead of converting a count or completion message into an invented record. This verifier does not require LangGraph, a running server, or credentials.
+
+The [Git receipt replay](../git-effect-acceptance/) also exercises the verifier against
+actual committed Git objects in an isolated repository, including an uncommitted
+correction that the committed snapshot cannot attest.
