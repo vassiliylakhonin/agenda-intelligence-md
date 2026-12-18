@@ -61,7 +61,8 @@ function dateValue(s) {
 
 function observationFor(id, row, asOf) {
   const start=dateValue(row?.start), end=dateValue(row?.end);
-  const valid = Number.isFinite(start) && Number.isFinite(end) && end <= asOf &&
+  const published = row?.published_on === undefined ? end : dateValue(row.published_on);
+  const valid = Number.isFinite(start) && Number.isFinite(end) && published >= end && published <= asOf &&
     end - start === 6 * DAY_MS && row.days === 7 && Number.isSafeInteger(row.count) &&
     row.count >= 0 && row.source_id && row.method_id && row.scope && row.unit &&
     row.definition && row.source_url;
