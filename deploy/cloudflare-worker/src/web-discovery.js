@@ -1,6 +1,7 @@
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
+import { EFFECT_ACCEPTANCE_CASE_PATH } from './agent-effect-case.js';
 import { publishedCaseListHtml } from './public-research-cases.js';
 
 export const AGENDA_PUBLIC_ORIGIN = 'https://agendamcp.dpdns.org';
@@ -17,6 +18,7 @@ export const PUBLIC_PROJECT_GROUPS = [
   ],
   ['AI output and approval checks', [
     ['Check citations and figures before publication', 'https://output-verification.agendamcp.dpdns.org/', 'Compare a draft with supplied sources. See which quotes, figures and references need a closer look.'],
+    ['Verify what an AI agent actually did', EFFECT_ACCEPTANCE_CASE_PATH, 'Compare duplicate writes and altered receipts with the expected effect before accepting a workflow in CI.'],
     ['Test one agent approval before launch', 'https://vizier.agendamcp.dpdns.org/playground#missing-grant', 'See what happens when an action lacks signed approval. Your application still decides whether to execute it.']
   ],
     ['The UK Financial Conduct Authority procured independent AI testing. That is evidence for testing a defined workflow, not demand for a generic checker.', 'See the award', 'https://www.sell2wales.gov.wales/search/show/search_view.aspx?ID=SEP542499']
