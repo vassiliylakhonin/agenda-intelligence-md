@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import sqlite3
@@ -17,24 +18,40 @@ from agenda_intelligence.effect_acceptance import (
 SCOPE = {"operation_id": "demo-op-01", "effect_kind": "ticket_created", "target_ref": "demo-queue"}
 
 
+def fingerprint(value):
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
 def expected(policy="exactly_one"):
-    return {"schema": EXPECTATION, "scope": dict(SCOPE), "expected_effect": policy}
+    return {
+        "schema": EXPECTATION,
+        "scope": dict(SCOPE),
+        "expected_effect": policy,
+        "effect_fingerprint": fingerprint("priority=1") if policy == "exactly_one" else None,
+    }
 
 
 def sqlite_observation(*rows):
     with closing(sqlite3.connect(":memory:")) as sink:
         sink.row_factory = sqlite3.Row
-        sink.execute("CREATE TABLE effects (record_id TEXT, operation_id TEXT, effect_kind TEXT, target_ref TEXT)")
-        sink.executemany("INSERT INTO effects VALUES (?, ?, ?, ?)", rows)
-        records = [dict(row) for row in sink.execute("SELECT * FROM effects ORDER BY record_id")]
+        sink.execute(
+            "CREATE TABLE effects (record_id TEXT, operation_id TEXT, effect_kind TEXT, target_ref TEXT, value TEXT)"
+        )
+        sink.executemany("INSERT INTO effects VALUES (?, ?, ?, ?, ?)", rows)
+        records = []
+        for sql_row in sink.execute("SELECT * FROM effects ORDER BY record_id"):
+            row = dict(sql_row)
+            row["effect_fingerprint"] = fingerprint(row.pop("value"))
+            records.append(row)
     return {"schema": OBSERVATION, "scope": dict(SCOPE), "status": "complete", "records": records}
 
 
-ONE = ("row-1", *SCOPE.values())
-DUPLICATE = ("row-2", *SCOPE.values())
-FOREIGN = ("row-3", "other-op", SCOPE["effect_kind"], SCOPE["target_ref"])
-WRONG_TARGET = ("row-4", SCOPE["operation_id"], SCOPE["effect_kind"], "other-queue")
-WRONG_EFFECT = ("row-5", SCOPE["operation_id"], "ticket_closed", SCOPE["target_ref"])
+ONE = ("row-1", *SCOPE.values(), "priority=1")
+DUPLICATE = ("row-2", *SCOPE.values(), "priority=1")
+FOREIGN = ("row-3", "other-op", SCOPE["effect_kind"], SCOPE["target_ref"], "priority=1")
+WRONG_TARGET = ("row-4", SCOPE["operation_id"], SCOPE["effect_kind"], "other-queue", "priority=1")
+WRONG_EFFECT = ("row-5", SCOPE["operation_id"], "ticket_closed", SCOPE["target_ref"], "priority=1")
+WRONG_VALUE = ("row-6", *SCOPE.values(), "priority=2")
 
 
 class TestEffectAcceptance(unittest.TestCase):
@@ -48,6 +65,7 @@ class TestEffectAcceptance(unittest.TestCase):
             ("exactly_one", (ONE, ONE), "review_required", ["duplicate_effect"]),
             ("exactly_one", (WRONG_TARGET,), "review_required", ["record_scope_mismatch"]),
             ("exactly_one", (WRONG_EFFECT,), "review_required", ["record_scope_mismatch"]),
+            ("exactly_one", (WRONG_VALUE,), "review_required", ["record_effect_mismatch"]),
             (
                 "exactly_one",
                 (ONE, DUPLICATE, FOREIGN),
@@ -87,6 +105,15 @@ class TestEffectAcceptance(unittest.TestCase):
         self.assertEqual(review(expected(), unexpected)["findings"], ["invalid_observation"])
         wrong_policy = {**expected(), "expected_effect": True}
         self.assertEqual(review(wrong_policy, sqlite_observation(ONE))["findings"], ["invalid_expectation"])
+
+    def test_malformed_or_missing_fingerprint_fails_closed(self):
+        observation = sqlite_observation(ONE)
+        observation["records"][0].pop("effect_fingerprint")
+        self.assertEqual(review(expected(), observation)["findings"], ["invalid_observation"])
+        wrong_hash = {**expected(), "effect_fingerprint": fingerprint("priority=1").upper()}
+        self.assertEqual(review(wrong_hash, sqlite_observation(ONE))["findings"], ["invalid_expectation"])
+        bad_none = {**expected(), "expected_effect": "none"}
+        self.assertEqual(review(bad_none, sqlite_observation())["findings"], ["invalid_expectation"])
 
     def test_actual_langgraph_replay_summary_is_not_a_row_export(self):
         summary = {
