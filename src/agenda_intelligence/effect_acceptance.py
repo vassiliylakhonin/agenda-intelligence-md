@@ -61,7 +61,9 @@ def review(expected, observed):
         type(rows) is not list
         or len(rows) > MAX_RECORDS
         or any(
-            type(row) is not dict or row.keys() != SCOPE | {"record_id"} or not all(_text(item) for item in row.values())
+            type(row) is not dict
+            or row.keys() != SCOPE | {"record_id"}
+            or not all(_text(item) for item in row.values())
             for row in rows
         )
     ):
