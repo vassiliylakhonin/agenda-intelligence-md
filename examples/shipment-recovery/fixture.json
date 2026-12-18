@@ -1,0 +1,323 @@
+{
+  "as_of": "2027-01-06T10:00:00Z",
+  "max_confirmation_age_minutes": 60,
+  "shipment": {
+    "origin": "Tilbury terminal (demo)",
+    "destination": "Lincolnshire warehouse (demo)",
+    "equipment": "40ft dry container",
+    "gross_kg": 22000,
+    "currency": "GBP",
+    "pickup_by": "2027-01-07T09:00:00Z",
+    "deliver_by": "2027-01-07T15:00:00Z",
+    "empty_return_location": "agreed empty depot (demo)",
+    "empty_return_by": "2027-01-08T12:00:00Z",
+    "release": {
+      "confirmed": true,
+      "reference": "synthetic-dispatch-record",
+      "observed_at": "2027-01-06T09:45:00Z"
+    },
+    "required_extra_charges": []
+  },
+  "offers": [
+    {
+      "id": "A",
+      "origin": "Tilbury terminal (demo)",
+      "destination": "Lincolnshire warehouse (demo)",
+      "equipment": "40ft dry container",
+      "currency": "GBP",
+      "empty_return_location": "agreed empty depot (demo)",
+      "max_gross_kg": 24000,
+      "availability": {
+        "confirmed": false,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "valid_until": "2027-01-06T12:00:00Z",
+      "pickup_at": "2027-01-07T08:00:00Z",
+      "delivery_at": "2027-01-07T14:00:00Z",
+      "empty_return_at": "2027-01-08T09:00:00Z",
+      "checks": {
+        "carrier_eligibility": {
+          "confirmed": true,
+          "reference": "synthetic-carrier_eligibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "insurance": {
+          "confirmed": true,
+          "reference": "synthetic-insurance",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "cargo_compatibility": {
+          "confirmed": true,
+          "reference": "synthetic-cargo_compatibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "terminal_slot": {
+          "confirmed": true,
+          "reference": "synthetic-terminal_slot",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "return_arrangement": {
+          "confirmed": true,
+          "reference": "synthetic-return_arrangement",
+          "observed_at": "2027-01-06T09:45:00Z"
+        }
+      },
+      "price_confirmation": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "charges_minor": {
+        "haulage": 70000,
+        "terminal": 0,
+        "waiting": 10000,
+        "empty_return": 5000,
+        "tax": 0,
+        "other": 0
+      },
+      "total_minor": 85000,
+      "no_unpriced_exclusions": true
+    },
+    {
+      "id": "B",
+      "origin": "Tilbury terminal (demo)",
+      "destination": "Lincolnshire warehouse (demo)",
+      "equipment": "40ft dry container",
+      "currency": "GBP",
+      "empty_return_location": "agreed empty depot (demo)",
+      "max_gross_kg": 24000,
+      "availability": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "valid_until": "2027-01-06T12:00:00Z",
+      "pickup_at": "2027-01-07T08:00:00Z",
+      "delivery_at": "2027-01-07T14:00:00Z",
+      "empty_return_at": "2027-01-08T09:00:00Z",
+      "checks": {
+        "carrier_eligibility": {
+          "confirmed": true,
+          "reference": "synthetic-carrier_eligibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "insurance": {
+          "confirmed": true,
+          "reference": "synthetic-insurance",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "cargo_compatibility": {
+          "confirmed": true,
+          "reference": "synthetic-cargo_compatibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "terminal_slot": {
+          "confirmed": true,
+          "reference": "synthetic-terminal_slot",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "return_arrangement": {
+          "confirmed": true,
+          "reference": "synthetic-return_arrangement",
+          "observed_at": "2027-01-06T09:45:00Z"
+        }
+      },
+      "price_confirmation": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "charges_minor": {
+        "haulage": 90000,
+        "terminal": 0,
+        "waiting": 10000,
+        "empty_return": 5000,
+        "tax": 0,
+        "other": 0
+      },
+      "total_minor": 105000,
+      "no_unpriced_exclusions": true
+    },
+    {
+      "id": "C",
+      "origin": "Tilbury terminal (demo)",
+      "destination": "Lincolnshire warehouse (demo)",
+      "equipment": "40ft dry container",
+      "currency": "GBP",
+      "empty_return_location": "agreed empty depot (demo)",
+      "max_gross_kg": 24000,
+      "availability": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "valid_until": "2027-01-06T12:00:00Z",
+      "pickup_at": "2027-01-07T08:00:00Z",
+      "delivery_at": "2027-01-07T14:00:00Z",
+      "empty_return_at": "2027-01-08T09:00:00Z",
+      "checks": {
+        "carrier_eligibility": {
+          "confirmed": true,
+          "reference": "synthetic-carrier_eligibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "insurance": {
+          "confirmed": true,
+          "reference": "synthetic-insurance",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "cargo_compatibility": {
+          "confirmed": true,
+          "reference": "synthetic-cargo_compatibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "terminal_slot": {
+          "confirmed": true,
+          "reference": "synthetic-terminal_slot",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "return_arrangement": {
+          "confirmed": true,
+          "reference": "synthetic-return_arrangement",
+          "observed_at": "2027-01-06T09:45:00Z"
+        }
+      },
+      "price_confirmation": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "charges_minor": {
+        "haulage": 65000,
+        "terminal": 0,
+        "waiting": 10000,
+        "empty_return": 5000,
+        "tax": 0,
+        "other": 0
+      },
+      "total_minor": 80000,
+      "no_unpriced_exclusions": false
+    },
+    {
+      "id": "D",
+      "origin": "Tilbury terminal (demo)",
+      "destination": "Lincolnshire warehouse (demo)",
+      "equipment": "40ft dry container",
+      "currency": "GBP",
+      "empty_return_location": "agreed empty depot (demo)",
+      "max_gross_kg": 24000,
+      "availability": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "valid_until": "2027-01-06T12:00:00Z",
+      "pickup_at": "2027-01-07T08:00:00Z",
+      "delivery_at": "2027-01-07T16:00:00Z",
+      "empty_return_at": "2027-01-08T09:00:00Z",
+      "checks": {
+        "carrier_eligibility": {
+          "confirmed": true,
+          "reference": "synthetic-carrier_eligibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "insurance": {
+          "confirmed": true,
+          "reference": "synthetic-insurance",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "cargo_compatibility": {
+          "confirmed": true,
+          "reference": "synthetic-cargo_compatibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "terminal_slot": {
+          "confirmed": true,
+          "reference": "synthetic-terminal_slot",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "return_arrangement": {
+          "confirmed": true,
+          "reference": "synthetic-return_arrangement",
+          "observed_at": "2027-01-06T09:45:00Z"
+        }
+      },
+      "price_confirmation": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "charges_minor": {
+        "haulage": 80000,
+        "terminal": 0,
+        "waiting": 10000,
+        "empty_return": 5000,
+        "tax": 0,
+        "other": 0
+      },
+      "total_minor": 95000,
+      "no_unpriced_exclusions": true
+    },
+    {
+      "id": "E",
+      "origin": "Tilbury terminal (demo)",
+      "destination": "Lincolnshire warehouse (demo)",
+      "equipment": "40ft dry container",
+      "currency": "GBP",
+      "empty_return_location": "agreed empty depot (demo)",
+      "max_gross_kg": 24000,
+      "availability": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "valid_until": "2027-01-06T12:00:00Z",
+      "pickup_at": "2027-01-07T08:00:00Z",
+      "delivery_at": "2027-01-07T14:00:00Z",
+      "empty_return_at": "2027-01-08T09:00:00Z",
+      "checks": {
+        "carrier_eligibility": {
+          "confirmed": true,
+          "reference": "synthetic-carrier_eligibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "insurance": {
+          "confirmed": true,
+          "reference": "synthetic-insurance",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "cargo_compatibility": {
+          "confirmed": true,
+          "reference": "synthetic-cargo_compatibility",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "terminal_slot": {
+          "confirmed": true,
+          "reference": "synthetic-terminal_slot",
+          "observed_at": "2027-01-06T09:45:00Z"
+        },
+        "return_arrangement": {
+          "confirmed": true,
+          "reference": "synthetic-return_arrangement",
+          "observed_at": "2027-01-06T09:45:00Z"
+        }
+      },
+      "price_confirmation": {
+        "confirmed": true,
+        "reference": "synthetic-dispatch-record",
+        "observed_at": "2027-01-06T09:45:00Z"
+      },
+      "charges_minor": {
+        "haulage": 100000,
+        "terminal": 0,
+        "waiting": 10000,
+        "empty_return": 5000,
+        "tax": 0,
+        "other": 0
+      },
+      "total_minor": 115000,
+      "no_unpriced_exclusions": true
+    }
+  ]
+}
