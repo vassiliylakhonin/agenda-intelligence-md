@@ -1,4 +1,5 @@
 import { MCP_ENDPOINT_PATH } from "./mcp.js";
+import { HUMAN_ENGAGEMENT_URI } from "./human-engagement-resource.js";
 import { normalizePaymentTrace } from './payment-trace.js';
 import { safeJsonInputDiagnostics } from './request-body.js';
 import { inputValidationObservation } from './input-validation-telemetry.js';
@@ -214,7 +215,8 @@ function usageRequestKind(path, jsonrpcMethod) {
 }
 
 function funnelRequestKind(step) {
-  if (Object.values(MCP_DISCOVERY_STEPS).includes(step)) return "mcp_discovery";
+  if (Object.values(MCP_DISCOVERY_STEPS).includes(step) || step === 'mcp_resources_list') return "mcp_discovery";
+  if (step === 'mcp_provider_read') return 'mcp_provider_read';
   if (step === "card" || step === "discovery") return "discovery";
   return step || "unknown";
 }
@@ -533,8 +535,21 @@ const MCP_DISCOVERY_STEPS = Object.freeze({
 });
 
 async function logMcpDiscoveryEvent(request, method, result, env = {}) {
-  if (typeof method !== 'string' || !Object.hasOwn(MCP_DISCOVERY_STEPS, method)) return null;
   const success = Boolean(result && Object.hasOwn(result, 'result') && !result.error);
+  // Resource telemetry is limited to the provider on Agenda Root. Inspect only
+  // the server-returned URI and list count, never resource text or request URI.
+  if (method === 'resources/list' || method === 'resources/read') {
+    if (agentProfile(request, env) !== 'agenda' || !success) return null;
+    const resources = method === 'resources/list' ? result.result?.resources : result.result?.contents;
+    if (!Array.isArray(resources)) return null;
+    const includesProvider = resources.some(item => item?.uri === HUMAN_ENGAGEMENT_URI);
+    if (method === 'resources/read' && !includesProvider) return null;
+    return logFunnelEvent(request, method === 'resources/list' ? 'mcp_resources_list' : 'mcp_provider_read', env, null, {
+      agent_profile: 'agenda', mcp_method: method, rpc_outcome: 'success',
+      ...(method === 'resources/list' ? {resource_count: Math.min(resources.length, 1000), provider_listed: includesProvider} : {provider_read: true})
+    });
+  }
+  if (typeof method !== 'string' || !Object.hasOwn(MCP_DISCOVERY_STEPS, method)) return null;
   const codes = new Set([-32700, -32600, -32601, -32602, -32603, -32022]);
   return logFunnelEvent(request, MCP_DISCOVERY_STEPS[method], env, null, {
     mcp_method: method,

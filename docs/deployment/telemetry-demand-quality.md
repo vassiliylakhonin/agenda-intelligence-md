@@ -251,3 +251,37 @@ vault accepts payment v3/v4 together; missing old authentication and validation
 measurements stay unmeasured. Deploy via the existing fleet deployment gate and
 then inspect version coverage in the next archive. Production deploy and the
 real-user pilot are separate from creating this tested patch.
+
+## Provider-to-contact measurement
+
+`resources/list` on Agenda Root records `mcp_resources_list` after a successful
+parsed response with a bounded resource count and `provider_listed` boolean.
+`resources/read` records `mcp_provider_read` only when the server actually
+returns the public provider resource. Refused reads, other resources and
+specialist workers do not produce provider-read events. No resource text,
+caller URI, payload, credentials or new identifier is collected; existing
+funnel caller classification is reused. Opening a list is not reading a
+profile, reading a profile is not contacting the author.
+
+The provider resource retains its canonical contact URL and additionally
+offers the optional fixed `?src=mcp_provider#contact` referral link. It
+identifies a declared source, not a person/session: the browser may discard
+the tag, and anyone may reuse it. Portfolio contact actions now additionally
+separate programme/MEL, donor-report, sanctions-feed and bank readiness
+email links; the browser still honors opt-outs and never logs email contents.
+
+The private read-only operator summary is
+`node scripts/commercial-funnel.js 24` in the Worker directory, using only
+`CF_ACCOUNT_ID` and an existing read-only `AGENDA_OBSERVABILITY_TOKEN`.
+It separates successful MCP listings, provider reads, external-candidate
+domain completions (known outcome and non-probe caller), synthetic shipment
+demo completions, portfolio visits, contact-link clicks, and email-link
+activations. The demo is synthetic even when invoked by a non-owner. The
+rollup does not join caller identifiers, print raw logs, count HTTP 402 as
+evaluation, or treat links or requests as orders. It reads three distinct
+event populations; no click-to-read or click-to-mail identity is claimed.
+Capped or sampled windows are split, and remaining incomplete coverage is
+explicitly labelled. Historical events before instrumentation are not
+backfilled; absence is not proof of no usage. Actual inquiries and revenue
+need independent verification. Existing Vizier-specific events remain
+separate from the Agenda rollup.

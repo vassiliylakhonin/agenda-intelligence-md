@@ -26,3 +26,11 @@ All stages deduplicate independently per page instance, with no visitor key. Do 
 For a manual production smoke test, use Safari or Chromium with `?owner_test=1` on each case. Verify the case view, scroll until at least half the contact link is in view, then activate it once (do not send an email). Ensure `event = agenda_portfolio_engagement_test` contains the three expected events and the normal report excludes them. The marker grants no access; never share marked links in campaigns.
 
 The public review-packages section may record two fixed quote-link actions: `email_mcp_review`, `email_recurring_review`. Direct section entries use `packages`, `mcp_review`, or `recurring_review`. The existing donor-report email link remains uninstrumented. These are local link activations only, never email delivery, case requests, payments, or commitments.
+
+The optional fixed source tag `?src=mcp_provider#contact` on the provider
+resource is a public referral label, not a visitor ID or a verified MCP
+origin. The canonical contact URL remains unchanged. The portfolio logs
+`email_programme_mel`, `email_donor_review`, `email_sanctions_review` and
+`email_bank_review` on trusted activations of the matching mail links, with
+the same three bounded labels, privacy controls and no message content.
+These clicks are intent signals only, not inquiries received.

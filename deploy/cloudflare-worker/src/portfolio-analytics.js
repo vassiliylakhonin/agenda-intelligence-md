@@ -1,8 +1,8 @@
 export const PORTFOLIO_SCRIPT = '/work-with-vassiliy/analytics.js';
 export const PORTFOLIO_EVENT = '/work-with-vassiliy/event';
-const CHANNELS = ['linkedin', 'youtube', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'other', 'unknown'];
-const PORTFOLIO_ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'mointy_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact', 'email_mcp_review', 'email_recurring_review'];
-const PORTFOLIO_ENTRIES = ['research', 'freight', 'contact', 'page', 'packages', 'mcp_review', 'recurring_review'];
+const CHANNELS = ['linkedin', 'youtube', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'mcp_provider', 'other', 'unknown'];
+const PORTFOLIO_ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'mointy_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact', 'email_mcp_review', 'email_recurring_review', 'email_programme_mel', 'email_donor_review', 'email_sanctions_review', 'email_bank_review'];
+const PORTFOLIO_ENTRIES = ['research', 'freight', 'contact', 'page', 'packages', 'mcp_review', 'recurring_review', 'programme_mel', 'donor_review', 'sanctions_review', 'bank_review'];
 // Case entries are separate from outgoing portfolio-to-case clicks.
 const CONTACT_FUNNEL = ['copper', 'ecmr', 'aktau'];
 const CASE_ACTIONS = {
@@ -23,7 +23,7 @@ export const portfolioScript = `(() => {
   const page = document.body?.dataset?.portfolioPage;
   const caseActions = ${JSON.stringify(CASE_ACTIONS)};
   const actions = Object.hasOwn(caseActions, page) ? caseActions[page] : null;
-  const entry = actions ? page : ({'#central-asia-research':'research','#freight-handoff-review':'freight','#contact':'contact','#review-packages':'packages','#mcp-a2a-review':'mcp_review','#recurring-research-review':'recurring_review'})[location.hash] || 'page';
+  const entry = actions ? page : ({'#central-asia-research':'research','#freight-handoff-review':'freight','#contact':'contact','#review-packages':'packages','#mcp-a2a-review':'mcp_review','#recurring-research-review':'recurring_review','#programme-mel':'programme_mel','#donor-report-qa':'donor_review','#sanctions-feed-assurance':'sanctions_review','#bank-agent-readiness':'bank_review'})[location.hash] || 'page';
   const contactAction = page + '_contact_click';
   const contactVisible = page + '_contact_visible';
   const hasContactFunnel = ${JSON.stringify(CONTACT_FUNNEL)}.includes(page);

@@ -97,3 +97,44 @@ test('advertised x402 free allowance agrees with the actual product policy', asy
     assert.ok(body.pricing_scope.includes(`${allowance} free trial attempts`));
   }
 });
+
+
+test('Agenda provider discovery and successful resource read are separate bounded observations', async () => {
+  const configured = {...env, AGENT_PROFILE:'agenda'};
+  const uri = 'agenda://provider/vassiliy-lakhonin';
+  const list = await invoke('resources/list', {configured, params:{clientInfo:{name:'private-client-secret'}}});
+  const discovery = list.events.filter(e => e.step === 'mcp_resources_list');
+  assert.equal(discovery.length,1);
+  assert.equal(discovery[0].provider_listed,true);
+  assert.equal(discovery[0].resource_count,list.body.result.resources.length);
+  assert.equal(discovery[0].request_kind,'mcp_discovery');
+  assert.ok(!list.events.some(e=>e.step==='mcp_provider_read'));
+  const read = await invoke('resources/read', {configured, params:{uri,ignored:'private-caller-data'}, headers:{'x-client-id':'agenda-owner-manual'}});
+  assert.equal(read.body.result.contents[0].uri,uri);
+  const modernRead = await invoke('resources/read', {configured,
+    params:{uri,_meta:{'io.modelcontextprotocol/protocolVersion':'2026-07-28'}},
+    headers:{'mcp-protocol-version':'2026-07-28','mcp-method':'resources/read','mcp-name':uri}});
+  assert.equal(modernRead.body.result.contents[0].uri,uri);
+  assert.equal(modernRead.events.filter(e=>e.step==='mcp_provider_read').length,1);
+  const observed=read.events.filter(e=>e.step==='mcp_provider_read');
+  assert.equal(observed.length,1);
+  assert.equal(observed[0].provider_read,true);
+  assert.equal(observed[0].caller_kind,'owner_synthetic');
+  assert.equal(observed[0].request_kind,'mcp_provider_read');
+  assert.equal(observed[0].rpc_outcome,'success');
+  assert.equal(observed[0].mcp_method,'resources/read');
+  for(const marker of [uri,'private-request-id','private-caller-data','Vassiliy Lakhonin','private-client-secret']) {
+    assert.ok(!JSON.stringify([...discovery,...observed]).includes(marker), marker);
+  }
+  for(const [method,params,worker] of [
+    ['resources/read',{uri:'agenda://manifest'},configured],
+    ['resources/read',{uri:'private-resource-secret'},configured],
+    ['resources/read',{uri},env],
+    ['resources/list',{},env],
+    ['resources/read',{uri},configured]
+  ]) {
+    const bad = await invoke(method,{configured:worker,params,...(worker===configured && params.uri===uri ? {jsonrpc:'invalid'} : {})});
+    assert.ok(!bad.events.some(e=>e.step==='mcp_provider_read'||e.step==='mcp_resources_list'));
+    assert.ok(!JSON.stringify(bad.events).includes('private-resource-secret'));
+  }
+});
