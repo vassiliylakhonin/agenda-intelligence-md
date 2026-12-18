@@ -2,6 +2,7 @@ import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { MOINTY_CASE_PATH } from './mointy-rail-case.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT } from "./portfolio-analytics.js";
+import { EFFECT_ACCEPTANCE_CASE_PATH } from './agent-effect-case.js';
 
 export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
 export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
@@ -202,6 +203,7 @@ ${agendaNavHtml('services')}
         <p class="fine">No bank, customer, live transaction or independent audit was involved. This is an acceptance-test example, not evidence of production readiness or regulatory compliance.</p>
         <div class="links"><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">Reproduce the two-repository demo</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">Inspect the synthetic Vizier test</a></div>
       </article>
+      <p>For a separate CI check after execution, <a href="${EFFECT_ACCEPTANCE_CASE_PATH}">see how to verify the recorded effect of one workflow</a>.</p>
       <p><strong>Pricing on request.</strong> Send a non-confidential description of the workflow, actions the agent could propose, who approves them, and the pilot date. No customer records, credentials, transaction logs or attachments in the first email.</p>
       <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Bank%20AI%20Agent%20Readiness%20Review&amp;body=Workflow%3A%0AProposed%20agent%20actions%3A%0AApprover%3A%0APilot%20date%3A%0A">Request a bank readiness review quote</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">See the synthetic bank evidence replay</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">See the synthetic authorization rehearsal</a></div>
     </div>
