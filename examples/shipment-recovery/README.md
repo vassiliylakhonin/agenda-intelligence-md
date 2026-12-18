@@ -6,7 +6,7 @@ This offline prototype compares **supplied** carrier offers. It does not discove
 
 ## Run the fictional scenario
 
-Requires Node.js 22+; no packages, API key, network or database.
+Requires Node.js 22.12+; no packages, API key, network or database.
 
 ```sh
 node examples/shipment-recovery/review.cjs examples/shipment-recovery/fixture.json
@@ -24,6 +24,16 @@ The fictional 40-foot container has a collection and delivery deadline, a gross-
 | E | 1,150 | Candidate for dispatcher review |
 
 Expected shortlist: B, E. Prices are invented, not market estimates. All amounts in the input are integer minor units (GBP pence in this fixture). Comparable supported totals are sorted ascending, then delivery time, then offer ID for determinism.
+
+## Optional hosted MCP replay (synthetic only)
+
+On an Agenda Root deployment that lists `shipment_recovery_demo` in `tools/list`, invoke it on `/mcp/agent` using:
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"shipment_recovery_demo","arguments":{}}}
+```
+
+The result comes from the same offline evaluator and fixed fixture; shows the shortlist, issues and links to local replay. It is free subject to configured limits. No payment, live carrier search, booking or real shipment inputs. Do not send contracts, PINs or shipment records. Check the serving tool listing for deployment status.
 
 ## Supply a real, redacted packet locally
 

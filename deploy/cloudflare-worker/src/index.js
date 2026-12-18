@@ -28,6 +28,7 @@ import { addSkillDiscovery } from './skill-discovery.js';
 import { addCatalogOnboarding, catalogOperation, catalogDemoContent } from './catalog-demo.js';
 import { cardDescription } from './card-descriptions.js';
 import { catalogSetupContent } from './catalog-onboarding.js';
+import {SHIPMENT_RECOVERY_DEMO, runShipmentRecoveryDemo} from './shipment-recovery-demo.js';
 import { MEMO_QUALITY_TOOL, MEMO_QUALITY_EXAMPLE, CORRIDOR_MEMO_EXAMPLE, isMemoQualityCall, memoQualityInput, memoQualityResult } from './memo-quality-gate.js';
 import {routingToolForProfile,isFreeRoutingTool} from './pricing-policy.js';
 import {x402DiscoveryExtension,settlementDiscovery} from './payment-discovery.js';
@@ -1501,7 +1502,7 @@ function toolContractsForProfile(profile, request, env) {
     contract_version: VERSION,
     a2a_examples: tools.filter(tool => tool._meta?.['com.agenda/readiness']?.example_arguments &&
       !isFreeRoutingTool(profile,tool.name) && !isMcpTrialTool(tool.name) && !isAnswerReviewTool(tool.name) &&
-      ![INPUT_VALIDATION_TOOL, 'fleet_directory', 'decision_policies_list', 'strategic_risk_memo_quality_gate'].includes(tool.name))
+      ![INPUT_VALIDATION_TOOL, 'fleet_directory', 'decision_policies_list', 'strategic_risk_memo_quality_gate', SHIPMENT_RECOVERY_DEMO].includes(tool.name))
       .map(tool => ({tool:tool.name, synthetic:true,
         request:{jsonrpc:'2.0',id:'example',method:'SendMessage',params:{capability:tool.name,
           message:{messageId:'example-message',role:'ROLE_USER',parts:[
@@ -13852,6 +13853,11 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
       const tool_hint = mcpCallRecovery(originFromRequest(request) + path, published);
       return jsonRpcError(id, -32602, "Unknown tool", { available: tool_hint.available_tools, tool_hint });
     }
+    if (profile === 'agenda' && name === SHIPMENT_RECOVERY_DEMO &&
+        params.arguments !== undefined &&
+        (!params.arguments || typeof params.arguments !== 'object' || Array.isArray(params.arguments) || Object.keys(params.arguments).length)) {
+      return jsonRpcError(id, -32602, 'shipment_recovery_demo accepts an empty arguments object; do not send shipment data');
+    }
     const toolArguments = params.arguments ?? {};
     const legacyRequestWrapper = mcpUsesLegacyRequestWrapper(profile, toolArguments, name);
     const unknown=name===MEMO_QUALITY_TOOL ? [] : mcpUnknownFields(profile,name,toolArguments);
@@ -14281,8 +14287,12 @@ async function handleMcpPost(request, env, ctx) {
     }
     const memoQuality = isMemoQualityCall(profile,{capability:payload.params?.name});
     const freeRouting = isFreeRoutingTool(profile,payload.params?.name);
-    const rate = await checkRateLimit(request, env, profile, profile, freeRouting || memoQuality);
+    const shipmentDemo = profile === 'agenda' && payload.params?.name === SHIPMENT_RECOVERY_DEMO;
+    const rate = await checkRateLimit(request, env, profile, profile, freeRouting || memoQuality || shipmentDemo);
     if (rate.limited) {
+      if (shipmentDemo) return jsonResponse(jsonRpcError(payload.id ?? null,-32002,
+        'Free shipment recovery demo limit reached. Wait for the next UTC hour.',
+        {code:'shipment_recovery_demo_quota_exceeded',limit_per_hour:rate.limit}),429,{'retry-after':'3600','cache-control':'no-store'});
       if (memoQuality) return jsonResponse(memoQualityRateError(payload.id, rate.limit),429,{'retry-after':'3600','cache-control':'no-store'});
       if (freeRouting) return jsonResponse(jsonRpcError(payload.id ?? null,-32002,
         'Free routing hourly limit reached. Wait for the next UTC hour; do not pay for routing.',
@@ -14448,6 +14458,14 @@ function memoQualityRateError(id, limit) {
 }
 
 async function runProfileRequest(profile, params, request, env = {}, a2aVersion = null) {
+  if (profile === 'agenda' && params.capability === SHIPMENT_RECOVERY_DEMO &&
+      [MCP_ENDPOINT_PATH, MCP_AGENT_ENDPOINT_PATH].includes(new URL(request.url).pathname)) {
+    const response = runShipmentRecoveryDemo();
+    return {result:{kind:'task',id:crypto.randomUUID(),status:{state:'TASK_STATE_COMPLETED'},
+      metadata:{product_profile:profile,operation:SHIPMENT_RECOVERY_DEMO,response},
+      artifacts:[{name:'Synthetic shipment recovery review',parts:[{data:response,mediaType:'application/json'}]}]},
+      promptChars:0,structuredChars:0,modulesUsed:[SHIPMENT_RECOVERY_DEMO]};
+  }
   if (isMemoQualityCall(profile, params)) {
     const input = memoQualityInput(params);
     const checked = validatePublishedInput(profile, {tool: MEMO_QUALITY_TOOL, input}, false);
@@ -16387,6 +16405,8 @@ function paidOperation(request, body, profile) {
     if (!spec || (path === "/mcp/output-verification" && body.params?.name !== "agent_output_verification")) return null;
     const version = mcpRequestedProtocolVersion(body.params || {});
     if (version && !MCP_SUPPORTED_PROTOCOL_VERSIONS.includes(version)) return { errors: ["Unsupported MCP version"], validationCategory: 'unsupported_protocol' };
+    if (profile === 'agenda' && body.params?.name === SHIPMENT_RECOVERY_DEMO &&
+        [MCP_ENDPOINT_PATH, MCP_AGENT_ENDPOINT_PATH].includes(path)) return {free:true,shipmentDemo:true};
     const input=body.params?.arguments||{};
     const legacy=mcpUsesLegacyRequestWrapper(profile,input,body.params.name);
     const invalid=mcpUnknownFields(profile,body.params.name,input);
@@ -16984,8 +17004,8 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
         : executePaidRequest(request,body,env,0,noExecution,undefined,{replayOnly:true}));
     }
     if (wantsPayment || standardProof) return reply(jsonResponse({ code: 'payment_not_applicable' }, 400));
-    if ((operation?.routing || operation?.memoQuality) && request.headers.has('x-payment-signature')) return reply(jsonResponse({code:'payment_not_applicable'},400));
-    return operation?.free ? handleRequestInner(request, operation.routing || operation.memoQuality ? env : { ...env, BILLING_MODE: 'freemium' }, ctx) : execute();
+    if ((operation?.routing || operation?.memoQuality || operation?.shipmentDemo) && request.headers.has('x-payment-signature')) return reply(jsonResponse({code:'payment_not_applicable'},400));
+    return operation?.free ? handleRequestInner(request, operation.routing || operation.memoQuality || operation.shipmentDemo ? env : { ...env, BILLING_MODE: 'freemium' }, ctx) : execute();
   }
   const attempt_id = crypto.randomUUID();
   const payment_trace_id = normalizePaymentTrace(exhaustedTrial?.trace_id) ?? paymentTraceId(request);
