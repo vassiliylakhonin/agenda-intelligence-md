@@ -16,7 +16,7 @@ const IMF = {
 };
 const UKMTO = {
   source_id: "ukmto",
-  method_id: "ukmto_19_corrobated_minimum",
+  method_id: "ukmto_19_corroborated_minimum",
   scope: "Strait of Hormuz",
   unit: "corroborated transits",
   definition: "UKMTO's corroborated seven-day count using AIS, its reporting and information from US NCAGS. A minimum, not the full traffic count. UKMTO changed its corroboration method; earlier reports are not directly comparable."
@@ -71,12 +71,11 @@ function observationFor(id, row, asOf) {
     freshness:ageDays > MAX_WINDOW_AGE_DAYS ? "stale_historical" : "dated_historical"};
 }
 
-function weeklyChange(before, after, sameSeries) {
+function weeklyChange(before, after) {
   if ([before,after].some(item => item?.availability !== "reported")) return {status:"unknown",delta:null};
-  if (!sameSeries || ["source_id","method_id","scope","unit","days"].some(key => before[key] !== after[key]) ||
+  if (["source_id","method_id","scope","unit","days"].some(key => before[key] !== after[key]) ||
       dateValue(after.start) - dateValue(before.end) !== DAY_MS) return {status:"incompatible",delta:null};
-  if ([before,after].some(item => item.freshness === "stale_historical")) return {status:"historical_only",delta:null};
-  return {status:"comparable_windows",delta:after.count - before.count};
+  return {status:after.freshness === "stale_historical" ? "historical_only" : "comparable_windows", delta:after.count - before.count};
 }
 
 export function gulfCharteringEvidence({observations=snapshots, asOf=new Date().toISOString().slice(0,10)}={}) {
@@ -90,7 +89,7 @@ export function gulfCharteringEvidence({observations=snapshots, asOf=new Date().
     publication_granularity:"seven-day historical aggregates",
     live_feed:false,
     observations:Object.values(rows),
-    imf_weekly_change:weeklyChange(rows.imf_previous,rows.imf_current,true),
+    imf_weekly_change:weeklyChange(rows.imf_previous,rows.imf_current),
     cross_source_comparison:{status:"incompatible",delta:null, explanation:"PortWatch AIS-based calls and UKMTO multisource corroborated transits have different coverage. Do not subtract, add, average or use their ratio as an estimate of missed vessel traffic."},
     not_established:["current traffic level","lasting traffic recovery","vessel or voyage clearance","insurance for a specific voyage"],
     chartering_review:review,
@@ -109,9 +108,9 @@ export function gulfCharteringEvidenceHtml(data, escapeHtml) {
       ? `<td>${esc(row.start)} to ${esc(row.end)}</td><td><strong data-count="${row.count}">${row.count}</strong> ${esc(row.unit)}</td><td>${row.freshness==="stale_historical" ? "Stale historical context" : "Dated historical context"} (${row.age_days} days from window end)<p>${esc(row.definition)}</p><a href="${esc(row.source_url)}">Source observation</a></td>`
       : '<td>Unknown</td><td>Unknown</td><td>Comparable source data not available; do not assume zero.</td>'
   }</tr>`).join("");
-  const compareText = data.imf_weekly_change.status === "comparable_windows"
-    ? `The second IMF weekly window differs by ${data.imf_weekly_change.delta} AIS-based calls from the first. This is a dated comparison of two windows, not evidence of lasting recovery.`
-    : "No recent same-method weekly comparison is available from this snapshot.";
+  const compareText = ["comparable_windows","historical_only"].includes(data.imf_weekly_change.status)
+    ? `The second IMF weekly window differs by ${data.imf_weekly_change.delta} AIS-based calls from the first. This is an archived comparison of two windows, not evidence of lasting recovery or current traffic.`
+    : "No same-method weekly comparison is available from this snapshot.";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} | Gulf Maritime Exposure</title>
 <meta name="description" content="Dated Strait of Hormuz weekly transit evidence from IMF PortWatch and UKMTO, plus a chartering and insurance evidence review card.">
