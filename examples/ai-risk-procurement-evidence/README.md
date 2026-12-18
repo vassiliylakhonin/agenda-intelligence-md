@@ -105,3 +105,5 @@ for label in ('empty ledger', 'unexpected synthetic write'):
 The deterministic checker can reveal an internally unsupported number and a separate unexpected system record. It cannot establish that a source is authentic, complete or factually correct. A legitimate approval also does not guarantee that the information underlying it is correct. The result demonstrates specific controls, not universal prevention, real customer deployment or regulatory compliance.
 
 For a civil business workflow, start by identifying which document is authoritative, who owns the decision, and which record the reviewer can independently inspect. [Discuss a scoped workflow review](https://agendamcp.dpdns.org/work-with-vassiliy#mcp-a2a-review).
+
+[See the source-linked three-incident civil AI mini-benchmark](../civil-ai-incident-benchmark/README.md) for additional positive controls and deliberate false-source counterexamples.
