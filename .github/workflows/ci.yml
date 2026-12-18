@@ -42,6 +42,11 @@ jobs:
       - name: Test opt-in evidence PR summary (offline)
         run: node --test tests/evidence_pr_comment.test.cjs
 
+      - name: Test replacement-haulier evidence triage (offline)
+        run: |
+          node --test examples/shipment-recovery/review.test.cjs
+          node examples/shipment-recovery/review.cjs examples/shipment-recovery/fixture.json
+
       - name: Ensure generated package artifacts are not tracked
         shell: bash
         run: |
