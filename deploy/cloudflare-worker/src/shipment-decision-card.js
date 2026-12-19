@@ -4,8 +4,8 @@ import { SUPPORT_CONTACT_EMAIL } from './profiles.js';
 import { KURYK_DELAY_PATH } from './kuryk-alat-delay-case.js';
 
 export const SHIPMENT_CARD_PATH = '/research/shipment-decision-card';
-export const SHIPMENT_CARD_TITLE = 'Shipment decision card: compare quotes to the same warehouse';
-export const SHIPMENT_CARD_DESCRIPTION = 'Compare China–Europe freight quotes in English or Chinese: terminal versus warehouse delivery, missing last-mile charges, receiving slots and waiting costs, using a synthetic shipment.';
+export const SHIPMENT_CARD_TITLE = 'Compare China–Kazakhstan freight quotes to the same warehouse';
+export const SHIPMENT_CARD_DESCRIPTION = 'Compare China to Kazakhstan freight quotes in English or Chinese. Check terminal charges, last-mile delivery to an Almaty warehouse and waiting fees before booking. Includes a separate China–Europe example.';
 
 const A_BASE = 3100;
 const A_LAST_MILE = 450;
@@ -62,7 +62,13 @@ export function shipmentDecisionCardReplay() {
 const COPY = {
   en: {
     role:'Consignee view', label:'Worked example · Synthetic shipment',
-    headline:'Which quote is cheaper to the same warehouse?',
+    headline:'Compare China to Kazakhstan freight quotes before booking',
+    meta:SHIPMENT_CARD_DESCRIPTION,
+    kzHeading:'Terminal or warehouse: which quote actually costs less?',
+    kzIntro:'In this fictional China-to-Almaty example, both offers cover the same cargo, pickup point and delivery date. Offer A is $1,850 to the terminal. Offer B is $2,050 to the receiving warehouse. Until A confirms the terminal-to-warehouse cost, there is no like-for-like ranking.',
+    kzResult:'If A confirms $320 for the remaining leg and handling, A totals $2,170. B is then $120 cheaper on the agreed freight scope. These are made-up amounts, not market rates. Customs brokerage, duty and VAT are outside this comparison.',
+    kzChecks:['Match the cargo, pickup and delivery addresses, delivery terms, currency and quote expiry.', 'Ask what is included: terminal handling, last-mile delivery, brokerage, duties and taxes. List each separately; never count an unpriced item as zero.', 'Ask who pays for storage or waiting and get the warehouse receiving slot confirmed in writing.'],
+    europeHeading:'Separate China–Europe worked example',
     intro:'Compare two China–Europe freight quotes using the same delivery point. Check missing last-mile charges, waiting costs and when the warehouse can receive the cargo.',
     limits:'Fictional rates, documents, and times. No live rate, booking, or delivery guarantee.',
     labels:{confirmed:'Confirmed', estimated:'Estimated', missing:'Missing'},
@@ -78,13 +84,19 @@ const COPY = {
     delayExample:'In a separate illustration, waiting starts at $3,400 and adds $75 per day; rerouting costs $3,550 to the same warehouse, with no extra waiting charge. The costs tie at two days. At three full days, rerouting is $75 cheaper.',
     delayCaveat:'That is a cost comparison, not a booking recommendation. Before switching, confirm that the operator will accept this cargo on the proposed date, who pays for waiting, and what the policy actually says. Mark missing evidence as unconfirmed. Do not assume delay is insured.',
     reviewHeading:'Compare two quotes for your shipment',
-    reviewPrompt:'Start with a redacted summary: the delivery point, the two quoted totals, and any waiting charges or receiving windows you know. No attachments or sensitive details in the first email.',
+    reviewPrompt:'I compare the offers on one delivery scope and return a short note: what is included, what is missing and what to ask before booking. Price on request. For the first email, send only a redacted summary: origin and destination cities, both quote totals, and what each includes. No attachments or sensitive details.',
     reviewAction:'Request a two-quote review', opensEmail:'Opens email',
     next:'Next example: Can we prove why a ferry departed late?', data:'Read the fixed synthetic data (JSON)'
   },
   'zh-Hans': {
     role:'发货方视图', label:'案例演示 · 虚构货运数据',
-    headline:'送到同一个仓库，哪份报价更便宜？',
+    headline:'中国发哈萨克斯坦：订舱前怎么比较两份运费报价？',
+    meta:'核对中国发哈萨克斯坦的运费报价：是否送到阿拉木图仓库，是否含场站操作费、末端配送费和等待费。另附中国发欧洲的示例。',
+    kzHeading:'到场站还是到仓？先算同一个交货点',
+    kzIntro:'以一票发往阿拉木图的虚构货物为例：两份报价对应同一票货、同一个提货点和同一天交付。A 报 1,850 美元，只送到货运站；B 报 2,050 美元，送到收货仓库。A 的场站到仓费用没确认，不能直接比哪家便宜。',
+    kzResult:'如果 A 确认场站操作费和送仓费合计 320 美元，A 的到仓价就是 2,170 美元，比 B 贵 120 美元。金额仅为演示，不是市场报价。清关服务费、关税和增值税不在此次比较范围内。',
+    kzChecks:['核对货物、提货和交货地址、交货条款、币种与报价有效期。', '逐项问清场站操作、末端配送、清关服务、关税和增值税是否包含。未报价不等于免费。', '问清仓储费和等待费由谁承担，并请仓库书面确认收货时段。'],
+    europeHeading:'另一个案例：中国发往欧洲',
     intro:'中国发往欧洲的两份运费报价，先按同一个交货点比较。核对末端配送费、等待费和仓库收货时间。',
     limits:'运费、单据和时间均为虚构示例，不是实时报价、订舱确认或交付保证。',
     labels:{confirmed:'已确认', estimated:'预估', missing:'缺失'},
@@ -100,7 +112,7 @@ const COPY = {
     delayExample:'另举一个例子：原路线到仓价为 3,400 美元，等待每天加收 75 美元；改线送到同一仓库为 3,550 美元，假设没有额外等待费。等两天，两种方案费用相同；等满三天，改线便宜 75 美元。',
     delayCaveat:'这只是费用比较，不是订舱建议。改线前，先确认承运方能否在拟定日期接收这票货、等待费由谁承担，以及保单条款怎么写。没有凭证的事项标为未确认，不要默认延误有保险赔付。',
     reviewHeading:'想比较你手上的两份报价？',
-    reviewPrompt:'可以先发一段脱敏说明：交货地点、两份报价金额，以及已知的等待费用或收货时段。首次联系不用发附件，也不要发敏感信息。',
+    reviewPrompt:'我按同一个交货范围核对两份报价，给你一页说明：已包含哪些费用、还有哪些没确认、订舱前要问什么。费用另询。首次联系只需发脱敏摘要：起运和到达城市、两份报价金额和已包含的费用。请勿发送附件或敏感信息。',
     reviewAction:'发邮件，请我核对两份报价', opensEmail:'打开邮件应用',
     next:'下一个案例：能否证明渡轮延迟出发的原因？', data:'查看固定示例数据（JSON）'
   }
@@ -116,20 +128,23 @@ export function shipmentDecisionCardHtml(origin, lang, e) {
   const link = origin + SHIPMENT_CARD_PATH;
   const reviewHref = 'mailto:' + SUPPORT_CONTACT_EMAIL + '?subject=' + encodeURIComponent('Shipment quote review | Agenda');
   const title = locale === 'en'
-    ? 'Compare China–Europe freight quotes: terminal vs warehouse | Agenda Intelligence'
-    : '中国发欧洲运费报价怎么比？货运站与仓库费用核对 | Agenda Intelligence';
+    ? 'Compare China to Kazakhstan freight quotes | Agenda Intelligence'
+    : '中国到哈萨克斯坦运费报价怎么比？到站与到仓费用核对 | Agenda Intelligence';
   const badge = state => '<span class="badge ' + state + '" data-status="' + state + '">' + e(t.labels[state]) + '</span>';
   const cost = (sum, state = sum === null ? 'missing' : 'confirmed') => money(sum) + ' ' + badge(state);
   const row = (label, left, right) => '<tr><th scope="row">' + e(label) + '</th><td>' + left + '</td><td>' + right + '</td></tr>';
   const langLink = (key, label, href) => '<a data-shipment-language hreflang="' + key + '" lang="' + key + '" href="' + e(href) + '"' + (locale === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   return '<!doctype html><html lang="' + locale + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>' + e(title) + '</title><meta name="description" content="' + e(t.intro) + '">' +
+    '<title>' + e(title) + '</title><meta name="description" content="' + e(t.meta) + '">' +
     '<link rel="canonical" href="' + e(link + (locale === 'en' ? '' : '?lang=zh-Hans')) + '"><link rel="alternate" hreflang="en" href="' + e(link) + '"><link rel="alternate" hreflang="zh-Hans" href="' + e(link + '?lang=zh-Hans') + '">' +
     '<style>' + agendaEditorialCss + agendaNavCss +
     'section{margin:1.4rem 0}.language{display:flex;gap:1rem;flex-wrap:wrap}.language a[aria-current]{font-weight:750}.limits{padding:.75rem;background:#f1f5f3;border-left:3px solid #205a4c}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{text-align:left;vertical-align:top;padding:.55rem .4rem;border-bottom:1px solid #d9e5df;overflow-wrap:anywhere}caption{text-align:left;font-weight:750}.badge{display:inline-block;border:1px solid #bccfc5;border-radius:.3rem;padding:.02rem .25rem;color:#1c4940}.estimated{color:#674a14;border-color:#ecdabc}.missing{color:#802d24;border-color:#eed5d1}a{color:#205a4c;text-underline-offset:.2em}a:focus-visible{outline:3px solid #205a4c;outline-offset:3px}</style></head>' +
     '<body class="agenda-editorial" data-portfolio-page="shipment"><div lang="en">' + agendaNavHtml('projects') + '</div><main id="main-content"><header><p class="agenda-kicker">' + e(t.label) + '</p>' +
     '<p class="language">' + langLink('zh-Hans','中文 · 发货方',SHIPMENT_CARD_PATH+'?lang=zh-Hans') + langLink('en','English · Consignee',SHIPMENT_CARD_PATH) + '</p>' +
-    '<h1>' + e(t.headline) + '</h1><p>' + e(t.role) + ' · <code>' + data.shipment_id + ' · ' + data.origin_id + ' → ' + data.warehouse_id + '</code></p><p>' + e(t.intro) + '</p><p>' + e(t.fixedScope) + '</p><p class="limits">' + e(t.limits) + '</p></header>' +
+    '<h1>' + e(t.headline) + '</h1></header>' +
+    '<section id="china-kazakhstan-quote-check"><h2>' + e(t.kzHeading) + '</h2><p>' + e(t.kzIntro) + '</p><p>' + e(t.kzResult) + '</p><ul>' +
+    t.kzChecks.map(item => '<li>' + e(item) + '</li>').join('') + '</ul><p><a href="#shipment-review">' + e(t.reviewAction) + '</a></p></section>' +
+    '<section aria-labelledby="china-europe-example"><h2 id="china-europe-example">' + e(t.europeHeading) + '</h2><p>' + e(t.role) + ' · <code>' + data.shipment_id + ' · ' + data.origin_id + ' → ' + data.warehouse_id + '</code></p><p>' + e(t.intro) + '</p><p>' + e(t.fixedScope) + '</p><p class="limits">' + e(t.limits) + '</p></section>' +
     '<section class="table-scroll"><table><caption>' + e(t.scope) + '</caption><thead><tr><th scope="col">' + e(t.quote) + '</th><th scope="col">' + e(t.scope) + '</th><th scope="col">' + e(t.base) + ' (USD)</th></tr></thead>' +
     '<tbody>' + row('A',e(t.terminal),cost(data.quotes.A.base.usd)) + row('B',e(t.warehouse) + ' <code>' + data.warehouse_id + '</code>',cost(data.quotes.B.base.usd)) + '</tbody></table></section>' +
     '<section class="table-scroll"><table><caption>' + e(t.decision) + '</caption><thead><tr><th scope="col">' + e(t.quote) + '</th><th scope="col">' + e(t.before) + '</th><th scope="col">' + e(t.after) + '</th></tr></thead>' +
