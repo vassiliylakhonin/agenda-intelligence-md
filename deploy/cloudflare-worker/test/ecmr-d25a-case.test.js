@@ -31,6 +31,10 @@ test('eCMR public example explains why valid XML can still need line matching re
 test('eCMR first screen links the exact carrier-loss pair and a scoped review', async () => {
   const html = await (await req(ECMR_CASE_PATH)).text();
   const first = html.split('<details class="panel replay"')[0];
+  assert.ok(first.includes("<title>eCMR XML validation in Kazakhstan: D25A missing carrier example</title>"));
+  assert.match(first, /data-portfolio-action="ecmr_review_email_click"[^>]*>Request an eCMR handoff review<\/a>/);
+  assert.ok(first.indexOf('id="ecmr-review"') < first.indexOf('id="carrier-evidence"'));
+
   for (const file of ['sender.xml', 'receiver.xml']) {
     assert.match(first, new RegExp('/blob/[a-f0-9]{40}/examples/ecmr-d25a-handoff/fixtures/missing_carrier/' + file));
   }

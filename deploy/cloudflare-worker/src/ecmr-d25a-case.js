@@ -14,8 +14,8 @@ const CMR = 'https://unece.org/fileadmin/DAM/trans/conventn/cmr_e.pdf#page=4';
 export function ecmrCaseHtml(origin, escapeHtml) {
   const url = origin + ECMR_CASE_PATH;
   const headline = 'eCMR D25A XML validation: what a freight handoff can lose';
-  const title = 'eCMR XML validation in Kazakhstan: D25A handoff example | Agenda Intelligence';
-  const desc = 'Kazakhstan–Uzbekistan eCMR D25A example: 20 synthetic XML handoffs show what schema validation misses. Compare files and acceptance checks.';
+  const title = 'eCMR XML validation in Kazakhstan: D25A missing carrier example';
+  const desc = 'Two eCMR D25A XML files pass validation, but one loses the carrier. See the files, 20 synthetic XML handoffs, and how to check your own exchange.';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc)}"><link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(desc)}"><meta property="og:url" content="${escapeHtml(url)}">
@@ -25,6 +25,10 @@ export function ecmrCaseHtml(origin, escapeHtml) {
 <main><article><p class="kicker">Independent technical example · Electronic freight documents</p><h1>${escapeHtml(headline)}</h1>
 <p class="byline">By <a href="/work-with-vassiliy#freight-handoff-review">Vassiliy Lakhonin, independent freight data reviewer</a> · Synthetic Kazakhstan–Uzbekistan example</p>
 <p><strong>Both XML files passed schema validation. The receiver’s file still lost the carrier.</strong> In one synthetic electronic road consignment note (eCMR) exchange, the sender had <code>DEMO-CARRIER-013</code> and the receiver omitted the carrier. Both passed the locally supplied eCMR D25A XSD bundle tested here (version <code>100.D25A</code>; see the <a href="${RELEASE}">UNECE release listing</a>). The handoff check flagged the pair for review. This was not a real shipment or an eFTI certification test.</p>
+<section class="panel" aria-labelledby="ecmr-review"><h2 id="ecmr-review">Check one exchange before go-live</h2>
+<p>For TMS and integration teams onboarding a carrier or partner. I compare one anonymized sender/receiver pair against the fields you expect to preserve. You get a discrepancy table with source references, unmatched items and checks your team can repeat.</p>
+<p>In your first email, tell me the two formats, what you already check and when you need to accept the exchange. No attachments in the first email.</p>
+<p><a class="review-link" data-portfolio-action="ecmr_review_email_click" href="mailto:${escapeHtml(SUPPORT_CONTACT_EMAIL)}?subject=eCMR%20handoff%20review%20%7C%20Agenda&amp;body=Route%20or%20handoff%3A%0ASender%20and%20receiver%20formats%3A%0ACheck%20already%20in%20place%3A%0AAcceptance%20date%3A%0A">Request an eCMR handoff review</a> <small>(opens email)</small></p></section>
 <section class="panel" aria-labelledby="carrier-evidence"><h2 id="carrier-evidence">See the two files</h2>
 <p><a href="${CARRIER_PAIR}/sender.xml">Sender XML</a> · <a href="${CARRIER_PAIR}/receiver.xml">Receiver XML</a> · <a href="${REPLAY_SOURCES}/results.json">Saved results</a></p>
 <p>To reproduce the field comparison without an XSD archive, check out <code>${REPLAY_REF}</code>, then run these commands from the repository root:</p>
@@ -32,10 +36,6 @@ export function ecmrCaseHtml(origin, escapeHtml) {
 python -m pip install 'lxml&gt;=5,&lt;7'
 python -m unittest -v test_offline_fixtures.py</code></pre>
 <p>This does not rerun XSD validation. For the full replay, see the <a href="${REPLAY_SOURCES}/README.md#replay">schema archive requirements</a>.</p></section>
-<section class="panel" aria-labelledby="ecmr-review"><h2 id="ecmr-review">Check one exchange before go-live</h2>
-<p>For TMS and integration teams onboarding a carrier or partner. I compare one anonymized sender/receiver pair against the fields you expect to preserve. You get a discrepancy table with source references, unmatched items and checks your team can repeat.</p>
-<p>Start with the two formats, the existing check and your acceptance date. No attachments in the first email.</p>
-<p><a class="review-link" data-portfolio-action="ecmr_review_email_click" href="mailto:${escapeHtml(SUPPORT_CONTACT_EMAIL)}?subject=eCMR%20handoff%20review%20%7C%20Agenda&amp;body=Route%20or%20handoff%3A%0ASender%20and%20receiver%20formats%3A%0ACheck%20already%20in%20place%3A%0AAcceptance%20date%3A%0A">Request a scoped quote</a> <small>(opens email)</small></p></section>
 <details class="panel replay" id="ecmr-synthetic-replay">
 <summary>See what XML validation misses</summary>
 <h2>Same weights, different goods lines</h2>
