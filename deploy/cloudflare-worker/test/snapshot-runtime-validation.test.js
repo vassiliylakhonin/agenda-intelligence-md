@@ -103,3 +103,76 @@ test("CIS EU coverage hold suppresses screening before and after the announcemen
   assert.equal((await matchCounterparty(aged, {name: "EXAMPLE LISTED NAME"})).status, "stale");
   __resetCache();
 });
+
+test("CIS REST and MCP distinguish a fresh EU coverage hold from reviewed name screening", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-18T14:00:00Z"));
+  t.after(__resetCache);
+  const network = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Unexpected network request from offline CIS replay");
+  });
+  const generated = "2026-12-18T13:00:00Z";
+  const euName = "SYNTHETIC COVERAGE CONTROL ALPHA";
+  const absentName = "SYNTHETIC UNLISTED CONTROL OMEGA";
+  const partial = publishedSnapshotFixture(generated);
+  const reviewed = publishedSnapshotFixture(generated);
+  reviewed.entries.push([euName, 2]);
+  reviewed.summary.name_count = reviewed.entries.length;
+
+  for (const [label, raw, hold, name, matches] of [
+    ["rebuild retains existing EU rows but omits the new fixture", partial, "1", euName, null],
+    ["reviewed snapshot finds the new EU fixture", reviewed, "0", euName, 1],
+    ["reviewed snapshot can report zero name hits without clearance", reviewed, "0", absentName, 0],
+  ]) {
+    await t.test(label, async () => {
+      __resetCache();
+      // The operator's confirmed coverage is simulated by the hold setting;
+      // this test does not infer actual source completeness from dates or counts.
+      const env = {
+        ...environment(raw),
+        SNAPSHOT_EU_PACKAGE_22_HOLD: hold,
+        BILLING_MODE: "freemium",
+        OPENSANCTIONS_DISABLED: "1",
+        GLEIF_DISABLED: "1",
+      };
+      const input = {...request, counterparty: {...request.counterparty, name}};
+      const status = await handleRequest(new Request("https://example.test/health/dependencies"), env);
+      assert.equal(status.status, hold === "1" ? 503 : 200);
+      const {snapshot} = await status.json();
+      assert.equal(snapshot.status, hold === "1" ? "stale" : "success");
+      assert.equal(snapshot.generated_at, generated);
+
+      const headers = {"content-type": "application/json", "x-client-id": "agenda-owner-cis-coverage-test"};
+      const rest = await handleRequest(new Request("https://example.test/v1/cis-secondary-sanctions/exposure", {
+        method: "POST", headers, body: JSON.stringify(input),
+      }), env);
+      assert.equal(rest.status, 200);
+
+      const mcp = await handleRequest(new Request("https://example.test/mcp", {
+        method: "POST", headers, body: JSON.stringify({
+          jsonrpc: "2.0", id: 1, method: "tools/call",
+          params: {name: "cis_secondary_sanctions_exposure", arguments: input},
+        }),
+      }), env);
+      assert.equal(mcp.status, 200);
+      const rpc = await mcp.json();
+      assert.equal(rpc.result?.isError, false, JSON.stringify(rpc.error || rpc.result));
+      const restResult = await rest.json();
+      for (const result of [restResult, rpc.result.structuredContent]) {
+        assert.deepEqual(result.screening_assessment, {
+          status: hold === "1" ? "not_assessed" : "name_screen_only",
+          freshness: hold === "1" ? "stale" : "fresh",
+          name_matches: matches,
+          identity_verified: false,
+          ownership_verified: false,
+          authorization_granted: false,
+        });
+        assert.equal(result.authorization_granted, false);
+        if (hold === "1") {
+          assert.equal(result.next_action, "insufficient");
+          assert.ok(result.evidence_gaps.some(gap => gap.includes("17 December 2026")));
+        }
+      }
+    });
+  }
+  assert.equal(network.mock.callCount(), 0);
+});
