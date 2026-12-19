@@ -4,8 +4,8 @@ import { SUPPORT_CONTACT_EMAIL } from './profiles.js';
 import { KURYK_DELAY_PATH } from './kuryk-alat-delay-case.js';
 
 export const SHIPMENT_CARD_PATH = '/research/shipment-decision-card';
-export const SHIPMENT_CARD_TITLE = 'Compare China–Kazakhstan freight quotes to the same warehouse';
-export const SHIPMENT_CARD_DESCRIPTION = 'Compare China to Kazakhstan freight quotes in English or Chinese. Check terminal charges, last-mile delivery to an Almaty warehouse and waiting fees before booking. Includes a separate China–Europe example.';
+export const SHIPMENT_CARD_TITLE = 'Compare China–Kazakhstan freight quotes to an Almaty warehouse';
+export const SHIPMENT_CARD_DESCRIPTION = 'Compare terminal-only and warehouse-delivered freight quotes from China to Almaty. See how last-mile and handling charges can change which offer costs less.';
 
 const A_BASE = 3100;
 const A_LAST_MILE = 450;
