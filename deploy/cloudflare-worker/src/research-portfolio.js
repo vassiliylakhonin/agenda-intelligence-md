@@ -9,8 +9,8 @@ export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
 
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
-  const title = "Vassiliy Lakhonin | Central Asia Programme Management, MEL & eCMR Review";
-  const description = "Central Asia programme management and monitoring, evaluation and learning (MEL) from Almaty. Available for remote roles and contracts. Independent eCMR, report evidence and MCP/A2A integration reviews; scoped research support and a synthetic bank AI agent readiness case.";
+  const title = "Vassiliy Lakhonin | Central Asia Trade and Logistics Research";
+  const description = "Independent Central Asia trade and logistics research from Almaty: eCMR handoffs, freight quote scope and route evidence. Also available for programme management and MEL contracts.";
   const identity = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -143,7 +143,7 @@ ${agendaNavHtml('services')}
       <p><strong>Start with one exchange.</strong> Agree the sending and receiving formats and which fields must survive. I compare one anonymized matched exchange against those rules and your existing checks. You get a discrepancy table with source references, unmatched lines and unresolved items, plus proposed acceptance checks the team can repeat.</p>
       <p><strong>Before sending files:</strong> describe one route or handoff, the two formats, the existing check and the acceptance date. No attachments in the first email. We agree on scope, fee and a secure transfer method first. This is independent QA, not a platform, regulatory certificate or claim of compatibility.</p>
       <div class="links"><a data-portfolio-action="email_freight" href="mailto:${escapeHtml(contactEmail)}?subject=eCMR%20exchange%20acceptance%20review&amp;body=Route%20or%20handoff%3A%0ASender%20and%20receiver%20formats%3A%0ACheck%20already%20in%20place%3A%0AAcceptance%20date%3A%0A">Request a scoped quote</a></div>
-      <div class="links"><a data-portfolio-action="ecmr_case" href="/research/ecmr-d25a-handoff#carrier-evidence">See the two XML files and compare the result</a><a data-portfolio-action="cim_smgs_case" href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff">Rail example: CIM/SMGS</a></div>
+      <div class="links"><a data-portfolio-action="ecmr_case" href="/research/ecmr-d25a-handoff#carrier-evidence">See how an eCMR XML handoff lost the carrier</a><a data-portfolio-action="cim_smgs_case" href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff">Rail example: CIM/SMGS</a></div>
     </div>
   </section>
 
