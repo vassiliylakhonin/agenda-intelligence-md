@@ -69,6 +69,16 @@ jobs:
       - name: Run unit tests
         run: python3 -m pytest --maxfail=1 --disable-warnings -q
 
+      - name: Reject unconfirmed or duplicated effects after a lost acknowledgement
+        env:
+          LANGSMITH_TRACING: "false"
+          LANGCHAIN_TRACING_V2: "false"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/agenda-effect-replay"
+          replay="$RUNNER_TEMP/agenda-effect-replay/bin/python"
+          "$replay" -m pip install -e . 'langgraph==1.3.4'
+          "$replay" examples/agent-effect-acceptance/replay.py
+
       - name: Verify CLI commands
         run: |
           python3 -m agenda_intelligence.cli --help
