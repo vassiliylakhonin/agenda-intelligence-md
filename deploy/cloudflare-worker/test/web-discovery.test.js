@@ -169,8 +169,17 @@ test('search-oriented freight case links are crawlable with dated limits and sta
   assert.ok(ecmr.includes('https://treaties.un.org/Pages/ViewDetails.aspx?chapter=11&amp;mtdsg_no=XI-B-11-b&amp;src=TREATY'));
   assert.ok(ecmr.includes('https://www.eeas.europa.eu/delegations/kazakhstan/central-asian-experts-advance-regional-pilot-digital-freight-transport_en'));
   assert.ok(ecmr.includes('rel="canonical" href="' + root + '/research/ecmr-d25a-handoff"'));
-  assert.match(en, /<title>Compare China–Europe freight quotes:/);
-  assert.match(zh, /<title>中国发欧洲运费报价怎么比/);
+  assert.match(directory, /href="\/research\/shipment-decision-card">Compare freight quotes from China to Kazakhstan/);
+  assert.match(en, /<title>Compare China to Kazakhstan freight quotes/);
+  assert.match(zh, /<title>中国到哈萨克斯坦运费报价怎么比/);
+  assert.match(en, /A totals \$2,170\. B is then \$120 cheaper/);
+  assert.match(zh, /2,170 美元，比 B 贵 120 美元/);
+  for (const html of [en, zh]) {
+    assert.match(html, /id="china-kazakhstan-quote-check"/);
+    assert.match(html, /id="china-europe-example"/);
+    assert.match(html, /href="#shipment-review"/);
+    assert.match(html, /data-portfolio-action="shipment_review_email_click" href="mailto:/);
+  }
   for (const [html, suffix] of [[en, ''], [zh, '?lang=zh-Hans']]) {
     assert.ok(html.includes('rel="canonical" href="' + root + '/research/shipment-decision-card' + suffix + '"'));
     assert.ok(html.includes('hreflang="en"'));
