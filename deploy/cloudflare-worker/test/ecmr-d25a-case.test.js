@@ -32,7 +32,7 @@ test('eCMR first screen links the exact carrier-loss pair and a scoped review', 
   const html = await (await req(ECMR_CASE_PATH)).text();
   const first = html.split('<details class="panel replay"')[0];
   assert.ok(first.includes("<title>eCMR XML validation in Kazakhstan: D25A missing carrier example</title>"));
-  assert.match(first, /data-portfolio-action="ecmr_review_email_click"[^>]*>Request a comparison of my two eCMR files<\/a>/);
+  assert.match(first, /data-portfolio-action="ecmr_review_email_click"[^>]*>Request a quote for one eCMR exchange<\/a>/);
   const sample = first.match(/<p id="ecmr-sample-result"[\s\S]*?<\/p>/)?.[0];
   assert.ok(sample);
   assert.match(sample, /DEMO-CARRIER-013<\/code> to missing/);
@@ -63,4 +63,25 @@ test('portfolio separates programme hiring and freight review and names the case
   assert.match(freight, /ecmr-d25a-handoff#carrier-evidence/);
   const ecmr = await (await req(ECMR_CASE_PATH)).text();
   assert.match(ecmr, /class="byline">By <a href="\/work-with-vassiliy#freight-handoff-review">Vassiliy Lakhonin/);
+});
+
+test('both eCMR case quote links open the same scoped email without a site detour', async () => {
+  const html = await (await req(ECMR_CASE_PATH)).text();
+  const quotes = [...html.matchAll(/data-portfolio-action="ecmr_review_email_click" href="([^"]+)">Request a quote for one eCMR exchange<\/a>/g)];
+  assert.equal(quotes.length, 2);
+  assert.equal(quotes[0][1], quotes[1][1]);
+  assert.match(quotes[0][1], /^mailto:.*Sender%20and%20receiver%20formats/);
+});
+
+test('donor report scope, public sample and quote are reachable together', async () => {
+  const html = await (await req('/work-with-vassiliy')).text();
+  assert.match(html, /href="#donor-report-qa">Check figures in a donor report/);
+  const donor = html.match(/<section[^>]*aria-labelledby="donor-report-qa"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(donor);
+  for (const expected of ['10–20 agreed', '2,058 people', '1,763', 'March 2024',
+    'not a client audit', 'Pricing on request', 'email_donor_review', 'No attachments',
+    'mongolia-water-compact-kpi-q12.pdf', 'mcc-program-data-fy24q2']) {
+    assert.ok(donor.includes(expected), expected);
+  }
+  assert.ok(donor.indexOf('donor-report-sample') < donor.indexOf('email_donor_review'));
 });
