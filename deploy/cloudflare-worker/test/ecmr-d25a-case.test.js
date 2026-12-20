@@ -32,7 +32,13 @@ test('eCMR first screen links the exact carrier-loss pair and a scoped review', 
   const html = await (await req(ECMR_CASE_PATH)).text();
   const first = html.split('<details class="panel replay"')[0];
   assert.ok(first.includes("<title>eCMR XML validation in Kazakhstan: D25A missing carrier example</title>"));
-  assert.match(first, /data-portfolio-action="ecmr_review_email_click"[^>]*>Request an eCMR handoff review<\/a>/);
+  assert.match(first, /data-portfolio-action="ecmr_review_email_click"[^>]*>Request a comparison of my two eCMR files<\/a>/);
+  const sample = first.match(/<p id="ecmr-sample-result"[\s\S]*?<\/p>/)?.[0];
+  assert.ok(sample);
+  assert.match(sample, /DEMO-CARRIER-013<\/code> to missing/);
+  assert.match(sample, /handoff needs review/);
+  assert.match(sample, /href="#carrier-evidence"/);
+  assert.match(first, /opens email, no file upload/);
   assert.ok(first.indexOf('id="ecmr-review"') < first.indexOf('id="carrier-evidence"'));
 
   for (const file of ['sender.xml', 'receiver.xml']) {
