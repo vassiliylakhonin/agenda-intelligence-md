@@ -91,9 +91,9 @@ test('home, case and directory distinguish the free demo from scoped eCMR work',
     ['/', '/research/ecmr-d25a-handoff', '/project-directory'].map(async path=>(await get(root,path)).text()));
   assert.match(home, /Free A2A orientation request/);
   assert.match(home, /Legacy payment activation and recovery/);
-  assert.match(home, /Scope a one-exchange review/);
+  assert.match(home, /Request a quote for one eCMR exchange/);
   assert.match(replay, /Synthetic Kazakhstan–Uzbekistan example/);
-  assert.match(replay, /Request a scoped eCMR review/);
+  assert.match(replay, /Request a quote for one eCMR exchange/);
   assert.match(directory, /Corridor financing scenario demo/);
   assert.match(directory, /Discuss an eCMR exchange acceptance review/);
 });
@@ -115,12 +115,13 @@ test('home leads with a synthetic eCMR example and keeps supplier and AI checks 
     get(root, '/work-with-vassiliy'), get(root, '/supplier-review'), get(specialist, '/')
   ].map(p => p.then(async r => { assert.equal(r.status, 200); return r.text(); })));
   assert.match(home, /<h1>Check an eCMR handoff before go-live<\/h1>/);
-  const primary = 'href="/research/ecmr-d25a-handoff?source=agenda-home#line-matching"';
+  const primary = 'href="/research/ecmr-d25a-handoff?source=agenda-home#ecmr-review"';
   assert.ok(home.includes(primary));
   assert.ok(home.indexOf(primary) < home.indexOf('See the supplier review sample'));
   assert.ok(home.indexOf(primary) < home.indexOf('See the citation example'));
   assert.match(home, /href="\/work-with-vassiliy#freight-handoff-review"/);
-  assert.match(home, /public example uses synthetic data/);
+  assert.match(home, /In the synthetic example, the sender’s file listed the carrier/);
+  assert.match(replay, /id="ecmr-review"/);
   assert.doesNotMatch(home, /\$99 indicative price/);
   assert.match(replay, /id="line-matching"/);
   assert.match(portfolio, /id="freight-handoff-review"/);

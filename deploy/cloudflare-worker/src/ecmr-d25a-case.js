@@ -16,6 +16,7 @@ export function ecmrCaseHtml(origin, escapeHtml) {
   const headline = 'eCMR D25A XML validation: what a freight handoff can lose';
   const title = 'eCMR XML validation in Kazakhstan: D25A missing carrier example';
   const desc = 'Two eCMR D25A XML files pass validation, but one loses the carrier. See the files, 20 synthetic XML handoffs, and how to check your own exchange.';
+  const quoteHref = `mailto:${escapeHtml(SUPPORT_CONTACT_EMAIL)}?subject=eCMR%20handoff%20review%20%7C%20Agenda&amp;body=Route%20or%20handoff%3A%0ASender%20and%20receiver%20formats%3A%0ACheck%20already%20in%20place%3A%0AAcceptance%20date%3A%0A`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc)}"><link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(desc)}"><meta property="og:url" content="${escapeHtml(url)}">
@@ -29,7 +30,7 @@ export function ecmrCaseHtml(origin, escapeHtml) {
 <p>For TMS and integration teams onboarding a carrier or partner. I compare one anonymized sender/receiver pair against the fields you expect to preserve. You get a discrepancy table with source references, unmatched items and checks your team can repeat.</p>
 <p id="ecmr-sample-result"><strong>Sample result (synthetic):</strong> Carrier ID changed from <code>DEMO-CARRIER-013</code> to missing. Both files passed the tested schema, but the handoff needs review. Check the carrier mapping in the receiving system before accepting the exchange. <a href="#carrier-evidence">See the source files</a>.</p>
 <p>In your first email, tell me the two formats, what you already check and when you need to accept the exchange. No attachments in the first email.</p>
-<p><a class="review-link" data-portfolio-action="ecmr_review_email_click" href="mailto:${escapeHtml(SUPPORT_CONTACT_EMAIL)}?subject=eCMR%20handoff%20review%20%7C%20Agenda&amp;body=Route%20or%20handoff%3A%0ASender%20and%20receiver%20formats%3A%0ACheck%20already%20in%20place%3A%0AAcceptance%20date%3A%0A">Request a comparison of my two eCMR files</a> <small>(opens email, no file upload)</small></p></section>
+<p><a class="review-link" data-portfolio-action="ecmr_review_email_click" href="${quoteHref}">Request a quote for one eCMR exchange</a> <small>(opens email, no file upload)</small></p></section>
 <section class="panel" aria-labelledby="carrier-evidence"><h2 id="carrier-evidence">See the two files</h2>
 <p><a href="${CARRIER_PAIR}/sender.xml">Sender XML</a> · <a href="${CARRIER_PAIR}/receiver.xml">Receiver XML</a> · <a href="${REPLAY_SOURCES}/results.json">Saved results</a></p>
 <p>To reproduce the field comparison without an XSD archive, check out <code>${REPLAY_REF}</code>, then run these commands from the repository root:</p>
@@ -72,5 +73,5 @@ python -m unittest -v test_offline_fixtures.py</code></pre>
 <p>A full replay of XSD validation requires the matching schema archive. Without it, public CI regenerates the synthetic fixtures and rechecks comparisons for the 16 pairs previously accepted by the schema. That offline check does not rerun XSD validation.</p>
 <p>Only selected roles, location codes, reference and cargo fields were compared. The experiment does not establish legal compliance, approval by UNECE, deployment, compatibility with any GIZ/Expertise France implementation, field error rates or time savings.</p>
 <h2>What would make this a field pilot?</h2><p>Start with an operator’s exact profile and a consented anonymized before/after pair. Then use held-out pairs to compare against the operator’s existing checks. Proceed only if it finds material missed changes or reduces full review time without dropping important checks.</p>
-</article></main><footer><a data-portfolio-action="ecmr_contact_click" href="/work-with-vassiliy#freight-handoff-review">Request a scoped eCMR review</a> · <a href="/project-directory">More independent examples</a></footer><script src="${PORTFOLIO_SCRIPT}" defer></script></body></html>`;
+</article></main><footer><a data-portfolio-action="ecmr_review_email_click" href="${quoteHref}">Request a quote for one eCMR exchange</a> · <a data-portfolio-action="ecmr_contact_click" href="/work-with-vassiliy#freight-handoff-review">See the full eCMR review scope</a> · <a href="/project-directory">More independent examples</a></footer><script src="${PORTFOLIO_SCRIPT}" defer></script></body></html>`;
 }

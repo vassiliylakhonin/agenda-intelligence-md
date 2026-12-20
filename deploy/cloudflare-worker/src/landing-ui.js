@@ -343,10 +343,10 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
   <h1>${agendaHome ? 'Check an eCMR handoff before go-live' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
   ${agendaHome ? `<div class="home-freight-actions">
-    <a class="primary-action primary-action-main" href="/research/ecmr-d25a-handoff?source=agenda-home#line-matching">See the discrepancies in one exchange</a>
-    <a class="primary-action" href="/work-with-vassiliy#freight-handoff-review">Scope a one-exchange review</a>
+    <a class="primary-action primary-action-main" href="/research/ecmr-d25a-handoff?source=agenda-home#ecmr-review">See the discrepancies in one exchange</a>
+    <a class="primary-action" href="/work-with-vassiliy#freight-handoff-review">Request a quote for one eCMR exchange</a>
   </div>
-  <p class="home-freight-note">The public example uses synthetic data. A scoped review compares one anonymized pair against agreed acceptance checks, without certifying the exchange.</p>` : ''}
+  <p class="home-freight-note">In the synthetic example, the sender’s file listed the carrier and the receiver’s file did not. Both passed the tested schema. A review compares one anonymized pair against your agreed checks, without certifying the exchange.</p>` : ''}
   ${agendaHome ? `<nav class="home-page-links" aria-label="On this page"><a href="#start-here">Review examples</a> <a href="#published-research">Published research</a> <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">For developers</a> <a href="${origin}/trust">Trust &amp; limitations</a> <a href="${origin}/privacy">Privacy</a> <a href="${origin}/terms">Terms</a></nav>` : ''}
 
   ${isKazakhstan ? `<section id="shipment-evidence-review" aria-label="One shipment file, not a corridor forecast">
