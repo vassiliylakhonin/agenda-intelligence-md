@@ -79,7 +79,7 @@ test('donor report scope, public sample and quote are reachable together', async
   const donor = html.match(/<section[^>]*aria-labelledby="donor-report-qa"[\s\S]*?<\/section>/)?.[0];
   assert.ok(donor);
   for (const expected of ['10–20 agreed', '2,058 people', '1,763', 'March 2024',
-    'not a client audit', 'Pricing on request', 'email_donor_review', 'No attachments',
+    'not a client audit', 'Pricing on request', 'email_donor_review', 'No upload or attachments',
     'mongolia-water-compact-kpi-q12.pdf', 'mcc-program-data-fy24q2']) {
     assert.ok(donor.includes(expected), expected);
   }

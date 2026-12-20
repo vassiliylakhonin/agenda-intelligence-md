@@ -151,14 +151,14 @@ ${agendaNavHtml('services')}
   <section class="section split" aria-labelledby="${DONOR_REPORT_QA_ANCHOR}">
     <h2 id="${DONOR_REPORT_QA_ANCHOR}">Evidence review for one donor report</h2>
     <div>
-      <p>For monitoring, evaluation and programme teams checking a draft before submission. I compare 10–20 agreed figures or claims in one quarterly report with the redacted source records and indicator definitions you can share.</p>
+      <p>For monitoring, evaluation and programme teams checking a draft before submission. I review one draft of a quarterly report, comparing 10–20 agreed figures or claims with the redacted source material and indicator definitions you can share.</p>
       <p><strong>You receive a discrepancy table:</strong> claim in the draft, exact source reference, what differs or is missing, and the next question for your team. This is a human review of supplied records, not automated fact-checking or source certification. Your team owns the final report.</p>
       <div class="row" id="donor-report-sample">
         <h3>Sample finding: two published values, one indicator</h3>
         <p>The <a href="https://assets.mcc.gov/content/uploads/mongolia-water-compact-kpi-q12.pdf#page=1">MCC quarterly PDF</a> lists <strong>2,058 people</strong> in cumulative temporary employment. The <a href="https://catalog.data.gov/dataset/mcc-program-data-fy24q2">MCC results CSV</a> lists <strong>1,763</strong>. These are two publications from the same donor, not independent confirmation or proof of a revision.</p>
         <p><strong>Before submission:</strong> hold the figure until the approved March 2024 indicator row is matched to the export version and any approved revision is checked. This is a public-data example, not a client audit.</p>
       </div>
-      <p><strong>Pricing on request.</strong> Send the report type, deadline and figures you want checked. No attachments in the first email. We agree on scope and a way to share redacted records before you send them.</p>
+      <p><strong>Pricing on request.</strong> Send the report type, deadline and figures you want checked. No upload or attachments in the first email. We agree on scope and a way to share redacted records before you send them.</p>
       <div class="links"><a data-portfolio-action="email_donor_review" href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0AFigures%20or%20passages%20to%20check%3A%0A">Request a quote for one donor report</a></div>
     </div>
   </section>
