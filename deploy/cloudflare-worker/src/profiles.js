@@ -184,7 +184,7 @@ const middleCorridorProfile = Object.freeze({
     "counterparty dossier-completeness check before presenting evidence to a bank or counterparty"
   ]),
   commercial_positioning:
-    "Pre-screening evidence triage: identifies which due-diligence documents are still missing before a deal's counterparties are committed to a sanctions-screening or network-intelligence tool. It complements those tools rather than replacing them, and performs no screening, name-matching, or data retrieval itself. Route + cargo + counterparties + dated sources -> auditable corridor-risk triage, evidence gaps, source coverage, watch-next indicators, and human-review escalation. The same evidence-gap picture is also returned outward as counterparty_readiness: a dossier-completeness view (status + supplied-vs-required counts + outstanding documents) for the party that must present enhanced-due-diligence evidence to a bank or counterparty. Completeness only, not clearance or a sanctions determination.",
+    "Dossier review: use the route, cargo, counterparties and dated sources to find evidence gaps and see counterparty_readiness before human review. The dossier review itself does not search lists or retrieve records. The separate counterparty name lookup, where enabled, compares one name against a dated public-list snapshot. It does not confirm identity or provide sanctions clearance.",
   focus: frozenArray([
     "Kazakhstan and Middle Corridor deal-risk triage",
     "sanctions-adjacent evidence gates",
