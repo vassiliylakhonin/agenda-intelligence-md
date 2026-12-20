@@ -182,6 +182,7 @@ function landingHtml(request, env, externalClient = false) {
     m2m_escrow_arbiter: 'Review my delivery evidence',
     dual_use_technology_export: 'Prepare a full export file'
   }[profile] || (freeTrial ? 'Check my evidence free' : 'Open evidence review');
+  const counterpartyLookup = isKazakhstan ? card.x_agenda_intelligence.counterparty_lookup : null;
   const savedLabel = isKazakhstan ? 'See a shipment dossier example' :
     featuredCase?.[0] || 'See a saved example';
   const hsReference = 'https://corridor-sanctions-assistant.agendamcp.dpdns.org';
@@ -442,9 +443,16 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
       ? '<a class="primary-action primary-action-main" href="#one-claim-review">Try one claim free</a>'
       : `<a class="primary-action primary-action-main" href="#${consoleId}">${escapeHtml(ownInputLabel)}</a>
          ${memoReview ? '<a class="primary-action" href="#memo-example">Check a drafted shipment memo</a>' : ''}
-         <a class="primary-action" href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">${escapeHtml(savedLabel)}</a>`}
+         <a class="primary-action" href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">${escapeHtml(savedLabel)}</a>
+         ${counterpartyLookup ? '<a class="primary-action" href="#counterparty-lookup-guide">Check one name via MCP or A2A</a>' : ''}`}
   </div>
   <p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>`}
+  ${counterpartyLookup ? `<section class="card" id="counterparty-lookup-guide" aria-labelledby="counterparty-lookup-title">
+    <h2 id="counterparty-lookup-title">Check one counterparty name</h2>
+    <p>Separate from the shipment dossier review. This free lookup uses a dated public-list snapshot and consumes no trial attempt. It returns possible name matches and the snapshot date when the source answers.</p>
+    <p>In an MCP client, connect to <code>${escapeHtml(origin)}/mcp/agent</code> and call <code>${escapeHtml(counterpartyLookup.mcp_tool)}</code> with one company name. For A2A, see the exact request under <code>counterparty_lookup</code> in the <a href="/.well-known/agent-card.json">agent card</a>.</p>
+    <p>A match does not prove identity. No match does not mean clearance. A person must verify identity and current official records before acting.</p>
+  </section>` : ''}
   ${profile === 'cis_secondary_sanctions' ? cisTopHtml(env) : ''}
   ${relatedReview ? `<p>${relatedReview}</p>` : ''}
   ${isKazakhstan ? '<p>Independent research, not an agent result: <a href="https://agendamcp.dpdns.org/research/aktau-port-financing">read the Aktau port financing case</a> · <a href="https://agendamcp.dpdns.org/work-with-vassiliy#contact">discuss a project with Vassiliy</a>.</p>' : ''}
