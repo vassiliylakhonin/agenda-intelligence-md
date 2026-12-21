@@ -643,6 +643,51 @@ def _numeric_clauses(text: str) -> list[str]:
     return [text]
 
 
+# Narrow English cues, not generic semantic event extraction. Bind a full
+# calendar date only when a supported event explicitly precedes it.
+_DATED_EVENT = re.compile(
+    r"\b(?:(?P<registration>open(?:ed|s)? for registration|registration (?:began|opened|opens))"
+    r"|(?P<launch>launch(?:ed|es)?|went live|goes live)) on\s*$"
+)
+_EVENT_COORDINATOR = re.compile(r"^[,;]?\s*(?:and\s+|but\s+)?")
+_UNCONFIRMED_EVENT = re.compile(
+    r"\b(?:not|never|if|unless|would|will|might|may|should|could|must|shall|planned|scheduled|expected|proposed)\b"
+    r"|\b(?:was|were|is|are|set) to be\b"
+)
+_EVENT_AUXILIARY = re.compile(r"(?:^|\s)(?:(?:has|have|had) (?:been )?|was|were|is|are)\s*$")
+
+
+@dataclass(frozen=True)
+class _EventDate:
+    role: str
+    key: str
+    subject: frozenset[str]
+
+
+def _event_dates(text: str) -> tuple[_EventDate, ...]:
+    normalized = _grounded_normalize(text)
+    if not re.search(r"registrat|launch|went live|goes live", normalized):
+        return ()
+    events: list[_EventDate] = []
+    subject: frozenset[str] = frozenset()
+    offset = 0
+    for mention in _numeric_mentions(normalized):
+        if not mention["key"].startswith("numdate-"):
+            continue
+        before = normalized[offset : mention["start"]]
+        offset = mention["end"]
+        cue = _DATED_EVENT.search(before)
+        if not cue or _UNCONFIRMED_EVENT.search(before):
+            subject = frozenset()
+            continue
+        prefix = _EVENT_AUXILIARY.sub("", _EVENT_COORDINATOR.sub("", before[: cue.start()])).strip()
+        if prefix:
+            subject = frozenset(term for term in _matching_terms(prefix)[0] if not term.startswith("num"))
+        if subject:
+            events.append(_EventDate(cue.lastgroup or "", mention["key"], subject))
+    return tuple(events)
+
+
 _REPORTED_QUANTITY = re.compile(
     r"\b(?:(?:rose|grew|fell|increased|declined|decreased) (?:by )?\d{1,3}(?:\.\d{1,8})?% to"
     r"|reached|totalled|totaled|stood at|was|were) "
@@ -710,6 +755,7 @@ class _IndexedDocument:
     table_anchors: frozenset[str]
     sentence_polarity_terms: tuple[frozenset[str], ...]
     explicit_polarity: dict[str, set[bool]]
+    dated_event_sentences: tuple[tuple[_EventDate, ...], ...]
     reported_quantities: dict[tuple[str, str], set[Decimal]]
 
 
@@ -809,6 +855,7 @@ class GroundingIndex:
                 table_anchors=frozenset(term for _, anchor in contexts for term in anchor),
                 sentence_polarity_terms=tuple(frozenset(_polarity_terms(sentence)) for sentence in sentences),
                 explicit_polarity=explicit_polarity,
+                dated_event_sentences=tuple(_event_dates(sentence) for sentence, anchor in contexts if not anchor),
                 reported_quantities=reported_quantities,
             )
             for term in term_set:
@@ -934,6 +981,25 @@ class GroundingIndex:
                 conflicts.update(claim_cues | source_cues)
         return sorted(conflicts)
 
+    def _event_date_override(self, event: _EventDate, candidate_ids: list[str]) -> Optional[bool]:
+        """Decide only an explicit competition between event roles for the same subject."""
+        supported = False
+        other_role = False
+        date_taken_by_other_role = False
+        for source in candidate_ids:
+            for events in self._documents[source].dated_event_sentences:
+                for observed in events:
+                    if not event.subject.issubset(observed.subject):
+                        continue
+                    if observed.role == event.role:
+                        supported |= observed.key == event.key
+                    else:
+                        other_role = True
+                        date_taken_by_other_role |= observed.key == event.key
+        if date_taken_by_other_role or (supported and other_role):
+            return supported
+        return None
+
     def match(self, claim_text: str, document_ids: Optional[Iterable[str]] = None) -> GroundingMatch:
         """Match a claim against all documents or a caller-selected subset."""
         candidate_ids = list(self._documents) if document_ids is None else list(document_ids)
@@ -1026,6 +1092,13 @@ class GroundingIndex:
                 elif len(report_periods) > 1:
                     unmatched.update(mention["display"] for mention in mentions if mention["key"] in report_periods)
             facts = set().union(*closest_facts)
+            if not clause_labels:
+                for event in _event_dates(clause):
+                    decision = self._event_date_override(event, candidate_ids)
+                    if decision is False:
+                        facts.discard(event.key)
+                    elif decision is True:
+                        facts.add(event.key)
             rounded_start = self._rounded_quantity_start(clause, candidate_ids) if self._allow_report_rounding else None
             unmatched.update(
                 mention["display"]
