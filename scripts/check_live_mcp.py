@@ -23,6 +23,7 @@ OWNER_CLIENT_ID = "agenda-owner-mcp-monitor"
 MAX_BYTES = 1_000_000
 CORRIDOR = "corridor-bankability-analyst"
 CIS = "cis-secondary-sanctions-a2a"
+MAX_CIS_AGE_MS = 72 * 60 * 60 * 1000
 EU_HOLD_REASON = "EU consolidated list coverage of the Council’s 17 December 2026 sanctions package"
 
 
@@ -217,15 +218,17 @@ async def sdk_discovery(url, expected):
 
 def dependency_ready(data, require_snapshot=False):
     """Liveness and a catalog do not establish usable upstream data."""
-    snapshot = data.get("snapshot", {})
+    snapshot = data.get("snapshot") if isinstance(data, dict) else None
+    if not isinstance(snapshot, dict):
+        return False
     if not require_snapshot:
-        return snapshot.get("status") in {"disabled", "success"}
+        return snapshot.get("status") in ("disabled", "success")
     age, limit = snapshot.get("age_ms"), snapshot.get("max_age_ms")
     return (
         snapshot.get("status") == "success"
         and type(age) in (int, float)
         and type(limit) in (int, float)
-        and 0 <= age <= limit <= 259200000
+        and 0 <= age <= limit <= MAX_CIS_AGE_MS
     )
 
 
@@ -324,6 +327,35 @@ async def check_host(name):
     }
 
 
+def cis_snapshot_issue(snapshot):
+    """Explain a failed probe without echoing upstream text or changing its verdict."""
+    if snapshot is None or snapshot == {}:
+        return "snapshot missing from response"
+    if not isinstance(snapshot, dict):
+        return None
+    state = snapshot.get("status")
+    if state == "degraded":
+        return "snapshot missing" if snapshot.get("reason") == "upstream HTTP 404" else "snapshot unavailable"
+    if state == "disabled":
+        return "snapshot disabled"
+    if state not in ("success", "stale"):
+        return None
+    # The Worker also reports "stale" for a coverage hold. Only the
+    # recorded age and limit can establish independent age expiry.
+    if "age_ms" not in snapshot and "generated_at" not in snapshot:
+        return None
+    age, limit = snapshot.get("age_ms"), snapshot.get("max_age_ms")
+    if age is None and not snapshot.get("generated_at"):
+        return "snapshot undated"
+    if type(age) not in (int, float):
+        return "invalid snapshot age"
+    if age < 0:
+        return "snapshot dated in the future"
+    if type(limit) not in (int, float) or not 0 <= limit <= MAX_CIS_AGE_MS:
+        return "invalid freshness limit"
+    return f"snapshot stale, {age} ms > {limit} ms" if age > limit else None
+
+
 def dependency_status(host):
     dependency = next((check for check in host["checks"] if check["check"] == "dependency_readiness"), None)
     if dependency is None:
@@ -331,18 +363,20 @@ def dependency_status(host):
     if dependency["passed"]:
         return "PASS"
     data = dependency.get("data")
-    snapshot = data.get("snapshot") if isinstance(data, dict) else None
-    reason = snapshot.get("reason") if isinstance(snapshot, dict) else None
-    if (
-        host["host"] == CIS
-        and dependency.get("status") == 503
-        and isinstance(snapshot, dict)
-        and snapshot.get("status") == "stale"
-        and isinstance(reason, str)
-        and reason.startswith(EU_HOLD_REASON)
-    ):
-        return "FAIL (EU package 22 coverage hold)"
     status = dependency.get("status")
+    if host["host"] == CIS and status in (200, 503) and isinstance(data, dict):
+        snapshot = data.get("snapshot")
+        issue = cis_snapshot_issue(snapshot)
+        if status == 503 and isinstance(snapshot, dict) and snapshot.get("status") == "stale":
+            reason = snapshot.get("reason")
+            if isinstance(reason, str) and reason.startswith(EU_HOLD_REASON):
+                if not issue:
+                    return "FAIL (EU package 22 coverage hold)"
+                issue = f"EU package 22 coverage hold, {issue}"
+            elif not issue:
+                issue = "snapshot reported stale"
+        if issue:
+            return f"FAIL ({issue}, HTTP {status})"
     return f"FAIL (HTTP {status})" if type(status) is int else "FAIL (probe error)"
 
 

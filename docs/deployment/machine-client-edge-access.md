@@ -53,6 +53,19 @@ and Output-only runs. Do not override the default urllib User-Agent to turn a
 failed probe green. Maintainer traffic must keep its owner-purpose marker;
 public clients need no such marker.
 
+To inspect the dependency check offline, use the JSON file from the
+`live-mcp-report` artifact of the same workflow run.
+
+```sh
+python scripts/check_live_mcp.py --section dependencies --read-report live-mcp-report.json
+```
+
+The monitor uses the age recorded at probe time. A missing snapshot in the
+response, a failed upstream fetch and an undated snapshot require different
+follow-up. For CIS, compare the reported age with the configured limit, capped
+at 72 hours. A coverage hold can coexist with expiry and still fails the check
+on a recent build. The command returns 1 if a required dependency failed.
+
 ## Administration and rollback
 
 Before another change, record the decision workspace and preserve the current

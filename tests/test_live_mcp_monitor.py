@@ -481,3 +481,76 @@ def test_missing_dependency_is_failure_for_expected_host_but_not_unprobed_profil
     host = {"host": monitor.CIS, "checks": [{"check": "health", "passed": True}]}
     assert monitor.failed({"hosts": [host]}, section="dependencies")
     assert not monitor.failed({"hosts": [{**host, "host": monitor.CORRIDOR}]}, section="dependencies")
+
+
+@pytest.mark.parametrize(
+    ("status", "data", "label"),
+    [
+        (503, {}, "snapshot missing from response"),
+        (200, {"snapshot": None}, "snapshot missing from response"),
+        (200, {"snapshot": {"status": "disabled"}}, "snapshot disabled"),
+        (503, {"snapshot": {"status": "degraded", "reason": "upstream HTTP 404"}}, "snapshot missing"),
+        (503, {"snapshot": {"status": "degraded", "age_ms": None}}, "snapshot unavailable"),
+        (503, {"snapshot": {"status": "stale", "age_ms": None, "generated_at": None}}, "snapshot undated"),
+        (503, {"snapshot": {"status": "stale", "age_ms": -600000}}, "snapshot dated in the future"),
+        (
+            503,
+            {"snapshot": {"status": "stale", "age_ms": 259200001, "max_age_ms": 259200000}},
+            "snapshot stale, 259200001 ms > 259200000 ms",
+        ),
+        (200, {"snapshot": {"status": "success", "age_ms": 11, "max_age_ms": 10}}, "snapshot stale, 11 ms > 10 ms"),
+        (
+            503,
+            {
+                "snapshot": {
+                    "status": "stale",
+                    "reason": monitor.EU_HOLD_REASON,
+                    "age_ms": 375743192,
+                    "max_age_ms": 259200000,
+                }
+            },
+            "EU package 22 coverage hold, snapshot stale, 375743192 ms > 259200000 ms",
+        ),
+        (
+            503,
+            {"snapshot": {"status": "stale", "reason": monitor.EU_HOLD_REASON, "age_ms": None}},
+            "EU package 22 coverage hold, snapshot undated",
+        ),
+        (200, {"snapshot": {"status": "success", "age_ms": 1, "max_age_ms": 259200001}}, "invalid freshness limit"),
+        (200, {"snapshot": {"status": "success", "age_ms": False, "max_age_ms": 10}}, "invalid snapshot age"),
+    ],
+)
+def test_cis_report_explains_snapshot_failure(tmp_path, status, data, label):
+    assert not monitor.dependency_ready(data, require_snapshot=True)
+    check = {"check": "dependency_readiness", "passed": False, "status": status, "data": data}
+    report = tmp_path / "report.json"
+    report.write_text(json.dumps({"hosts": [{"host": monitor.CIS, "checks": [check]}]}))
+    run = subprocess.run(
+        [
+            sys.executable,
+            str(monitor.ROOT / "scripts/check_live_mcp.py"),
+            "--section",
+            "dependencies",
+            "--read-report",
+            str(report),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 1, run.stderr
+    assert f"FAIL ({label}, HTTP {status})" in run.stdout
+
+
+def test_cis_freshness_limit_is_inclusive_and_capped():
+    snapshot = {"status": "success", "age_ms": 259200000, "max_age_ms": 259200000}
+    assert monitor.dependency_ready({"snapshot": snapshot}, require_snapshot=True)
+    for key in ("age_ms", "max_age_ms"):
+        assert not monitor.dependency_ready({"snapshot": {**snapshot, key: 259200001}}, require_snapshot=True)
+
+
+def test_current_age_does_not_clear_coverage_hold_or_imply_age_expiry():
+    snapshot = {"status": "stale", "reason": monitor.EU_HOLD_REASON, "age_ms": 1000, "max_age_ms": 259200000}
+    assert not monitor.dependency_ready({"snapshot": snapshot}, require_snapshot=True)
+    check = {"check": "dependency_readiness", "passed": False, "status": 503, "data": {"snapshot": snapshot}}
+    assert monitor.dependency_status({"host": monitor.CIS, "checks": [check]}) == "FAIL (EU package 22 coverage hold)"
