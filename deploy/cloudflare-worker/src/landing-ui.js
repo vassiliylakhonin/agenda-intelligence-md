@@ -866,21 +866,21 @@ async function copyMcpUrl() {
   }
 }
 
-function showWorkedExample(buttonId) {
+function showWorkedExample() {
   var example = document.getElementById('worked-example');
-  var target = buttonId && document.getElementById(buttonId) || example;
   example.hidden = false;
-  target.scrollIntoView({behavior:'smooth', block:'start'});
+  ${isKazakhstan && freeTrial ? "(arguments[0] && document.getElementById(arguments[0]) || example)" : "example"}.scrollIntoView({behavior:'smooth', block:'start'});
   if (!window.agendaExampleTraceId && window.crypto && crypto.randomUUID) {
     window.agendaExampleTraceId = crypto.randomUUID();
     fetch('/telemetry/worked-example', {method:'POST', keepalive:true,
       headers:agendaTelemetryHeaders('/telemetry/worked-example', {'x-example-trace-id':window.agendaExampleTraceId})}).catch(function() {});
   }
 }
-${workedExample ? `var exampleArrival = new URL(window.location.href);
-if (exampleArrival.searchParams.get('source') === 'agenstry') {
-  if (exampleArrival.hash === '#worked-example') showWorkedExample();
-  ${isKazakhstan && freeTrial ? "if (exampleArrival.hash === '#shipment-example-run') showWorkedExample('shipment-example-run');" : ''}
+${workedExample ? `if (window.location?.hash === '#worked-example' && new URL(window.location.href).searchParams.get('source') === 'agenstry') {
+  showWorkedExample();
+}` : ''}
+${workedExample && isKazakhstan && freeTrial ? `if (window.location?.hash === '#shipment-example-run' && new URL(window.location.href).searchParams.get('source') === 'agenstry') {
+  showWorkedExample('shipment-example-run');
 }` : ''}
 var agendaTrialTraceId = null;
 var agendaLastReview = null;

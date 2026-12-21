@@ -135,7 +135,10 @@ test('profile cards link to visible browser examples without submitting input', 
     const section = profile === 'agent_output_verification' ? 'one-claim-review' : 'worked-example';
     const browserUrl = new URL(`/?source=agenstry#${section}`, origin);
     assert.equal(card.x_agenda_intelligence.onboarding.agenstry_example_url, browserUrl.href, profile);
-    if (profile !== 'agenda') assert.equal(card.documentationUrl, browserUrl.href, profile);
+    if (profile !== 'agenda') {
+      const startUrl = profile === 'kazakhstan' ? new URL('/?source=agenstry#shipment-example-run', origin) : browserUrl;
+      assert.equal(card.documentationUrl, startUrl.href, profile);
+    }
     const response = await handleRequest(new Request(browserUrl, {headers:{accept:'text/html'}}), env);
     assert.equal(response.status, 200, profile);
     const html = await response.text();
