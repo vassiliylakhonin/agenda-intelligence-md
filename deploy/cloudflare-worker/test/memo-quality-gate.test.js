@@ -83,3 +83,18 @@ test('Middle Corridor exposes its own free memo example and keeps dossier admiss
   assert.equal(offers.find(item => item.tool === 'middle_corridor_deal_risk').payment_required,true);
   assert.equal(offers.find(item => item.tool === tool).payment_required,false);
 });
+
+test('Agenda Docs leads to the saved memo result without a live request', async () => {
+  const card = await get('/.well-known/agent-card.json');
+  const url = new URL(card.documentationUrl);
+  assert.equal(url.href, origin + '/?source=agenstry#memo-example');
+  assert.match(card.description, /^Before sharing a strategic-risk memo, open Docs/);
+  const page = await handleRequest(new Request(url, {headers:{accept:'text/html'}}), env);
+  assert.equal(page.status, 200);
+  const saved = (await page.text()).match(/<section class="card" id="memo-example"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(saved);
+  assert.match(saved, /no live check or trial attempt/);
+  assert.match(saved, /31 December 2025/);
+  assert.match(saved, /supports that the plan is listed, not that the reviewer received it/);
+  assert.match(saved, /does not read the excerpt or verify facts/);
+});
