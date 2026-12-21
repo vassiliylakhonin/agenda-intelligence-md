@@ -107,7 +107,7 @@ test('site offers the correct input and example before the integration details',
     ['agenda', 'See the supplier review sample', 'Check a drafted risk memo', 'Route a strategic question for free'],
     ['kazakhstan', 'Prepare a shipment dossier', 'Check a drafted shipment memo', 'Aktau–Baku shipment document checklist'],
     ['corridor_sanctions_assistant', 'Route my trade question free', 'Handoff for the Aktau–Baku question', 'Route a trade question for free'],
-    ['agent_output_verification', 'Try one claim free', 'See why “2 meters” was flagged', 'A2A example · mismatched launch date quote'],
+    ['agent_output_verification', 'Try one claim free', 'Saved fictional example: draft 120 participants, source 102', 'A2A example · mismatched launch date quote'],
     ['m2m_escrow_arbiter', 'Review my delivery evidence', 'Hash and schema findings', 'reported timing: late']
   ];
   for (const [profile, action, example, result] of cases) {
@@ -116,7 +116,12 @@ test('site offers the correct input and example before the integration details',
     assert.ok(page.includes(action), profile);
     assert.ok(page.includes(example), profile);
     assert.ok(page.includes(result), profile);
-    assert.ok(page.indexOf(action) < page.indexOf('id="agent-integration"'), profile);
+    const integration = page.indexOf('id="agent-integration"');
+    assert.ok(integration > 0, profile);
+    assert.ok(page.indexOf(action) < integration, profile);
+    if (profile === 'agent_output_verification') {
+      assert.ok(page.indexOf(example) < integration, profile);
+    }
     if (profile === 'agenda') {
       assert.match(page,/href="\/supplier-review\?source=agenda-home#supplier-sample"/);
       assert.match(page,/href="\/supplier-review\?source=agenda-home#supplier-quote"/);
