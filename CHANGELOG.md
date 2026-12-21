@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep explicit registration-opening and launch dates attached to the corresponding event in the local evidence-packet checker. A date for a different event on the same system is not support. Hosted workers are unchanged.
+
 - Route matching English implementation, launch, or deployment directives to source review when a claim says the work is complete and the cited excerpts do not report completion. The local evidence-packet checker still does not verify factuality. Hosted workers are unchanged.
 
 - Keep numeric evidence and diagnostic spans tied to explicit numbered labels. An extra invoice or terminal ID can accompany a warehouse price. A competing warehouse ID in the same clause still requires review. This is a lexical check.
