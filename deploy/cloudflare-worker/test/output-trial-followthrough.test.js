@@ -26,7 +26,8 @@ async function browser(profile='m2m_escrow_arbiter', path='/?owner_test=1') {
   const elements=Object.fromEntries(ids.map(id=>[id,{value:JSON.stringify(terms.example_request),innerHTML:'',textContent:'',hidden:true}]));
   const requests=[];
   elements['worked-example'].scrollIntoView=()=>{};
-  const context={URL,window:{location:{href:origin+path,origin},crypto},crypto,
+  elements['shipment-example-run'].scrollIntoView=()=>{elements['shipment-example-run'].scrolled=true;};
+  const context={URL,window:{location:new URL(origin+path),crypto},crypto,
     document:{getElementById:id=>elements[id],createElement:()=>({set textContent(value){this.innerHTML=String(value);}})},
     fetch:async(url,init={})=>{requests.push({url,init});return handleRequest(new Request(new URL(url,origin),
       {...init,headers:{...headers,...init.headers}}),env);}};
@@ -35,7 +36,9 @@ async function browser(profile='m2m_escrow_arbiter', path='/?owner_test=1') {
 }
 
 test('the shipment example runs once, preserves the draft and links its result to the example',async()=>quiet(async()=>{
-  const {elements,context,requests}=await browser('kazakhstan','/?source=agenstry&owner_test=1#worked-example');
+  const {elements,context,requests}=await browser('kazakhstan','/?source=agenstry&owner_test=1#shipment-example-run');
+  assert.equal(elements['shipment-example-run'].scrolled,true);
+  assert.deepEqual(requests.map(row=>row.url),['/telemetry/worked-example']);
   let focused=false;
   elements['profile-status'].focus=()=>{focused=true;};
   const draft=JSON.stringify({route:'My own draft'});

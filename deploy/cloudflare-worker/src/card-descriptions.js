@@ -23,7 +23,9 @@ export function cardDescription(profile, access, fallback = '') {
   const base = CARD_DESCRIPTIONS[profile];
   if (!base) return fallback;
   const firstRequest = `A2A setup: send "${CATALOG_INPUT_PROMPT}" alone as one text part to see inputs and access without evaluating or using a trial attempt.`;
-  const description = `${base} ${firstRequest}`;
+  const browserStart = profile === 'kazakhstan' && access?.free_trial
+    ? ' In a browser, open Docs to reach the free sample run. The link itself uses no attempt.' : '';
+  const description = `${base} ${firstRequest}${browserStart}`;
   if (!access?.free_trial || access.free_routing) return description;
   const a2aTrial = `For A2A, find ${A2A_TRIAL_URI} in capabilities.extensions and send its params.status_wire_request first. Status uses no attempt; evaluation uses a shared attempt if admitted. Standard evaluations have separate admission; do not pay automatically.`;
   const statusTool = access.free_trial.mcp_status_tool;
