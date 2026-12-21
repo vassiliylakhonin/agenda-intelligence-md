@@ -1442,12 +1442,15 @@ function agentCard(request, env = {}) {
   const agenstryExampleUrl = WORKED_EXAMPLES[profile] ? `${origin}/?source=agenstry#${exampleSection}` : null;
   const browserSampleRunUrl = profile === 'kazakhstan' && trial
     ? `${origin}/?source=agenstry#shipment-example-run` : null;
-  const productPageUrl = profile === 'agenda' ? `${origin}/` : browserSampleRunUrl || agenstryExampleUrl;
+  const productPageUrl = profile === 'agenda' ? `${origin}/?source=agenstry#memo-example` : browserSampleRunUrl || agenstryExampleUrl;
   if (productPageUrl) {
     shaped.x_agenda_intelligence.product_documentation_url = shaped.documentationUrl;
     shaped.documentationUrl = productPageUrl;
   }
   shaped.description = cardDescription(profile, access, shaped.description);
+  if (profile === 'agenda') {
+    shaped.description = 'Before sharing a strategic-risk memo, open Docs for a saved example: a supplier plan is listed, but the memo gives no supporting reference. See what to fix before human review. The example is free and does not run a check. The hosted memo gate flags missing references and weak follow-up; it does not independently verify sources. ' + shaped.description;
+  }
   shaped.x_agenda_intelligence.evaluation_boundary = 'Supplied-evidence review, with mandatory human review before consequential action. Independent factual verification and clearance require separate checks. Caller must invoke and enforce the result in its integration.';
   shaped.x_agenda_intelligence.onboarding = agentOnboarding(profile, env, origin);
   if (profile === 'agent_output_verification' && trial) {

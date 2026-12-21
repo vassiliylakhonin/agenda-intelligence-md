@@ -14,13 +14,23 @@ const captions = {
 };
 
 export function memoExampleHtml(isKazakhstan, escape) {
-  const example = isKazakhstan ? CORRIDOR_MEMO_EXAMPLE : MEMO_QUALITY_EXAMPLE;
+  if (!isKazakhstan) {
+    const claim = MEMO_QUALITY_EXAMPLE.memo_json.analysis.facts[0];
+    return `<section class="card" id="memo-example" aria-labelledby="memo-example-title">
+      <h2 id="memo-example-title">Which conclusions in this risk memo lack support?</h2>
+      <p>Saved fictional example · free to view · no live check or trial attempt.</p>
+      <p><strong>Memo:</strong> “${escape(claim)}” No evidence is cited.</p>
+      <blockquote><strong>Fictional supplier email, 31 December 2025:</strong> “The continuity plan is on our document list. We will send a copy next week.”</blockquote>
+      <p><strong>Human review:</strong> The excerpt supports that the plan is listed, not that the reviewer received it. Ask for the dated plan and the supporting passage, or change the memo to say the plan has not been received.</p>
+      <p><strong>Saved checker result:</strong> Revise. The hosted memo checker flags the missing source reference, missing follow-up, and vague watch indicator. It does not read the excerpt or verify facts. It grants no approval to act.</p>
+      <p><a href="/.well-known/examples/tools/${MEMO_QUALITY_TOOL}.json">Open the example request</a> · <a href="${REPOSITORY_URL}/blob/main/docs/deployment/memo-quality-gate.md">Call the memo checker over MCP or A2A</a></p>
+    </section>`;
+  }
+  const example = CORRIDOR_MEMO_EXAMPLE;
   const claim = example.memo_json.analysis.facts[0];
-  const followUp = isKazakhstan
-    ? 'Attach the dated booking record or mark the claim for verification before forwarding the memo.'
-    : 'Add the dated continuity plan and the page or passage that supports this claim before circulation.';
+  const followUp = 'Attach the dated booking record or mark the claim for verification before forwarding the memo.';
   return `<section class="card" id="memo-example" aria-labelledby="memo-example-title">
-    <h2 id="memo-example-title">Check a drafted ${isKazakhstan ? 'shipment' : 'strategic-risk'} memo</h2>
+    <h2 id="memo-example-title">Check a drafted shipment memo</h2>
     <p>Saved fictional example · no trial attempt. The memo says “${escape(claim)}” without a source reference.</p>
     <p><strong>Finding.</strong> Source missing for a factual claim. ${followUp}</p>
     <p><code>${MEMO_QUALITY_TOOL}</code> checks the memo structure for free. A reviewer follows the source and confirms the claim.</p>
