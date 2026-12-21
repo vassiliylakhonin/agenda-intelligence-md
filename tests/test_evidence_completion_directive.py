@@ -68,7 +68,10 @@ def test_directive_claim_or_matching_completion_is_not_flagged(claim, sources):
         CLAIM.replace("implemented", "had not implemented"),
         CLAIM.replace("Energonazorat", "another platform"),
         CLAIM.replace("The Energy Inspection", "The transport ministry"),
-        "If the Energy Inspection implemented online monitoring through integration between the oil depots and Energonazorat, it would issue an alert.",
+        (
+            "If the Energy Inspection implemented online monitoring through integration between"
+            " the oil depots and Energonazorat, it would issue an alert."
+        ),
         CLAIM.removesuffix(".") + " if the budget cleared.",
         "The operator implemented a separate fuel-loading digitization project.",
     ],
