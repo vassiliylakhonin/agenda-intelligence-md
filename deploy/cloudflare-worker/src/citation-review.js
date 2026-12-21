@@ -16,8 +16,8 @@ var agendaNumericExampleTraceId = null;
 var numericExampleOpening = null;
 var numericExampleLoaded = false;
 var numericExample = {
-  answer: 'The Orchid cable spans 2 meters. [s1]',
-  source: 'The Orchid cable spans 2 kilometers.'
+  answer: 'The workshop had 120 participants. [s1]',
+  source: 'The workshop had 102 participants.'
 };
 function sendNumericExampleStep(step) {
   return fetch('/telemetry/worked-example', {method:'POST', keepalive:true,
@@ -147,7 +147,8 @@ async function runRawReview(event) {
   try {
     var id=(window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'raw-'+Date.now();
     var headers=agendaTelemetryHeaders('/mcp/output-verification',{'content-type':'application/json','MCP-Protocol-Version':'2025-11-25'});
-    if (numericExampleLoaded && agendaNumericExampleTraceId) {
+    if (numericExampleLoaded && agendaNumericExampleTraceId && input.numeric_context_check &&
+        answer === numericExample.answer && source === numericExample.source) {
       headers['x-example-trace-id'] = agendaNumericExampleTraceId;
       headers['x-agenda-review-flow'] = 'numeric-example-review-v1';
     }
@@ -243,19 +244,19 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExa
   };
   return `<section id="one-claim-review" aria-label="Review one claim">
     <section class="card" aria-label="One-Claim Review introduction">
-      <h2>Check one claim against its source</h2>
-      <p>See where a quote differs from the excerpt or a number needs a closer look. A human reviewer checks meaning, source authenticity and factual accuracy.</p>
+      <h2>Check one report number before sharing</h2>
+      <p>Compare the number in your draft with the excerpt you cite. A human reviewer checks meaning, source authenticity and factual accuracy.</p>
       <p><a href="#citation-claim">Check your own claim</a>
       · <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Review a full answer locally</a></p>
       <details id="citation-numeric-example" ontoggle="recordNumericExample(this.open)"${openExample ? ' open' : ''}>
-        <summary>See why “2 meters” was flagged</summary>
-        <p><strong>AI claim</strong> The Orchid cable spans 2 meters.<br>
-        <strong>Exact source quote</strong> “The Orchid cable spans 2 kilometers.”</p>
-        <p><strong>Warning</strong> Review numeric context for <strong>2 meters</strong>. The source uses the same number with a different unit. Changing the claim to 2,000 meters clears this warning. Human review still applies.</p>
+        <summary>Saved fictional example: draft 120 participants, source 102</summary>
+        <p><strong>AI claim</strong> The workshop had 120 participants.<br>
+        <strong>Exact source quote</strong> “The workshop had 102 participants.”</p>
+        <p><strong>Warning</strong> The supplied excerpt does not support <strong>120 participants</strong>. If it covers the same workshop and count, revise the draft to 102; otherwise supply the dated excerpt that supports 120. A human still decides.</p>
         <p>Need a person to review a real donor report? <a href="${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}#${DONOR_REPORT_QA_ANCHOR}">Scope one donor report review</a>.</p>
         <button type="button" class="primary-action primary-action-main" onclick="runNumericExample(event)">Run fictional citation example · uses 1 attempt</button>
         <button type="button" onclick="loadNumericExample()">Load this example into the review form</button>
-        <p>The live check returns the flagged line and a suggested correction. It uses one free trial attempt if admitted. Opening or loading the sample is free and uses no attempt.</p>
+        <p>The live check flags the line so you know what to review. It uses one free trial attempt if admitted. Opening or loading the sample is free and uses no attempt.</p>
       </details>
     </section>
     ${allowancePanel}
