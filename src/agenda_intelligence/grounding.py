@@ -713,6 +713,49 @@ class _IndexedDocument:
     reported_quantities: dict[tuple[str, str], set[Decimal]]
 
 
+# These cues cover an intentionally narrow English actor/action/object pattern.
+# A completed verb in a regulation's directive is not evidence of execution.
+_EXECUTION_VERBS = {"implement": "implemented", "launch": "launched", "deploy": "deployed"}
+_COMPLETED_VERBS = {past: base for base, past in _EXECUTION_VERBS.items()}
+_EXECUTION = re.compile(rf"^(?P<actor>[^,;:]+?) (?P<verb>{'|'.join(_COMPLETED_VERBS)}) (?P<object>.+)$")
+_DIRECTIVE = re.compile(
+    r"^(?P<actor>[^,;:]+?) "
+    r"(?:(?:was|were|is|are|has been|have been) (?:instructed|ordered|required|directed) to|must|shall) "
+    rf"(?:take steps to )?(?P<verb>{'|'.join(_EXECUTION_VERBS)}) (?P<object>.+)$"
+)
+_ISO_DATE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+_DATED_PREFIX = re.compile(rf"^on {_ISO_DATE}, ")
+_DATED_SUFFIX = re.compile(rf" on {_ISO_DATE}$")
+
+
+def _execution_key(text: str, *, directive: bool = False, source: bool = False) -> tuple[str, str, str] | None:
+    text = " ".join(text.casefold().split()).rstrip(".")
+    if source:
+        text = _DATED_PREFIX.sub("", text)
+    match = (_DIRECTIVE if directive else _EXECUTION).fullmatch(text)
+    if not match:
+        return None
+    actor, verb, object_text = match.group("actor", "verb", "object")
+    if source:
+        object_text = _DATED_SUFFIX.sub("", object_text)
+    return actor, verb if directive else _COMPLETED_VERBS[verb], object_text
+
+
+def _same_directed_action(claim: tuple[str, str, str], directive: tuple[str, str, str] | None) -> bool:
+    if directive is None or claim[:2] != directive[:2]:
+        return False
+    if claim[2] == directive[2]:
+        return True
+    # A directive may specify an extra system or implementation detail. Only
+    # relax the warning side, not the separate confirmation of execution.
+    claim_words = re.findall(r"\w+", claim[2])
+    directive_words = re.findall(r"\w+", directive[2])
+    if not (4 <= len(claim_words) < len(directive_words) <= len(claim_words) + 4):
+        return False
+    words = iter(directive_words)
+    return all(word in words for word in claim_words)
+
+
 class GroundingIndex:
     """Pre-tokenized deterministic corpus with one claim-matching interface.
 
@@ -828,6 +871,23 @@ class GroundingIndex:
         if len(best_excerpt) > 300:
             best_excerpt = best_excerpt[:297].rstrip() + "..."
         return best_excerpt
+
+    def completion_unconfirmed(self, claim_text: str, document_ids: Iterable[str]) -> bool:
+        """Same literal action appears only as a directive, never as a matching completion."""
+        key = _execution_key(claim_text)
+        if key is None:
+            return False
+        directive_seen = False
+        for document_id in document_ids:
+            document = self._documents[document_id]
+            for sentence, anchors in zip(document.sentences, document.sentence_anchors):
+                if anchors:
+                    continue
+                if _execution_key(sentence, source=True) == key:
+                    return False
+                if _same_directed_action(key, _execution_key(sentence, directive=True, source=True)):
+                    directive_seen = True
+        return directive_seen
 
     def conflicting_excerpts(
         self, claim_text: str, document_ids: Optional[Iterable[str]] = None

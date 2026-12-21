@@ -1179,6 +1179,17 @@ def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = 
             if "lexical_support_confusable_identifier" in consistency:
                 add_action(f"Review distinct Cyrillic/Latin confusable identifier spelling in claim {claim_id}.")
 
+        completion_unconfirmed = lexical_status == "supported" and source_index.completion_unconfirmed(
+            claim["text"], valid_source_ids
+        )
+        if completion_unconfirmed:
+            lexical_status = "weak"
+            review_issues.append("lexical_support_completion_unconfirmed")
+            add_action(
+                f"Claim {claim_id} reports completion, but the matching text directs that action. "
+                "Supply a dated record that confirms completion, or describe it as a directive."
+            )
+
         if polarity_conflict:
             review_issues.append("lexical_support_polarity_mismatch")
             add_action(
@@ -1186,7 +1197,7 @@ def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = 
                 f"disagree on negation ({', '.join(polarity_conflict)}); confirm the claim "
                 f"asserts what the source asserts."
             )
-        elif lexical_status == "weak" and not affirmative:
+        elif lexical_status == "weak" and not affirmative and not completion_unconfirmed:
             review_issues.append("lexical_support_weak")
             add_action(f"Review the claim-to-source mapping for claim {claim_id}; lexical support is weak.")
         elif lexical_status == "unsupported" and valid_source_ids:
@@ -1367,6 +1378,11 @@ def build_repair_prompt(request_json: dict, response_json: dict | None = None) -
                     "- **Negation / Polarity Conflict**: The claim and its matching source sentence "
                     "disagree on polarity (negation/denial cues). "
                     "Verify that the claim asserts what the source asserts."
+                )
+            elif issue == "lexical_support_completion_unconfirmed":
+                lines.append(
+                    "- **Completion Unconfirmed**: The matching text directs an action. "
+                    "Cite a dated record of its completion, or describe it as a directive."
                 )
             elif issue == "explicit_evidence_conflict":
                 lines.append(
