@@ -441,7 +441,8 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
   <div class="primary-actions">
     ${citationFirst
       ? '<a class="primary-action primary-action-main" href="#one-claim-review">Try one claim free</a>'
-      : `<a class="primary-action primary-action-main" href="#${consoleId}">${escapeHtml(ownInputLabel)}</a>
+      : `${isKazakhstan && freeTrial ? '<a class="primary-action primary-action-main" href="/?example=1#shipment-example-run" onclick="showWorkedExample(\'shipment-example-run\'); return false;">Run a free sample check</a>' : ''}
+         <a class="primary-action${isKazakhstan && freeTrial ? '' : ' primary-action-main'}" href="#${consoleId}">${escapeHtml(ownInputLabel)}</a>
          ${memoReview ? '<a class="primary-action" href="#memo-example">Check a drafted shipment memo</a>' : ''}
          <a class="primary-action" href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">${escapeHtml(savedLabel)}</a>
          ${counterpartyLookup ? '<a class="primary-action" href="#counterparty-lookup-guide">Check one name via MCP or A2A</a>' : ''}`}
@@ -868,7 +869,7 @@ async function copyMcpUrl() {
 function showWorkedExample() {
   var example = document.getElementById('worked-example');
   example.hidden = false;
-  example.scrollIntoView({behavior:'smooth', block:'start'});
+  ${isKazakhstan && freeTrial ? "(arguments[0] && document.getElementById(arguments[0]) || example)" : "example"}.scrollIntoView({behavior:'smooth', block:'start'});
   if (!window.agendaExampleTraceId && window.crypto && crypto.randomUUID) {
     window.agendaExampleTraceId = crypto.randomUUID();
     fetch('/telemetry/worked-example', {method:'POST', keepalive:true,
@@ -877,6 +878,9 @@ function showWorkedExample() {
 }
 ${workedExample ? `if (window.location?.hash === '#worked-example' && new URL(window.location.href).searchParams.get('source') === 'agenstry') {
   showWorkedExample();
+}` : ''}
+${workedExample && isKazakhstan && freeTrial ? `if (window.location?.hash === '#shipment-example-run' && new URL(window.location.href).searchParams.get('source') === 'agenstry') {
+  showWorkedExample('shipment-example-run');
 }` : ''}
 var agendaTrialTraceId = null;
 var agendaLastReview = null;

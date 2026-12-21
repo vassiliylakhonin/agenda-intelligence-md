@@ -1440,7 +1440,9 @@ function agentCard(request, env = {}) {
   const flagshipOffer = flagshipTool && shaped.x_agenda_intelligence.x402.offers.find(offer => offer.tool === flagshipTool);
   const exampleSection = profile === 'agent_output_verification' && trial ? 'one-claim-review' : 'worked-example';
   const agenstryExampleUrl = WORKED_EXAMPLES[profile] ? `${origin}/?source=agenstry#${exampleSection}` : null;
-  const productPageUrl = profile === 'agenda' ? `${origin}/` : agenstryExampleUrl;
+  const browserSampleRunUrl = profile === 'kazakhstan' && trial
+    ? `${origin}/?source=agenstry#shipment-example-run` : null;
+  const productPageUrl = profile === 'agenda' ? `${origin}/` : browserSampleRunUrl || agenstryExampleUrl;
   if (productPageUrl) {
     shaped.x_agenda_intelligence.product_documentation_url = shaped.documentationUrl;
     shaped.documentationUrl = productPageUrl;

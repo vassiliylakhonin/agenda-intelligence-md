@@ -45,6 +45,10 @@ test('all twelve catalog previews return actual saved fixtures without evaluatio
       const data = parts.find(part => part.data).data;
       assert.deepEqual(data.example, WORKED_EXAMPLES[profile]);
       assert.equal(data.next.review_url, origin + '/');
+      if (profile === 'kazakhstan') {
+        assert.equal(data.next.live_sample_url, origin + '/?source=agenstry#shipment-example-run');
+        assert.match(parts[0].text, /\[Run a free sample check\]/);
+      } else assert.equal(data.next.live_sample_url, undefined);
       assert.match(parts[0].text, /Precomputed synthetic example/);
       assert.match(parts[0].text, /Human review is required/);
       assert.ok(data.next.trial_terms_url.startsWith(origin + '/v1/'));
