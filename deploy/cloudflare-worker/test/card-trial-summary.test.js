@@ -19,9 +19,10 @@ for (const profile of Object.keys(TRIAL_PROFILES)) {
       assert.equal(card.description.includes('No-wallet trial:'), advertised);
       if (advertised) {
         if (profile === 'agent_output_verification') {
-          const first = original.slice(0, original.indexOf('. ') + 1);
-          assert.ok(card.description.startsWith(first + ' No-wallet trial:'));
-          assert.ok(card.description.includes(original.slice(first.length + 1)));
+          assert.match(original, /^Check one report number before sharing: draft 120 participants, source 102/);
+          assert.ok(card.description.startsWith(original + ' A2A setup:'));
+          assert.ok(card.description.indexOf('No-wallet trial:') > original.length);
+          assert.match(original, /no wallet or trial attempt to view it/);
           assert.match(card.description, /MCP free_trial_status, then review_answer for findings by line or free_trial for a structured claim audit/);
           assert.match(card.description, /status tool links to local review-answer/);
           const review = card.x_agenda_intelligence.onboarding.first_evaluation.simple_answer_review;

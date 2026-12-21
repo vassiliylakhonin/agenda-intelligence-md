@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {agentCard} from '../src/index.js';
 
 const card = async profile => agentCard(new Request('https://example.test/.well-known/agent-card.json'),
-  {AGENT_PROFILE:profile,BILLING_MODE:'pay_per_call'});
+  {AGENT_PROFILE:profile,WORKER_FREE_TRIAL:'1',BILLING_MODE:'pay_per_call'});
 
 test('selection copy stays focused without changing machine source keys or advice boundaries', async () => {
   for (const profile of ['kazakhstan','gulf_maritime_exposure','cis_secondary_sanctions','corridor_sanctions_assistant']) {
@@ -22,7 +22,10 @@ test('shipment, policy-memo and AI-report discovery have distinct jobs', async (
   assert.ok(!corridor.skills.some(skill => ['risk-memo-quality-gate','a2a-evidence-pack-linter'].includes(skill.id)));
   assert.ok(agenda.skills.some(skill => skill.id === 'agenda-validate-memo'));
   assert.match(agenda.skills.find(skill => skill.id === 'agenda-audit-claims').name,/Packaged policy-memo/);
-  assert.match(output.description,/^Find missing citations and mismatched quotes in an AI answer using the source excerpts you supply/);
+  assert.match(output.description,/^Check one report number before sharing: draft 120 participants, source 102/);
+  assert.match(output.description,/saved fictional example; no wallet or trial attempt to view it/);
+  assert.match(output.description,/No-wallet trial/);
+  assert.ok(output.description.indexOf('Revise the line or supply the evidence') < output.description.indexOf('No-wallet trial'));
   const main = output.skills.find(skill => skill.id === 'agent-output-verification');
   assert.equal(main.name,'Check AI citations against source excerpts');
   assert.equal(main.tags.length,8);

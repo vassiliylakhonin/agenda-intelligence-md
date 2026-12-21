@@ -3,8 +3,8 @@
 [Open the one-claim review](https://output-verification.agendamcp.dpdns.org/#one-claim-review).
 
 The saved numeric example is available in the form before any submission.
-Open it to see why a claim of 2 meters drew a warning even though the source
-quote contained the number 2. Then paste your own claim. Viewing the example
+Open it to see why a fictional report saying 120 participants does not match
+the supplied excerpt saying 102. Then paste your own claim. Viewing the example
 uses no allowance and leaves the form blank.
 
 Use this when you have an AI-written answer and the original material it cites.
@@ -83,7 +83,9 @@ Join those two stages by server `attempt_id` and count each linked example
 once. Report validation, completed checks and refusals by reason. Opening the
 example sends a random ID and an allowlisted variant label with the normal
 request telemetry. These observations do not carry the claim or source text
-and do not identify participants or establish useful results.
+and do not identify participants or establish useful results. Exact synthetic
+replays are labelled `numeric_example_review_answer`; edited full-answer
+submissions are not. The page-local ID cannot establish return visits.
 
 ## Current status
 
