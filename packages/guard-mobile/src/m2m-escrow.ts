@@ -65,7 +65,10 @@ export class M2MEscrowClient {
       }
 
       const payout = rulingObj.payout_breakdown;
-      const ready = rulingObj.status === "decision_ready" && rulingObj.ruling !== "ESCALATE_HUMAN" &&
+      // A newer delivery review is HOLD-only. Even a malformed review must not
+      // restore legacy allocation readiness; only absent reviews use the legacy path.
+      const ready = !Object.prototype.hasOwnProperty.call(rulingObj, "delivery_review") &&
+        rulingObj.status === "decision_ready" && rulingObj.ruling !== "ESCALATE_HUMAN" &&
         Number.isFinite(rulingObj.score) && rulingObj.score >= 0 && rulingObj.score <= 100 &&
         boundedPayout(payout) && Math.round(payout.total_escrow_usd * 100) === Math.round(amount * 100);
       const deliveryReview = parseDeliveryReview(rulingObj.delivery_review);

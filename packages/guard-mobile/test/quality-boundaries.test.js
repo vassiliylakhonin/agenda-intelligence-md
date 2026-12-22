@@ -61,3 +61,26 @@ test('one extra cent cannot satisfy allocation conservation',async()=>{
   const client=new M2MEscrowClient({fetch:async()=>Response.json({arbitration_ruling:{ruling:'RELEASE_TO_SELLER',status:'decision_ready',score:95,payout_breakdown:{total_escrow_usd:100,seller_payout_usd:99.01,buyer_refund_usd:0,arbiter_fee_usd:1}}})});
   assert.equal((await client.evaluateDispute(dispute)).ruling,'ESCALATE_HUMAN');
 });
+
+const holdReview = {
+  escrow_action:'HOLD', proposed_allocation:null, hash_check:'pass', schema_check:'pass',
+  deadline_check:'unverified', reported_timing:'within_deadline', slo_check:'unverified',
+  independent_attestations:{references_provided:1,verification_status:'not_verified'},
+  next_one_thing:'Obtain independent evidence', notice:'Synthetic evidence review'
+};
+for (const [label, delivery_review] of [['valid HOLD',holdReview],['malformed review',{...holdReview,escrow_action:'RELEASE'}],['null review',null]]) {
+  test('newer '+label+' overrides conflicting legacy release allocation',async()=>{
+    const client=new M2MEscrowClient({fetch:async()=>Response.json({arbitration_ruling:{
+      ruling:'RELEASE_TO_SELLER',status:'decision_ready',score:95,delivery_review,
+      payout_breakdown:{total_escrow_usd:100,seller_payout_usd:99,buyer_refund_usd:0,arbiter_fee_usd:1}
+    }})});
+    const result=await client.evaluateDispute({escrow_id:'synthetic',deal_terms:{amount_usd:100},specification:{},delivery_submission:{}});
+    assert.equal(result.status,'not_decision_ready');
+    assert.equal(result.ruling,'ESCALATE_HUMAN');
+    assert.equal(result.payout_breakdown.seller_payout_usd,0);
+    assert.equal(result.settlement_authorized,false);
+    assert.equal(result.authorization_granted,false);
+    assert.equal(result.human_review_required,true);
+    assert.deepEqual(result.delivery_review,label==='valid HOLD'?holdReview:undefined);
+  });
+}

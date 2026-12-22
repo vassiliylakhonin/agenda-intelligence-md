@@ -8,7 +8,7 @@ sign or transfer. No latency guarantee is established by the examples.
 ## Install
 
 ```sh
-npm install @agenda-intelligence/guard-mobile@1.4.0
+npm install @agenda-intelligence/guard-mobile@1.4.1
 ```
 
 Requires Node 20+ or a host providing fetch, AbortController, structuredClone,
@@ -130,4 +130,4 @@ the host must survive a restart. Supplied evidence never authorizes a new paymen
 The offline tests use synthetic signatures and simulate response loss; no funded
 live x402 settlement is claimed.
 
-Escrow responses expose `delivery_review` when the server supplies a valid HOLD-only review. Attestation references remain unverified and no settlement is authorized.
+Escrow responses expose `delivery_review` when the server supplies a valid HOLD-only review. A supplied delivery review overrides conflicting legacy allocation fields: a valid HOLD is preserved, while a malformed review also remains not decision ready. Attestation references remain unverified and no settlement is authorized.
