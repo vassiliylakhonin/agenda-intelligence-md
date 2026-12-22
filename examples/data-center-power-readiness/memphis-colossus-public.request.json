@@ -1,0 +1,418 @@
+{
+  "as_of": "2026-12-22",
+  "readiness_profile": "data_center_power_v1",
+  "claims": [
+    {
+      "claim_id": "power",
+      "claim_text": "Firm net power at the project delivery point covers peak facility demand.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "tva-context",
+        "mlgw-context",
+        "schd-context",
+        "wrong-site-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "energization",
+      "claim_text": "The selected site has documented energization and commissioning acceptance.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "tva-context",
+        "mlgw-context",
+        "nvidia-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "gas",
+      "claim_text": "Firm site-specific gas allocation covers required gas flow, pressure and curtailment conditions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "mlgw-context",
+        "mlgw-gas-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "reserve",
+      "claim_text": "Site-level redundancy and reserve performance is documented at the critical-load boundary.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "tva-context",
+        "mlgw-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "approvals",
+      "claim_text": "Applicable site-specific approval and permit conditions have been documented.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "schd-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "cost",
+      "claim_text": "Comparable delivered electricity cost is supported by committed commercial terms and load assumptions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "mlgw-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "emissions",
+      "claim_text": "Project emissions estimates are supported by documented fuel, efficiency and boundary assumptions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "schd-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "availability",
+      "claim_text": "Measured critical-load availability meets the declared availability target over the declared interval.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "nvidia-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_tva_approval",
+      "claim_text": "The approved November 7 2024 TVA resolution records a 150 MW supply arrangement for the initial CTC project contingent on demand-response terms.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "tva-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_grid_delivery",
+      "claim_text": "On May 5 2025 MLGW reported delivery of 150 MW at Paul Lowry Road, split between an 8 MW existing substation connection and a 142 MW new substation connection.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "mlgw-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_curtailment",
+      "claim_text": "On May 5 2025 MLGW reported a signed agreement requiring xAI to curtail grid use during high demand.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "mlgw-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_gas_agreement",
+      "claim_text": "MLGW's 2024 quick facts stated that a gas service agreement and firm pipeline transmission agreement were executed.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "mlgw-gas-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_gas_connection",
+      "claim_text": "MLGW's May 5 2025 update reported the Paul Lowry facility connected to and using natural gas from its existing gas main.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "mlgw-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_permit_issue",
+      "claim_text": "SCHD's July 2025 permit evaluation records July 2 2025 as the construction permit issue date for permit 01156-01PC at Paul Lowry Road.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "schd-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_turbine_configuration",
+      "claim_text": "The July 2025 SCHD permit evaluation describes 15 gas-fired turbine units rated at 16.48 MW maximum output each and associated emission controls.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "schd-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_utility_rates",
+      "claim_text": "MLGW's May 5 2025 update reported prevailing industrial electricity and commercial gas rates for the facility.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "mlgw-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_vendor_training",
+      "claim_text": "NVIDIA's October 28 2024 announcement states that Colossus used 100,000 GPUs to train Grok.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "nvidia-historical"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdiction": "US"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "tva-context",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "TVA",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://tva-azr-eastus-cdn-ep-tvawcm-prd.azureedge.net/cdn-tvawcma/docs/default-source/about-tva/board-of-directors/november--7-2024/resolutions/reading-room-11072024g-grtr-100mw-ctc-xai-reso-memo.pdf",
+      "summary": "TVA November 7 2024 board resolution and October 7 memo, PDF pp. 1\u20133: initial 150 MW conditional power arrangement; initial construction and tests using temporary gas turbines; demand response and regional reserve risk. Not present-day firm capacity or an independent site acceptance test."
+    },
+    {
+      "evidence_id": "mlgw-context",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "MLGW",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "summary": "Utility May 5 2025 update pp. 1\u20133: 150 MW being delivered through two substations (8 and 142 MW); additional 150 MW requested, not then approved; signed peak demand curtailment; gas connection; prevailing industrial electricity/commercial gas rates; customer-financed upgrade. No delivered total net peak load, gas quantity/pressure, binding cost per MWh or critical-load acceptance/availability evidence."
+    },
+    {
+      "evidence_id": "mlgw-gas-context",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "MLGW",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.mlgw.com/images/content/files/pdf/2024_MLGW_xAI%20and%20MLGW%20Quick%20Facts%202.pdf",
+      "summary": "MLGW 2024 quick facts p. 1: executed gas service and firm pipeline transmission agreements, and capacity assessment for stated needs. No contractual maximum flow, pressure or curtailment terms; not a current fuel allocation."
+    },
+    {
+      "evidence_id": "schd-context",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "Shelby County Health Department",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.shelbytnhealth.com/DocumentCenter/View/7175#page=4",
+      "summary": "County July 2025 evaluation and regulatory review of permit 01156-01PC, PDF pp. 3\u20135, 8\u20139, 13, 15, 17\u201319: exact site, recorded July 2 2025 construction permit issue, synthetic-minor category, planned 15 turbines rated 16.48 MW each and pollution controls/performance-test/reporting requirements. This is a historical construction permit evaluation, not current operating clearance, actual net firm power, compliance measurements or full carbon footprint."
+    },
+    {
+      "evidence_id": "nvidia-context",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "NVIDIA vendor partner",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://nvidianews.nvidia.com/news/spectrum-x-ethernet-networking-xai-colossus/",
+      "summary": "NVIDIA October 28 2024 partner announcement states 100,000 GPUs in Colossus training Grok. It is a technology supplier assertion, not an independent engineering review or measured critical-load availability report."
+    },
+    {
+      "evidence_id": "wrong-site-context",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "MLGW",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:COLOSSUS-2-TULANE-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.mlgw.com/images/content/files/pdf/XAIJuly2025Statement.pdf",
+      "summary": "July 22 2025 statement describes the separate Tulane Road Colossus II site and around 0.5 MW under general service agreement; cannot be attributed to Paul Lowry Road."
+    },
+    {
+      "evidence_id": "tva-historical",
+      "stance": "supports",
+      "source_class": "authoritative_primary",
+      "source_group": "TVA",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://tva-azr-eastus-cdn-ep-tvawcm-prd.azureedge.net/cdn-tvawcma/docs/default-source/about-tva/board-of-directors/november--7-2024/resolutions/reading-room-11072024g-grtr-100mw-ctc-xai-reso-memo.pdf",
+      "summary": "TVA November 7 2024 board resolution and October 7 memo, PDF pp. 1\u20133: initial 150 MW conditional power arrangement; initial construction and tests using temporary gas turbines; demand response and regional reserve risk. Not present-day firm capacity or an independent site acceptance test."
+    },
+    {
+      "evidence_id": "mlgw-historical",
+      "stance": "supports",
+      "source_class": "authoritative_primary",
+      "source_group": "MLGW",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "summary": "Utility May 5 2025 update pp. 1\u20133: 150 MW being delivered through two substations (8 and 142 MW); additional 150 MW requested, not then approved; signed peak demand curtailment; gas connection; prevailing industrial electricity/commercial gas rates; customer-financed upgrade. No delivered total net peak load, gas quantity/pressure, binding cost per MWh or critical-load acceptance/availability evidence."
+    },
+    {
+      "evidence_id": "mlgw-gas-historical",
+      "stance": "supports",
+      "source_class": "authoritative_primary",
+      "source_group": "MLGW",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.mlgw.com/images/content/files/pdf/2024_MLGW_xAI%20and%20MLGW%20Quick%20Facts%202.pdf",
+      "summary": "MLGW 2024 quick facts p. 1: executed gas service and firm pipeline transmission agreements, and capacity assessment for stated needs. No contractual maximum flow, pressure or curtailment terms; not a current fuel allocation."
+    },
+    {
+      "evidence_id": "schd-historical",
+      "stance": "supports",
+      "source_class": "authoritative_primary",
+      "source_group": "Shelby County Health Department",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.shelbytnhealth.com/DocumentCenter/View/7175#page=4",
+      "summary": "County July 2025 evaluation and regulatory review of permit 01156-01PC, PDF pp. 3\u20135, 8\u20139, 13, 15, 17\u201319: exact site, recorded July 2 2025 construction permit issue, synthetic-minor category, planned 15 turbines rated 16.48 MW each and pollution controls/performance-test/reporting requirements. This is a historical construction permit evaluation, not current operating clearance, actual net firm power, compliance measurements or full carbon footprint."
+    },
+    {
+      "evidence_id": "nvidia-historical",
+      "stance": "supports",
+      "source_class": "primary",
+      "source_group": "NVIDIA vendor partner",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-site:CTC-PROPERTY-COLOSSUS-1-PAUL-LOWRY-MEMPHIS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://nvidianews.nvidia.com/news/spectrum-x-ethernet-networking-xai-colossus/",
+      "summary": "NVIDIA October 28 2024 partner announcement states 100,000 GPUs in Colossus training Grok. It is a technology supplier assertion, not an independent engineering review or measured critical-load availability report."
+    }
+  ]
+}

@@ -21,6 +21,8 @@ Give it claims and the source excerpts behind them. It flags unresolved referenc
 
 [AI risk in civil procurement: reproduce an evidence discrepancy and an unexpected action record](examples/ai-risk-procurement-evidence/README.md). The demo also shows why agreement with a supplied source is not a truth guarantee.
 
+**Data-center power readiness (offline evidence screen).** Compare the announced Kazakhstan JMOT04 plan with dated operating records from Memphis Colossus I: [reproduce the two public-source cases](examples/data-center-power-readiness/README.md). The eight-criterion profile does not certify a site.
+
 **Shipment recovery (offline pilot).** Compare replacement-haulier offers on release, collection/delivery deadlines, current supplied availability, complete charges and empty return. [Try the synthetic example](examples/shipment-recovery/README.md). No live carrier search or booking.
 
 ## See the problem it catches
