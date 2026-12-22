@@ -30,6 +30,17 @@
     }},
     "owner_actions": {"type": "array", "items": {"type": "string"}},
     "human_review_required": {"const": true},
+    "readiness_screen": {
+      "type": "object", "required": ["profile", "status", "criteria_count", "unresolved_criteria", "human_review_required", "not_certification"],
+      "properties": {
+        "profile": {"const": "data_center_power_v1"},
+        "status": {"enum": ["review_required", "evidence_threshold_met_human_review_required"]},
+        "criteria_count": {"const": 8},
+        "unresolved_criteria": {"type": "array", "uniqueItems": true, "items": {"enum": ["power", "energization", "gas", "reserve", "approvals", "cost", "emissions", "availability"]}},
+        "human_review_required": {"const": true},
+        "not_certification": {"const": true}
+      }, "additionalProperties": false
+    },
     "limitations": {"type": "array", "items": {"type": "string"}, "minItems": 1},
     "provenance": {"type": "object", "required": ["contract_version", "schema_id", "input_digest"], "properties": {"contract_version": {"type": "string"}, "schema_id": {"type": "string"}, "input_digest": {"type": "string"}}, "additionalProperties": false}
   },

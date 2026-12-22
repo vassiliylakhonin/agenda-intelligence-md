@@ -29,6 +29,7 @@ from agenda_intelligence.grounding import (
     _quote_check,
 )
 
+from . import power_readiness
 from .critical_minerals import STAGE_TIERS, review_mineral_dossier
 from .derived_numbers import check_derivations
 from .evaluation_contract import evaluation_contract
@@ -1444,6 +1445,12 @@ def verify_claims(request_json: dict) -> dict:
     if len(set(claim_ids)) != len(claim_ids):
         return {"implemented": True, "valid": False, "errors": ["duplicate claim_id values"], "response": None}
 
+    readiness = request_json.get("readiness_profile") == power_readiness.PROFILE
+    if readiness:
+        errors = power_readiness.profile_errors(request_json)
+        if errors:
+            return {"implemented": True, "valid": False, "errors": errors, "response": None}
+
     try:
         as_of = date.fromisoformat(request_json["as_of"])
         retrieved_dates = {
@@ -1485,6 +1492,14 @@ def verify_claims(request_json: dict) -> dict:
                 if jurisdiction and jurisdiction not in item.get("jurisdictions", []):
                     excluded.append({"evidence_id": evidence_id, "reason": "jurisdiction_mismatch"})
                     continue
+                if (
+                    readiness
+                    and claim["claim_id"] in power_readiness.CRITERIA
+                    and item["stance"] == "supports"
+                    and not power_readiness.relevant_support(item, claim["claim_id"])
+                ):
+                    excluded.append({"evidence_id": evidence_id, "reason": "readiness_document_kind_mismatch"})
+                    continue
                 candidates.append(item)
                 used.append(evidence_id)
 
@@ -1497,6 +1512,16 @@ def verify_claims(request_json: dict) -> dict:
             elif contradict_groups:
                 verdict = "contradicted"
                 reasons.append("current authoritative evidence contradicts the claim")
+            elif (
+                readiness
+                and claim["claim_id"] in power_readiness.CRITERIA
+                and support_groups
+                and not power_readiness.role_independence(
+                    [i for i in authoritative if i["stance"] == "supports"], claim["claim_id"]
+                )
+            ):
+                verdict = "partially_supported"
+                reasons.append("required document and independent review roles are not supported by distinct groups")
             elif len(support_groups) >= claim["min_independent_sources"]:
                 verdict = "verified"
                 reasons.append("fresh independent authoritative support meets the declared threshold")
@@ -1541,6 +1566,14 @@ def verify_claims(request_json: dict) -> dict:
         ],
         "provenance": _run_provenance(request_json, "claim-verification-response.schema.json"),
     }
+    if readiness:
+        response["readiness_screen"] = power_readiness.screen(results)
+        response["limitations"].append(
+            "The data-center profile checks caller-classified document types, identity and evidence thresholds only; "
+            "it does not authenticate documents, calculate power or uptime, assess engineering safety, or grant approvals. "
+            "Retrieval freshness is not the date of underlying evidence."
+        )
+
     checked = _validate_json(response, "claim-verification-response.schema.json")
     return {
         "implemented": True,

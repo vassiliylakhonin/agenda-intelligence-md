@@ -1,0 +1,259 @@
+{
+  "as_of": "2026-12-22",
+  "claims": [
+    {
+      "claim_id": "power",
+      "claim_text": "Firm net power at the project delivery point covers peak facility demand.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "announcement",
+        "national-annual",
+        "national-web"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "energization",
+      "claim_text": "The selected site has documented energization and commissioning acceptance.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "announcement"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "gas",
+      "claim_text": "Firm site-specific gas allocation covers required gas flow, pressure and curtailment conditions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "announcement",
+        "law-gas"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "reserve",
+      "claim_text": "Site-level redundancy and reserve performance is documented at the critical-load boundary.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "announcement",
+        "vendor-target"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "approvals",
+      "claim_text": "Applicable site-specific approval and permit conditions have been documented.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "announcement",
+        "law-gas",
+        "law-environment"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "cost",
+      "claim_text": "Comparable delivered electricity cost is supported by committed commercial terms and load assumptions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "announcement"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "emissions",
+      "claim_text": "Project emissions estimates are supported by documented fuel, efficiency and boundary assumptions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "announcement",
+        "law-environment"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "availability",
+      "claim_text": "Measured critical-load availability meets the declared availability target over the declared interval.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "vendor-target"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "memorandum",
+      "claim_text": "MAIDD announced signing a cooperation memorandum in May 2026.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "announcement-history"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "design_target",
+      "claim_text": "Genesis FT design will attain 99.999% operational availability.",
+      "claim_kind": "prediction",
+      "evidence_ids": [
+        "vendor-target"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdiction": "KZ"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "announcement",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "MAIDD",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "summary": "May 2026 memorandum; planned capacity and indicative CAPEX; no operating evidence.",
+      "source_url": "https://www.gov.kz/org/maidd/press/news/details/1214392?lang=en"
+    },
+    {
+      "evidence_id": "vendor-target",
+      "stance": "context_only",
+      "source_class": "user_provided",
+      "source_group": "Genesis-FT",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "vendor:Genesis-FT"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "summary": "Design target only; no project link or measured results."
+    },
+    {
+      "evidence_id": "national-annual",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "KEGOC",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "national:KZ"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "summary": "Forecast balance national available capacity.",
+      "source_url": "https://ar2025.kegoc.kz/en/industry-structure.html"
+    },
+    {
+      "evidence_id": "national-web",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "KEGOC",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "national:KZ"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "summary": "Different available capacity reported in national industry overview.",
+      "source_url": "https://www.kegoc.kz/en/electric-power/elektroenergetika-kazakhstana/"
+    },
+    {
+      "evidence_id": "law-gas",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "Adilet",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "law:KZ-gas"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "summary": "General gas law; not a project allocation.",
+      "source_url": "https://adilet.zan.kz/eng/docs/Z1200000532"
+    },
+    {
+      "evidence_id": "law-environment",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "Adilet",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "law:KZ-environment"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "summary": "General environmental code; not a permit.",
+      "source_url": "https://adilet.zan.kz/rus/docs/K2100000400"
+    },
+    {
+      "evidence_id": "announcement-history",
+      "stance": "supports",
+      "source_class": "authoritative_primary",
+      "source_group": "MAIDD",
+      "retrieved_at": "2026-12-22",
+      "subject_identifiers": [
+        "public-project:JMOT04-KZ-2026"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "summary": "Official announcement establishes existence of signed memorandum only.",
+      "source_url": "https://www.gov.kz/org/maidd/press/news/details/1214392?lang=en"
+    }
+  ],
+  "readiness_profile": "data_center_power_v1"
+}
