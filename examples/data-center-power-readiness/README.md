@@ -25,3 +25,18 @@ Set readiness_profile to data_center_power_v1. Use the eight canonical claim IDs
 Malformed or weakened profiles fail validation. Missing or unsuitable evidence produces review_required. Even a fully populated profile emits evidence_threshold_met_human_review_required, never approval or certification. The response verifies supplied caller classification, not source authenticity, provenance beyond supplied records, physical power, engineering feasibility, legal or safety compliance; no source discovery is performed. Retrieval date is not document issue date or guarantee that the underlying evidence remains valid. Verify source type, independence, scope, document validity and assumptions manually.
 
 Synthetic demonstrations in tests are fictional, not independent operating data. No separate worker or new public endpoint.
+
+
+## Second public case: Memphis Colossus I (not Colossus II)
+
+The [Memphis packet](memphis-colossus-public.request.json) uses the same eight canonical claims, 30-day retrieval window and two independent evidence groups including criterion-specific document and independent review. As-of the research retrieval date 22 December 2026, **all eight criteria still require review** in both packets. Unlike Kazakhstan's initial memorandum, the Memphis case has dated public documentary evidence from the power authority, utility and regulator. Nine *separate historical, attributed statements* satisfy the ordinary one-source threshold; this is not nine verified readiness dimensions or independent operating certification. The NVIDIA statement is attributed vendor reporting only.
+
+Run both cases with the installed package:
+
+```bash
+python examples/data-center-power-readiness/compare.py
+```
+
+Expected comparison: Kazakhstan 0/8 and Memphis 0/8 fully verified; both `review_required`. The former has one verified historical announcement and one non-verifiable prediction; the latter has nine verified attributed historical statements. Counts describe the supplied selections, not comparable site scores. See [draft research case](../../docs/research/data-center-power-readiness-case-draft.md) for the eight evidence gaps and primary source links.
+
+The second case is 3231 Paul R. Lowry Road, former Electrolux site, not the separate Tulane Road Colossus II (utility [separate-site statement](https://www.mlgw.com/images/content/files/pdf/XAIJuly2025Statement.pdf), 22 July 2025). This cross-site evidence is deliberately included as context on the power criterion and must be excluded by the exact subject check. Historical sources are re-retrieved, but their reporting dates and limits remain stated; no current December 2026 operating status, permit completeness, 300 MW energization, measured availability or actual emissions is inferred. The SCHD source was retrieved as indexed page-specific extracts from the official county PDF; full PDF opening was unavailable in the research tool. This limits the scope of the permit review. Both profiles use the unchanged existing implementation.

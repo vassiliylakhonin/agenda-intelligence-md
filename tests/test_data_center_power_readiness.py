@@ -69,6 +69,57 @@ class TestDataCenterPowerReadiness(unittest.TestCase):
         self.assertEqual(verdicts["memorandum"], "verified")
         self.assertEqual(verdicts["design_target"], "not_verifiable")
 
+    def test_second_public_case_keeps_same_evidence_threshold(self):
+        path = ROOT / "examples/data-center-power-readiness/memphis-colossus-public.request.json"
+        request = json.loads(path.read_text())
+        response = self.review(request, list(CRITERIA))
+        historic = [r for r in response["results"] if r["claim_id"].startswith("historical_")]
+        self.assertEqual(len(historic), 9)
+        self.assertTrue(all(r["verdict"] == "verified" for r in historic))
+        self.assertTrue(all(c["min_independent_sources"] == 2 for c in request["claims"] if c["claim_id"] in CRITERIA))
+        power = next(r for r in response["results"] if r["claim_id"] == "power")
+        self.assertIn(
+            {"evidence_id": "wrong-site-context", "reason": "subject_identity_mismatch"},
+            power["excluded_evidence"],
+        )
+
+    def test_second_public_case_mcp_and_cli_match(self):
+        path = ROOT / "examples/data-center-power-readiness/memphis-colossus-public.request.json"
+        request = json.loads(path.read_text())
+        req = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": "verify_claims", "arguments": {"request_json": request}},
+        }
+        mcp = subprocess.run(
+            [sys.executable, "-m", "agenda_intelligence.mcp_stdio"],
+            input=json.dumps(req) + "\n",
+            env=ENV,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        result = json.loads(mcp.stdout)["result"]
+        payload = result.get("structuredContent") or json.loads(result["content"][0]["text"])
+        cli = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "agenda_intelligence.cli",
+                "verify-claims",
+                str(path),
+                "--format",
+                "json",
+            ],
+            env=ENV,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertTrue(payload["valid"])
+        self.assertEqual(payload["response"], json.loads(cli.stdout))
+
     def test_complete_synthetic(self):
         self.review(synthetic(), [])
 
