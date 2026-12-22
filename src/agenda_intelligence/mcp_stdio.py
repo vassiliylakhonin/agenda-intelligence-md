@@ -414,7 +414,8 @@ TOOLS: dict[str, dict[str, Any]] = {
             "conflicts, jurisdiction, and exact subject identifiers as of a declared date. "
             "Returns verified, contradicted, partially_supported, unresolved, or not_verifiable. "
             "No source discovery or live retrieval; verified means the declared evidence threshold "
-            "is met, not absolute truth. Human review remains required."
+            "is met, not absolute truth. Optional data_center_power_v1 profile checks eight project criteria "
+            "and document/review roles without certifying engineering readiness. Human review remains required."
         ),
         "inputSchema": _schema(
             {
