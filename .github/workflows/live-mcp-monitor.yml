@@ -107,7 +107,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Download the same live probe report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: live-mcp-report
       - name: Require ready dependencies, including CIS sanctions data
