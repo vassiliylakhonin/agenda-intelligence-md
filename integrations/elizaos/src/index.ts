@@ -185,7 +185,10 @@ export class AgendaGuardClient {
         throw new Error('Missing bounded Escrow result');
       }
       const payout = result.payout_breakdown || result.payout || {};
-      const ready = result.status === "decision_ready" &&
+      // A newer delivery review is HOLD-only. Even a malformed review must not
+      // restore legacy allocation readiness; only absent reviews use the legacy path.
+      const ready = !Object.prototype.hasOwnProperty.call(result, "delivery_review") &&
+        result.status === "decision_ready" &&
         ["RELEASE_TO_SELLER", "REFUND_TO_BUYER", "PARTIAL_SETTLEMENT"].includes(result.ruling) &&
         Number.isFinite(result.score) && result.score >= 0 && result.score <= 100 && boundedPayout(payout) &&
         Math.round(payout.total_escrow_usd * 100) === Math.round(fallbackAmount * 100);

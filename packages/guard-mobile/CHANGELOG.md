@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 — Unreleased
+
+- Fail closed to HOLD when a delivery review is present, even if conflicting legacy fields claim a ready payout. Malformed delivery reviews also cannot restore legacy readiness. Legacy replies without a delivery review remain advisory only; no settlement is authorized.
+
 ## 1.4.0 — 2026-10-30
 
 - Expose the hosted HOLD-only delivery review and accept unverified attestation references. No settlement is authorized.
