@@ -6,7 +6,8 @@ const VIZIER_COMMIT = '898a0b06db6371795d50add360b15acf99a8202f';
 const VIZIER_TREE = 'https://github.com/vassiliylakhonin/vizier/tree/' + VIZIER_COMMIT;
 const VIZIER_TEST = 'https://github.com/vassiliylakhonin/vizier/blob/' + VIZIER_COMMIT + '/tests/ai-agent-security-gateway.test.ts';
 const AGENDA_EFFECT = 'https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/afd79578c3fd89d3f13286dea97bc6a682ac5edb/.github/actions/effect-acceptance';
-const TITLE = 'AI Agent Security Gateway benchmark | Agenda Intelligence';
+const HEADLINE = 'AI Agent Security Gateway: action authorization and independent effect verification';
+const TITLE = 'AI agent authorization and independent effect verification benchmark | Agenda Intelligence';
 const DESCRIPTION = 'Explore 20 synthetic AI agent security scenarios: signed authorization, evidence readiness and independently observed effects. No live execution or certification.';
 
 // The labels below describe the recorded golden fixtures from Vizier #203.
@@ -68,13 +69,16 @@ ${group.guarded ? `<p class="finding">Observed finding: <strong>${e(finding)}</s
 }
 
 export function agentSecurityGatewayCaseHtml(origin, escapeHtml) {
-  const canonical=escapeHtml(origin + AGENT_SECURITY_GATEWAY_CASE_PATH);
+  const url=origin + AGENT_SECURITY_GATEWAY_CASE_PATH;
+  const canonical=escapeHtml(url);
+  const article={'@context':'https://schema.org','@type':'Article',headline:HEADLINE,description:DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',dateModified:'2026-12-22',author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}};
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${TITLE}</title><meta name="description" content="${DESCRIPTION}">
 <link rel="canonical" href="${canonical}">
 <meta property="og:type" content="article"><meta property="og:title" content="${TITLE}">
 <meta property="og:description" content="${DESCRIPTION}"><meta property="og:url" content="${canonical}">
+<script type="application/ld+json">${JSON.stringify(article).replace(/</g,'\\u003c')}</script>
 <style>
 ${agendaEditorialCss}
 ${agendaNavCss}
@@ -118,8 +122,8 @@ ${agendaNavCss}
 </style></head><body class="agenda-editorial">
 ${agendaNavHtml('projects', true)}
 <main class="gateway-case">
-<p class="agenda-kicker">Vassiliy Lakhonin · 20 recorded synthetic tests · 22 December 2026</p>
-<h1>AI Agent Security Gateway</h1>
+<p class="agenda-kicker"><a rel="author" href="/work-with-vassiliy">Vassiliy Lakhonin</a> · 20 recorded synthetic tests · Page updated <time datetime="2026-12-22">22 December 2026</time></p>
+<h1>${HEADLINE}</h1>
 <p class="lede">Can an AI agent change a record without permission? And can its “success” message be trusted? A local benchmark connects Interaction Trust, Vizier signed authorization, and Agenda output and effect verification on one fictional application-status workflow.</p>
 <p class="status-note"><strong>Recorded test replay, not a live gateway.</strong> 20 of 20 predefined scenarios passed in the local harness. No government system, customer data, external tool action, model-inference experiment or deployment was involved. The comparison is against an intentionally permissive mock, not a competing product.</p>
 <div class="stats" aria-label="Observed benchmark result">
@@ -154,6 +158,7 @@ ${scenarioGroups(escapeHtml)}
 <li><a href="${VIZIER_TREE}/tests/fixtures/ai-agent-security-gateway">Pinned README, limitations and test command</a>.</li>
 <li><a href="${AGENDA_EFFECT}">Pinned Agenda Effect Acceptance action</a>.</li>
 <li><a href="/research/agent-effect-acceptance">Related after-action verification example</a>.</li>
+<li><a href="/work-with-vassiliy#donor-report-qa">Related evidence-review example: compare reported donor figures with a source table</a> (document review, not action authorization).</li>
 </ul>
 <section class="scope" aria-labelledby="gateway-pilot"><h2 id="gateway-pilot">Scope a test of one workflow</h2>
 <p>Start with a non-confidential workflow description: allowed actions, intended targets, who can approve them, and an independent record that should show the effect. Define negative tests and manual recovery before using any real system. Do not send credentials, customer data or logs.</p>

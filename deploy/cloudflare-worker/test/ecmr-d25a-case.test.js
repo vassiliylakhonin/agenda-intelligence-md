@@ -62,7 +62,7 @@ test('portfolio separates programme hiring and freight review and names the case
   assert.match(freight, /eCMR%20exchange%20acceptance%20review/);
   assert.match(freight, /ecmr-d25a-handoff#carrier-evidence/);
   const ecmr = await (await req(ECMR_CASE_PATH)).text();
-  assert.match(ecmr, /class="byline">By <a href="\/work-with-vassiliy#freight-handoff-review">Vassiliy Lakhonin/);
+  assert.match(ecmr, /class="byline">By <a rel="author" href="\/work-with-vassiliy">Vassiliy Lakhonin/);
 });
 
 test('both eCMR case quote links open the same scoped email without a site detour', async () => {
