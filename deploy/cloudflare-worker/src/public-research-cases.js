@@ -1,3 +1,4 @@
+import { DATA_CENTER_POWER_PATH, DATA_CENTER_POWER_TITLE, DATA_CENTER_POWER_DESCRIPTION } from './data-center-power-case.js';
 import { KOUNRAD_PATH, KOUNRAD_TITLE, KOUNRAD_DESCRIPTION } from './kounrad-rights-case.js';
 import { MOINTY_CASE_PATH, MOINTY_CASE_TITLE, MOINTY_CASE_DESCRIPTION } from './mointy-rail-case.js';
 
@@ -7,6 +8,13 @@ import { SHIPMENT_CARD_PATH, SHIPMENT_CARD_TITLE, SHIPMENT_CARD_DESCRIPTION } fr
 
 // Published, read-only work samples. These are not callable A2A or MCP skills.
 export const PUBLIC_RESEARCH_CASES = Object.freeze([
+  {
+    id: 'data-center-power-readiness-kazakhstan-memphis',
+    title: DATA_CENTER_POWER_TITLE,
+    path: DATA_CENTER_POWER_PATH,
+    description: DATA_CENTER_POWER_DESCRIPTION,
+    queries: ['Kazakhstan AI data center power readiness gas allocation JMOT04', 'Memphis Colossus data center 150 MW utility power evidence versus planned generation'],
+  },
   {
     id: 'kazakhstan-china-crossing-times',
     title: 'Kazakhstan–China border crossing times: CAREC data',
