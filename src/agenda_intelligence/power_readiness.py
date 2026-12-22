@@ -64,10 +64,8 @@ def profile_errors(request: dict) -> list[str]:
 def relevant_support(item: dict, criterion: str) -> bool:
     """Do not turn an announcement/target into a verified operating claim."""
     metadata = item.get("readiness_document", {})
-    return (
-        metadata.get("criterion") == criterion
-        and metadata.get("kind") in {CRITERIA[criterion][1], "independent_review"}
-    )
+    allowed_kinds = {CRITERIA[criterion][1], "independent_review"}
+    return metadata.get("criterion") == criterion and metadata.get("kind") in allowed_kinds
 
 
 def role_independence(support: list[dict], criterion: str) -> bool:
