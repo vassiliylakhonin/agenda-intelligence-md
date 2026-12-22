@@ -6,6 +6,18 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    # Move the x402 adapters together: each requires the same minor core.
+    groups:
+      x402-adapters:
+        applies-to: version-updates
+        dependency-type: development
+        patterns:
+          - "@x402/evm"
+          - "@x402/fetch"
+          - "@x402/mcp"
+        update-types:
+          - "minor"
+          - "patch"
 
   # Telemetry / maintenance scripts (pyproject.toml at the root)
   - package-ecosystem: "pip"
