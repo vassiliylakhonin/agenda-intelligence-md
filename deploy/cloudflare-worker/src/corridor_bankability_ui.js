@@ -56,6 +56,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
       gap: 12px;
     }
     .logo { font-size: 20px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .logo h1 { font: inherit; color: inherit; }
     .badge-live {
       background: rgba(16, 185, 129, 0.15);
       color: var(--good);
@@ -233,7 +234,7 @@ export function handleBankabilityUiRequest(request, env = {}) {
     <header>
       <div>
         <div class="logo">
-          Trans-Caspian Corridor Financing Scenario Demo
+          <h1>Trans-Caspian Corridor Financing Scenario Demo</h1>
           <span class="badge-live">Free demo</span>
         </div>
         <p style="color:var(--muted); font-size:13px; margin-top:4px;">
@@ -738,7 +739,7 @@ ${PAYMENT_CLIENT_SCRIPT}
 </body>
 </html>`;
 
-  return new Response(html, {
+  return new Response(request.method === "HEAD" ? null : html, {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",

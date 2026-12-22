@@ -15579,7 +15579,8 @@ function isPublicFleetHost(hostname) {
 // existing serving origin and the JSON response at the home URL is unchanged.
 const LEGACY_HTML_HOME_ORIGINS = new Map([
   ['agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev', AGENDA_PUBLIC_ORIGIN],
-  ['corridor-sanctions-assistant-a2a.vassiliy-lakhonin.workers.dev', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org']
+  ['corridor-sanctions-assistant-a2a.vassiliy-lakhonin.workers.dev', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org'],
+  ['middle-corridor-deal-risk-gate-a2a.vassiliy-lakhonin.workers.dev', 'https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org']
 ]);
 const CANONICAL_HTML_HOME_ORIGINS = new Set(LEGACY_HTML_HOME_ORIGINS.values());
 // Bing Webmaster Tools public site-verification file, issued for Agenda root.
@@ -15641,8 +15642,12 @@ function sitemapXml(request, env) {
   // Shared workspaces are advertised by the Agenda hub. The specialist hosts
   // list their own product page rather than copies of the same workspaces.
   const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
-  const paths = agentProfile(request, env) === 'agenda'
-    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+  const profile = agentProfile(request, env);
+  const paths = profile === 'agenda'
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
+    : profile === 'gulf_maritime_exposure' && origin === GULF_EVIDENCE_ORIGIN
+      ? ['/', GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH]
+      : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17245,8 +17250,11 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       'content-security-policy':"default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       'permissions-policy':'camera=(), microphone=(), geolocation=()'
     };
-    if (request.method !== 'GET') return textResponse('Method not allowed',405,{...headers,allow:'GET'});
-    return url.pathname === '/supplier-desk' ? htmlResponse(SUPPLIER_DESK_HTML,200,headers)
+    const publicDesk = url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === '/supplier-desk';
+    if (request.method !== 'GET' && !(publicDesk && request.method === 'HEAD')) {
+      return textResponse('Method not allowed',405,{...headers,allow:publicDesk?'GET, HEAD':'GET'});
+    }
+    return url.pathname === '/supplier-desk' ? htmlResponse(request.method === 'HEAD' ? null : SUPPLIER_DESK_HTML,200,headers)
       : textResponse(url.pathname==='/supplier-desk.js'?SUPPLIER_DESK_CLIENT:SUPPLIER_DOCUMENT_WORKER,200,{...headers,'content-type':'text/javascript; charset=utf-8'});
   }
   if (request.method === "GET" && url.pathname === "/landing-examples.json") {
@@ -17259,8 +17267,9 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store"
     });
   }
-  if (request.method === "GET" && ["/trust", "/privacy", "/terms"].includes(url.pathname)) {
-    return htmlResponse(trustPage(url.pathname, agentProfile(request, env), env, publicSiteOrigin(request, env)), 200);
+  if ((request.method === "GET" || (url.origin === AGENDA_PUBLIC_ORIGIN && request.method === "HEAD")) &&
+      ["/trust", "/privacy", "/terms"].includes(url.pathname)) {
+    return htmlResponse(request.method === "HEAD" ? null : trustPage(url.pathname, agentProfile(request, env), env, publicSiteOrigin(request, env)), 200);
   }
 
 
@@ -17671,7 +17680,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       (url.pathname === PROJECT_DIRECTORY_PATH || url.pathname === PROJECT_DIRECTORY_PATH + "/")) {
     const origin = publicSiteOrigin(request, env);
     if (origin !== url.origin || url.pathname.endsWith("/")) return Response.redirect(origin + PROJECT_DIRECTORY_PATH + url.search, 308);
-    return htmlResponse(request.method === "HEAD" ? null : projectDirectoryHtml({origin, escapeHtml}), 200, {
+    return htmlResponse(request.method === "HEAD" ? null : projectDirectoryHtml({origin, escapeHtml, researchEnabled: env.RESEARCH_ENABLED === "1"}), 200, {
       "cache-control": "public, max-age=300",
       "x-content-type-options": "nosniff"
     });
@@ -17815,13 +17824,14 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   }
 
   if (
-    request.method === "GET" &&
+    (request.method === "GET" || (url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === "/sample-dossier.html" && request.method === "HEAD")) &&
     (url.pathname === "/sample-dossier" ||
       url.pathname === "/sample-dossier.md" ||
       url.pathname === "/sample-dossier.html" ||
       url.pathname === "/sample")
   ) {
-    return handleSampleDossierRequest(request);
+    const response = handleSampleDossierRequest(request);
+    return request.method === "HEAD" ? new Response(null, {status:response.status,headers:response.headers}) : response;
   }
 
   if (
@@ -17844,7 +17854,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   }
 
   if (
-    request.method === "GET" &&
+    (request.method === "GET" || (url.origin === AGENDA_PUBLIC_ORIGIN && url.pathname === BANKABILITY_PAGE_PATH && request.method === "HEAD")) &&
     (url.pathname === "/corridor-bankability" ||
       url.pathname === "/bankability" ||
       url.pathname === "/corridor-bankability-screener")
