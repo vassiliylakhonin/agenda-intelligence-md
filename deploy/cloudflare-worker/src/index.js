@@ -1,3 +1,4 @@
+import { DATA_CENTER_POWER_PATH, dataCenterPowerCaseHtml } from './data-center-power-case.js';
 import { KOUNRAD_PATH, kounradCaseHtml } from './kounrad-rights-case.js';
 import { A2A_FIRST_RUN } from './a2a-first-run.js';
 import {containsQuoteFragment} from './quote-fragment.js';
@@ -15640,7 +15641,7 @@ function sitemapXml(request, env) {
   // list their own product page rather than copies of the same workspaces.
   const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
   const paths = agentProfile(request, env) === 'agenda'
-    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17561,6 +17562,16 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     }
     const render = path === GULF_EVIDENCE_ZH_PATH ? gulfCharteringEvidenceZhHtml : gulfCharteringEvidenceHtml;
     return htmlResponse(head ? null : render(gulfCharteringEvidence(), escapeHtml), 200, headers);
+  }
+
+  if ([DATA_CENTER_POWER_PATH, DATA_CENTER_POWER_PATH + "/"].includes(url.pathname)) {
+    if (deploymentProfile !== "agenda") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const origin = AGENDA_PUBLIC_ORIGIN;
+    if (origin !== url.origin || url.pathname.endsWith("/")) return Response.redirect(origin + DATA_CENTER_POWER_PATH + url.search, 308);
+    return htmlResponse(request.method === "HEAD" ? null : dataCenterPowerCaseHtml({origin, escapeHtml}), 200, {
+      "cache-control": "public, max-age=300", "x-content-type-options": "nosniff"
+    });
   }
 
   if (url.pathname === MOINTY_CASE_PATH || url.pathname === MOINTY_CASE_PATH + "/") {

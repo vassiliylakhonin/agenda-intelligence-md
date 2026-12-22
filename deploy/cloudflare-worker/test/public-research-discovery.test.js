@@ -9,6 +9,7 @@ const cases = [
   '/research/ecmr-d25a-handoff',
   '/research/aktau-port-financing',
   '/research/mointy-kyzylzhar-railway',
+  '/research/data-center-power-readiness-kazakhstan-memphis',
 ];
 const dataPath = cases[0] + '.json';
 const manifest = '/.well-known/corridor-research.json';
@@ -114,4 +115,35 @@ test('home offers direct descriptive crawl links and both named cases have consi
     assert.match(google,queryAnswer);
     assert.match(google,qualifier);
   }
+});
+
+test('data-center case is evidence-only and isolated to Agenda HTML routes', async () => {
+  const path = cases[4];
+  const env = {AGENT_PROFILE:'agenda'};
+  const res = await request(path,env);
+  assert.equal(res.status,200);
+  const html = await res.text();
+  assert.match(html,/REVIEW REQUIRED for both evidence packets/);
+  assert.match(html,/not a readiness score/);
+  assert.match(html,/Colossus II at Tulane Road/);
+  assert.match(html,/57dcb986c1fbb895241080be0ccd415ecb0339e6\/examples\/data-center-power-readiness/);
+  assert.equal((html.match(/<li class="criterion">/g) || []).length,8);
+  assert.equal((html.match(/<dt>Still needed<\/dt>/g) || []).length,8);
+  assert.match(html,/<html lang="en">/);
+  assert.match(html,/<a class="skip" href="#main-content">/);
+  for (const id of ['criteria','reproduce','sources']) assert.ok(html.includes('id="'+id+'"'));
+  assert.match(html,/https:\/\/www.gov.kz\/org\/maidd\/press\/news\/details\/1214392/);
+  assert.match(html,/https:\/\/www.mlgw.com\/images\/content\/files\/pdf\/new\/5-5-25/);
+  const head = await handleRequest(new Request(origin+path,{method:'HEAD'}),env);
+  assert.equal(head.status,200);
+  assert.equal(await head.text(),'');
+  const trailing = await request(path+'/?source=test',env);
+  assert.equal(trailing.status,308);
+  assert.equal(trailing.headers.get('location'),origin+path+'?source=test');
+  const post = await handleRequest(new Request(origin+path,{method:'POST'}),env);
+  assert.equal(post.status,405);
+  const specialist = await request(path,{AGENT_PROFILE:'agent_output_verification'},'https://output-verification.agendamcp.dpdns.org');
+  assert.equal(specialist.status,404);
+  const list = await handleRequest(new Request(origin+'/mcp/agent',{method:'POST',headers:{'content-type':'application/json',accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})}),env);
+  assert.ok(!(await list.json()).result.tools.some(tool=>tool.name.includes('data_center_power')));
 });
