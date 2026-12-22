@@ -17,7 +17,7 @@ def render_module():
         "const html = " + json.dumps(html, ensure_ascii=False) + ";\n"
         "export function northSouthCaseHtml(origin) {\n"
         "  const canonical = new URL(NORTH_SOUTH_CASE_PATH, origin).href;\n"
-        """  return html.replace('<title>', `<link rel="canonical" href="${canonical}"><title>`);\n"""
+        """  return html.replace('<title>', `<link rel="canonical" href="${canonical}"><meta name="description" content="Evidence review of the Kazakhstan–Turkmenistan–Iran rail corridor: infrastructure, reported 2025 freight growth and unconfirmed shipment arrangements."><title>`);\n"""
         "}\n"
     )
 
