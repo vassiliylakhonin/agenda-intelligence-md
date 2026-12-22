@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Explain CIS snapshot failures in the MCP monitor and offline report. Show an age overrun alongside an EU coverage hold when both apply. The freshness gate and exit codes are unchanged.
+
 - Keep explicit registration-opening and launch dates attached to the corresponding event in the local evidence-packet checker. A date for a different event on the same system is not support. Hosted workers are unchanged.
 
 - Route matching English implementation, launch, or deployment directives to source review when a claim says the work is complete and the cited excerpts do not report completion. The local evidence-packet checker still does not verify factuality. Hosted workers are unchanged.
