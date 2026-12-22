@@ -3,6 +3,7 @@ import { MOINTY_CASE_PATH } from './mointy-rail-case.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT } from "./portfolio-analytics.js";
 import { EFFECT_ACCEPTANCE_CASE_PATH } from './agent-effect-case.js';
+import { DATA_CENTER_POWER_PATH } from './data-center-power-case.js';
 import { AGENT_SECURITY_GATEWAY_CASE_PATH } from './agent-security-gateway-case.js';
 
 export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
@@ -10,8 +11,8 @@ export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
 
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
-  const title = "Vassiliy Lakhonin | Central Asia Trade and Logistics Research";
-  const description = "Independent Central Asia trade and logistics research from Almaty: eCMR handoffs, freight quote scope and route evidence. Also available for programme management and MEL contracts.";
+  const title = "Vassiliy Lakhonin | International Development & Central Asia Research";
+  const description = "Independent researcher and programme management specialist in Almaty. International development, monitoring and evaluation, Central Asia trade and transport research, and open-source AI evidence verification.";
   const identity = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -21,8 +22,8 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
     mainEntity: {
       "@type": "Person",
       name: "Vassiliy Lakhonin",
-      jobTitle: "Programme management and MEL specialist",
-      knowsAbout: ["Central Asia programme delivery", "Monitoring, evaluation and learning (MEL)", "eCMR freight data exchange"],
+      jobTitle: "Independent researcher and programme management specialist",
+      knowsAbout: ["International development", "Central Asia programme delivery", "Monitoring, evaluation and learning (MEL)", "Central Asia trade and transport research", "eCMR freight data exchange", "AI evidence verification"],
       url,
       sameAs: [
         "https://github.com/vassiliylakhonin",
@@ -113,16 +114,44 @@ ${agendaNavHtml('services')}
       <a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">See the Aktau port case</a>
       <a href="#review-packages">Compare review packages</a>
     </div>
-    <nav class="links" aria-label="On this page"><a href="#central-asia-research">Research</a><a href="#freight-handoff-review">Freight</a><a data-portfolio-action="contact_section" href="#contact">Contact</a></nav>
+    <nav class="links" aria-label="On this page"><a href="#research-background">Research background</a><a href="#central-asia-research">Research services</a><a href="#freight-handoff-review">Freight</a><a data-portfolio-action="contact_section" href="#contact">Contact</a></nav>
   </div>
 
   <section class="section split" aria-labelledby="programme-mel">
     <h2 id="programme-mel">Central Asia programme management &amp; MEL</h2>
     <div>
       <p>I’m open to remote roles and contracts in programme management, implementation and monitoring, evaluation and learning (MEL). I work from Almaty, Kazakhstan.</p>
-      <p>At DAI, I coordinated programme delivery across five Central Asian countries and later led regional monitoring and evaluation across four for USAID’s Resilient Communities Activity. I trained more than 15 local NGO partners on reporting and evidence quality, served on a grant selection committee, and conducted site checks.</p>
+      <p>On the USAID Competitiveness, Trade and Jobs project, I coordinated programme delivery across five Central Asian countries through Making Cents International, a DAI subcontractor. I later led regional monitoring and evaluation across four countries for DAI on USAID’s Resilient Communities Activity. I trained more than 15 local NGO partners on reporting and evidence quality, served on a grant selection committee, and conducted site checks.</p>
       <p>I can help a donor-funded team align workplans and indicators, check what partners have delivered, and resolve gaps before reporting.</p>
       <div class="links"><a data-portfolio-action="email_programme_mel" href="mailto:${escapeHtml(contactEmail)}?subject=Programme%20management%20or%20MEL%20opportunity&amp;body=Role%20or%20contract%3A%0AProgramme%20and%20geography%3A%0AExpected%20start%3A%0A">Email about a role or MEL contract</a><a href="https://www.linkedin.com/in/vassiliy-lakhonin/">Professional profile on LinkedIn</a></div>
+    </div>
+  </section>
+
+  <section class="section split" aria-labelledby="research-background">
+    <h2 id="research-background">Professional and research background</h2>
+    <div>
+      <p>Vassiliy Lakhonin is an independent researcher and programme management specialist based in Almaty, Kazakhstan. His work connects development programme delivery and evaluation with Central Asian trade, transport and evidence verification.</p>
+      <ul>
+        <li><strong>2026:</strong> Independent Central Asia transport research and open-source AI evidence verification and agent authorization tools.</li>
+        <li><strong>2023–2025:</strong> Monitoring and evaluation manager, later regional M&amp;E manager, at DAI on USAID’s Resilient Communities Activity.</li>
+        <li><strong>2021–2023:</strong> Independent technical assistance and research assignments.</li>
+        <li><strong>2019–2021:</strong> Training coordination and project management on USAID’s <a href="https://makingcents.com/project/competitiveness-trade-and-jobs-ctj/">Competitiveness, Trade and Jobs project</a> with Making Cents International, a DAI subcontractor.</li>
+        <li><strong>2015–2016:</strong> Visiting Research Fellow (2015), then research consultant (2016), at the Norwegian Institute of International Affairs (NUPI).</li>
+        <li><strong>2013:</strong> OSCE Academy research on rural aid recipients in Kyrgyzstan (<a href="https://mt.osce-academy.kg/handle/123456789/326">thesis repository record</a>).</li>
+      </ul>
+      <h3>Selected academic publications</h3>
+      <ul>
+        <li>Vassiliy Lakhonin (2016). <em>Listening to aid recipients in ‘aid-development’ debate: findings from ‘The Listening Project’ and Jerge-Tal village in Kyrgyzstan.</em> Journal of Developing Areas, 50(4), 67–80. Sole-authored study of aid recipients’ experiences. <a href="https://www.nupi.no/admin/publikasjoner/cristin-pub/listening-to-aid-recipients-in-aid-development-debate-findings-from-the-listing-project-and-jerge-tal-village-in-kyrgyzstan">NUPI publication record</a> · <a href="https://doi.org/10.1353/jda.2016.0153">DOI</a> · <a href="https://www.jstor.org/stable/26415516">JSTOR</a>.</li>
+        <li>Anel A. Kireyeva, Vassiliy Lakhonin and Zhanna Kalymbekova (2019). <em>Digital Transformations to Improve the Work and Distribution of the State Scholarships Programs.</em> Journal of Distribution Science, 17(3), 41–47. Co-authored research on digital public service delivery. <a href="https://doi.org/10.15722/jds.17.03.201903.41">DOI</a> · <a href="https://osce-academy.net/alumni/publications-by-alumni/alumni-publications-in-2019/">OSCE Academy alumni publication record</a>.</li>
+      </ul>
+      <p class="fine">The 2016 article lists NUPI and the 2019 article lists the Applied Research Institute at Narxoz University as historical author affiliations. Neither is presented as a current employer.</p>
+      <h3>Recent independent research and open-source cases</h3>
+      <ul>
+        <li><a href="${MOINTY_CASE_PATH}">Mointy–Kyzylzhar railway evidence review</a>: reconcile different reported route lengths and project milestones.</li>
+        <li><a href="${DATA_CENTER_POWER_PATH}">Data center power readiness: Kazakhstan and Memphis</a>: distinguish announced capacity from documented power readiness.</li>
+        <li><a href="${AGENT_SECURITY_GATEWAY_CASE_PATH}">AI agent security gateway</a>: synthetic demonstration of authorization, evidence and human oversight, not a security certification.</li>
+      </ul>
+      <div class="links"><a href="https://orcid.org/0000-0002-7967-8150" rel="me">ORCID research profile</a><a href="https://www.linkedin.com/in/vassiliy-lakhonin/" rel="me">LinkedIn professional profile</a><a href="https://github.com/vassiliylakhonin" rel="me">GitHub open-source portfolio</a></div>
     </div>
   </section>
 
