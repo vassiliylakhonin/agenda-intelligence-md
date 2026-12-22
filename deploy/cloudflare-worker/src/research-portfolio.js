@@ -3,6 +3,7 @@ import { MOINTY_CASE_PATH } from './mointy-rail-case.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { PORTFOLIO_SCRIPT } from "./portfolio-analytics.js";
 import { EFFECT_ACCEPTANCE_CASE_PATH } from './agent-effect-case.js';
+import { AGENT_SECURITY_GATEWAY_CASE_PATH } from './agent-security-gateway-case.js';
 
 export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
 export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
@@ -226,6 +227,7 @@ ${agendaNavHtml('services')}
         <div class="links"><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">Reproduce the two-repository demo</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">Inspect the synthetic Vizier test</a></div>
       </article>
       <p>For a separate CI check after execution, <a href="${EFFECT_ACCEPTANCE_CASE_PATH}">see how to verify the recorded effect of one workflow</a>.</p>
+      <p><a href="${AGENT_SECURITY_GATEWAY_CASE_PATH}">Explore all 20 synthetic AI Agent Security Gateway benchmark scenarios</a>: admission, replay and independently observed effects.</p>
       <p><strong>Pricing on request.</strong> Send a non-confidential description of the workflow, actions the agent could propose, who approves them, and the pilot date. No customer records, credentials, transaction logs or attachments in the first email.</p>
       <div class="links"><a data-portfolio-action="email_bank_review" href="mailto:${escapeHtml(contactEmail)}?subject=Bank%20AI%20Agent%20Readiness%20Review&amp;body=Workflow%3A%0AProposed%20agent%20actions%3A%0AApprover%3A%0APilot%20date%3A%0A">Request a bank readiness review quote</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/bank-agent-evidence">See the synthetic bank evidence replay</a><a href="https://github.com/vassiliylakhonin/vizier/pull/192">See the synthetic authorization rehearsal</a></div>
     </div>

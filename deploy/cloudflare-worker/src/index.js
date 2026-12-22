@@ -12,6 +12,7 @@ import { KURYK_DELAY_PATH, kurykDepartureReplay, kurykDelayHtml } from './kuryk-
 import { CAREC_REPLAY_PATH, carecReplayHtml, replayResult as carecReplayResult } from './carec-border-replay.js';
 import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portfolio.js';
 import { EFFECT_ACCEPTANCE_CASE_PATH, effectAcceptanceCaseHtml } from './agent-effect-case.js';
+import { AGENT_SECURITY_GATEWAY_CASE_PATH, agentSecurityGatewayCaseHtml } from './agent-security-gateway-case.js';
 import { AGENDA_PUBLIC_ORIGIN, AGENDA_OVERVIEW_PATH, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
 import { publishedCaseCatalog, publishedCaseGuide } from './public-research-cases.js';
 import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
@@ -15641,7 +15642,7 @@ function sitemapXml(request, env) {
   // list their own product page rather than copies of the same workspaces.
   const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
   const paths = agentProfile(request, env) === 'agenda'
-    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review'] : ['/'];
   const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17109,6 +17110,17 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
         'cache-control': 'public, max-age=300',
         'x-content-type-options': 'nosniff'
       }
+    });
+  }
+  if (url.pathname === AGENT_SECURITY_GATEWAY_CASE_PATH || url.pathname === AGENT_SECURITY_GATEWAY_CASE_PATH + "/") {
+    if (agentProfile(request, env) !== "agenda") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    if (url.origin !== AGENDA_PUBLIC_ORIGIN || url.pathname.endsWith("/")) {
+      return Response.redirect(AGENDA_PUBLIC_ORIGIN + AGENT_SECURITY_GATEWAY_CASE_PATH + url.search, 308);
+    }
+    return htmlResponse(request.method === "HEAD" ? null : agentSecurityGatewayCaseHtml(AGENDA_PUBLIC_ORIGIN, escapeHtml), 200, {
+      "cache-control": "public, max-age=300",
+      "x-content-type-options": "nosniff"
     });
   }
   if (url.pathname === EFFECT_ACCEPTANCE_CASE_PATH || url.pathname === EFFECT_ACCEPTANCE_CASE_PATH + "/") {
