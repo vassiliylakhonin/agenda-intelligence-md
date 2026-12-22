@@ -1,7 +1,7 @@
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 
 export const KURYK_DELAY_PATH = '/research/kuryk-alat-departure-evidence';
-export const KURYK_DELAY_TITLE = 'Kuryk–Alat: what the records can prove about a late departure';
+export const KURYK_DELAY_TITLE = 'Kuryk–Alat ferry delay: what departure records can prove';
 export const KURYK_DELAY_DESCRIPTION = 'Replay three synthetic ferry cases to separate measured departure delay, operator attribution and missing booking evidence. Not live port data.';
 
 function textPresent(value) {
@@ -89,12 +89,14 @@ export function kurykDelayHtml(origin, e) {
   const b = weather.evidence.baseline;
   const d = weather.evidence.actual;
   const url = origin + KURYK_DELAY_PATH;
+  const article = {'@context':'https://schema.org','@type':'Article',headline:KURYK_DELAY_TITLE,description:KURYK_DELAY_DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',dateModified:'2026-12-22',author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}};
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>' + e(KURYK_DELAY_TITLE) + ' | Agenda Intelligence</title><meta name="description" content="' + e(KURYK_DELAY_DESCRIPTION) + '">' +
-    '<link rel="canonical" href="' + e(url) + '"><style>' + agendaEditorialCss + agendaNavCss +
+    '<link rel="canonical" href="' + e(url) + '"><script type="application/ld+json">' + JSON.stringify(article).replace(/</g,'\\u003c') + '</script><style>' + agendaEditorialCss + agendaNavCss +
     'header,section{margin-bottom:1.8rem}p,li{max-width:70ch}a{color:#205a4c;text-underline-offset:.2em}a:focus-visible{outline:3px solid #205a4c;outline-offset:3px}code{overflow-wrap:anywhere}.callout{padding:1rem;border-left:4px solid #205a4c;background:#f0f6f3}</style></head>' +
     '<body class="agenda-editorial">' + agendaNavHtml('projects') + '<main id="main-content"><header>' +
     '<p class="agenda-kicker">Worked example · Synthetic records only</p><h1>' + e(KURYK_DELAY_TITLE) + '</h1>' +
+    '<p>By <a rel="author" href="/work-with-vassiliy">Vassiliy Lakhonin</a> · Page updated <time datetime="2026-12-22">22 December 2026</time></p>' +
     '<p>Shipment ' + e(replay.shipment_id) + ' · sailing ' + e(replay.leg_id) + ' · no real shipment or voyage is depicted.</p></header>' +
     '<p class="callout"><strong>' + hours + ' hours after the booked departure. Cause not established.</strong> Weather near the port is context, not proof of why this sailing moved.</p>' +
     '<section><h2>The two records behind the calculation</h2><ul><li><strong>' + e(b.source_ref) + ' · booking:</strong> <code>' + e(b.timestamp) + '</code> (' + e(new Date(b.timestamp).toISOString().slice(11,16)) + ' UTC, 18 November).</li>' +
@@ -105,5 +107,6 @@ export function kurykDelayHtml(origin, e) {
     '<li data-result="' + e(missing.status) + '"><strong>Remove the confirmed booking:</strong> actual departure remains on record, but no delay is calculated. A weather snapshot or map estimate cannot substitute for a confirmed baseline.</li></ol>' +
     '<p>Ask the operator for the notice tied to the exact sailing and the latest agreed booking if any revision exists. This replay does not establish force majeure, liability or an agreed service remedy.</p></section>' +
     '<section><h2>Inspect the replay</h2><p><a href="' + KURYK_DELAY_PATH + '.json">Open the three worked results (JSON)</a>. The same Agenda Worker calculates them from fixed synthetic inputs. No sign-in, upload or live voyage lookup.</p>' +
+    '<p>Related cases: <a href="/research/shipment-decision-card#delay-cost">Compare waiting and rerouting costs using the same delivery point</a> · <a href="/research/kazakhstan-china-border-crossing-times#route-brief">Compare historical border crossing times</a>.</p>' +
     '<p><a href="/work-with-vassiliy#central-asia-research">Discuss a scoped corridor evidence review</a> · <a href="/project-directory">See other cases</a></p></section></main></body></html>';
 }

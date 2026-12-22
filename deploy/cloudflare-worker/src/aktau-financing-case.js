@@ -17,7 +17,7 @@ export function aktauFinancingCaseHtml({origin, escapeHtml, contactEmail}) {
   const schema = {
     '@context': 'https://schema.org', '@type': 'Article',
     headline: TITLE, description: DESCRIPTION, inLanguage: 'en',
-    mainEntityOfPage: url,
+    mainEntityOfPage: url, url, dateModified:'2026-12-22',
     author: {'@type':'Person', name:'Vassiliy Lakhonin', url:origin+RESEARCH_PORTFOLIO_PATH},
     about: ['Aktau Port Modernisation', 'Middle Corridor infrastructure', 'Project financing'],
     citation: [PROJECT, MINUTES, EU_FORUM, KTZ_GRANT, PROCUREMENT.replace('&amp;', '&')]
@@ -41,7 +41,7 @@ ${agendaNavHtml('projects', true)}
 <p class="kicker">Middle Corridor infrastructure · Public-source research case</p>
 <h1>${TITLE}</h1>
 <p class="intro">The EBRD lists a €55 million total cost for project 53786 in Kazakhstan: reconstruction of berths 3 and 12 and acquisition of two ship-to-shore cranes. This is the scope of the calculation below, not a cost estimate for the entire port modernisation programme.</p>
-<p>By <a rel="author" href="${RESEARCH_PORTFOLIO_PATH}">Vassiliy Lakhonin</a> · Based on the research draft dated <time datetime="2026-11-19">19 November 2026</time>.</p>
+<p>By <a rel="author" href="${RESEARCH_PORTFOLIO_PATH}">Vassiliy Lakhonin</a> · Based on the research draft dated <time datetime="2026-11-19">19 November 2026</time> · Page updated <time datetime="2026-12-22">22 December 2026</time>.</p>
 <p class="finding"><strong>Finding:</strong> using the EBRD project record alone and assuming both published ceilings are reached, €55m − €35m − €10m = <strong>€10m not accounted for by those two ceilings</strong>. This arithmetic is not proof of a funding shortfall. It does not establish a financing schedule, actual contributions or disbursements.</p>
 <h2>What the records show</h2>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Public financing disclosures"><table><caption>Aktau project 53786: public amounts and their meanings</caption>
@@ -64,6 +64,7 @@ ${agendaNavHtml('projects', true)}
 <h2>Reproduce the comparison</h2>
 <p>Check the source links above and reproduce the EBRD-only arithmetic independently. The detailed screen, claim ledger and review record are private working papers, not public sources.</p>
 <p class="quiet">Independent worked analysis from public sources, not a client deliverable, an investment recommendation, or an assessment of the current funding position. The underlying draft has no recorded external human sign-off.</p>
+<p>Related infrastructure evidence case: <a href="/research/data-center-power-readiness-kazakhstan-memphis">Data center power readiness in Kazakhstan and Memphis</a>. Both cases distinguish disclosed plans or financing from documented delivery.</p>
 <section class="case-contact" id="contact" aria-labelledby="contact-title"><h2 id="contact-title">Need a review of another infrastructure project?</h2>
 <p>Send the project, the decision it will inform and the public disclosures you already have. I can scope a review of what the records support, which figures are comparable and what your team still needs to confirm.</p>
 <p><a class="button" data-portfolio-action="aktau_contact_click" href="mailto:${escapeHtml(contactEmail)}?subject=Infrastructure%20research%20inquiry%20%7C%20Aktau%20case">Discuss a project with Vassiliy</a> · <a href="${RESEARCH_PORTFOLIO_PATH}">See other research and tools</a></p>

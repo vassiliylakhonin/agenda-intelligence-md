@@ -24,7 +24,10 @@ test('AI Agent Security Gateway case exposes exactly 20 recorded fixtures and bo
   assert.match(html,/afd79578c3fd89d3f13286dea97bc6a682ac5edb/);
   assert.match(html,/asi03-identity-and-privilege-abuse/);
   assert.match(html,/href="\/work-with-vassiliy#contact"/);
-  assert.doesNotMatch(html,/<script\b|<form\b|<iframe\b|noindex|javascript:/i);
+  const structured = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  assert.equal(structured.length,1);
+  assert.equal(JSON.parse(structured[0][1])['@type'],'Article');
+  assert.doesNotMatch(html.replace(structured[0][0],''),/<script\b|<form\b|<iframe\b|noindex|javascript:/i);
 });
 
 test('Gateway case is read-only, canonical and hub-only',async()=>{

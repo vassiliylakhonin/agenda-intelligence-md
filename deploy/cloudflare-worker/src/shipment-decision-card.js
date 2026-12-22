@@ -62,7 +62,8 @@ export function shipmentDecisionCardReplay() {
 const COPY = {
   en: {
     role:'Consignee view', label:'Worked example · Synthetic shipment',
-    headline:'Compare China to Kazakhstan freight quotes before booking',
+    headline:'Compare China to Kazakhstan freight quotes: terminal or Almaty warehouse?',
+    byline:'By', updated:'Page updated', dateLabel:'22 December 2026', related:'Related research in English: Dostyk or Altynkol rail crossing?',
     meta:SHIPMENT_CARD_DESCRIPTION,
     kzHeading:'Terminal or warehouse: which quote actually costs less?',
     kzIntro:'In this fictional China-to-Almaty example, both offers cover the same cargo, pickup point and delivery date. Offer A is $1,850 to the terminal. Offer B is $2,050 to the receiving warehouse. Until A confirms the terminal-to-warehouse cost, there is no like-for-like ranking.',
@@ -90,7 +91,8 @@ const COPY = {
   },
   'zh-Hans': {
     role:'发货方视图', label:'案例演示 · 虚构货运数据',
-    headline:'中国发哈萨克斯坦：订舱前怎么比较两份运费报价？',
+    headline:'中国发哈萨克斯坦：到站价与阿拉木图到仓价怎么比？',
+    byline:'作者：', updated:'页面更新：', dateLabel:'2026年12月22日', related:'相关英文研究：多斯特克与阿腾科里铁路口岸历史通关时间',
     meta:'核对中国发哈萨克斯坦的运费报价：是否送到阿拉木图仓库，是否含场站操作费、末端配送费和等待费。另附中国发欧洲的示例。',
     kzHeading:'到场站还是到仓？先算同一个交货点',
     kzIntro:'以一票发往阿拉木图的虚构货物为例：两份报价对应同一票货、同一个提货点和同一天交付。A 报 1,850 美元，只送到货运站；B 报 2,050 美元，送到收货仓库。A 的场站到仓费用没确认，不能直接比哪家便宜。',
@@ -128,20 +130,23 @@ export function shipmentDecisionCardHtml(origin, lang, e) {
   const link = origin + SHIPMENT_CARD_PATH;
   const reviewHref = 'mailto:' + SUPPORT_CONTACT_EMAIL + '?subject=' + encodeURIComponent('Shipment quote review | Agenda');
   const title = locale === 'en'
-    ? 'Compare China to Kazakhstan freight quotes | Agenda Intelligence'
+    ? 'Compare China to Kazakhstan freight quotes: terminal vs Almaty warehouse | Agenda Intelligence'
     : '中国到哈萨克斯坦运费报价怎么比？到站与到仓费用核对 | Agenda Intelligence';
+  const canonical = link + (locale === 'en' ? '' : '?lang=zh-Hans');
+  const article = {'@context':'https://schema.org','@type':'Article',headline:t.headline,description:t.meta,url:canonical,mainEntityOfPage:canonical,inLanguage:locale,dateModified:'2026-12-22',author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}};
   const badge = state => '<span class="badge ' + state + '" data-status="' + state + '">' + e(t.labels[state]) + '</span>';
   const cost = (sum, state = sum === null ? 'missing' : 'confirmed') => money(sum) + ' ' + badge(state);
   const row = (label, left, right) => '<tr><th scope="row">' + e(label) + '</th><td>' + left + '</td><td>' + right + '</td></tr>';
   const langLink = (key, label, href) => '<a data-shipment-language hreflang="' + key + '" lang="' + key + '" href="' + e(href) + '"' + (locale === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   return '<!doctype html><html lang="' + locale + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>' + e(title) + '</title><meta name="description" content="' + e(t.meta) + '">' +
-    '<link rel="canonical" href="' + e(link + (locale === 'en' ? '' : '?lang=zh-Hans')) + '"><link rel="alternate" hreflang="en" href="' + e(link) + '"><link rel="alternate" hreflang="zh-Hans" href="' + e(link + '?lang=zh-Hans') + '">' +
+    '<link rel="canonical" href="' + e(canonical) + '"><link rel="alternate" hreflang="en" href="' + e(link) + '"><link rel="alternate" hreflang="zh-Hans" href="' + e(link + '?lang=zh-Hans') + '">' +
+    '<script type="application/ld+json">' + JSON.stringify(article).replace(/</g,'\\u003c') + '</script>' +
     '<style>' + agendaEditorialCss + agendaNavCss +
     'section{margin:1.4rem 0}.language{display:flex;gap:1rem;flex-wrap:wrap}.language a[aria-current]{font-weight:750}.limits{padding:.75rem;background:#f1f5f3;border-left:3px solid #205a4c}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{text-align:left;vertical-align:top;padding:.55rem .4rem;border-bottom:1px solid #d9e5df;overflow-wrap:anywhere}caption{text-align:left;font-weight:750}.badge{display:inline-block;border:1px solid #bccfc5;border-radius:.3rem;padding:.02rem .25rem;color:#1c4940}.estimated{color:#674a14;border-color:#ecdabc}.missing{color:#802d24;border-color:#eed5d1}a{color:#205a4c;text-underline-offset:.2em}a:focus-visible{outline:3px solid #205a4c;outline-offset:3px}</style></head>' +
     '<body class="agenda-editorial" data-portfolio-page="shipment"><div lang="en">' + agendaNavHtml('projects') + '</div><main id="main-content"><header><p class="agenda-kicker">' + e(t.label) + '</p>' +
     '<p class="language">' + langLink('zh-Hans','中文 · 发货方',SHIPMENT_CARD_PATH+'?lang=zh-Hans') + langLink('en','English · Consignee',SHIPMENT_CARD_PATH) + '</p>' +
-    '<h1>' + e(t.headline) + '</h1></header>' +
+    '<h1>' + e(t.headline) + '</h1><p>' + e(t.byline) + ' <a rel="author" href="/work-with-vassiliy"' + (locale === 'zh-Hans' ? ' lang="en" hreflang="en"' : '') + '>Vassiliy Lakhonin</a> · ' + e(t.updated) + ' <time datetime="2026-12-22">' + e(t.dateLabel) + '</time></p></header>' +
     '<section id="china-kazakhstan-quote-check"><h2>' + e(t.kzHeading) + '</h2><p>' + e(t.kzIntro) + '</p><p>' + e(t.kzResult) + '</p><ul>' +
     t.kzChecks.map(item => '<li>' + e(item) + '</li>').join('') + '</ul><p><a href="#shipment-review">' + e(t.reviewAction) + '</a></p></section>' +
     '<section aria-labelledby="china-europe-example"><h2 id="china-europe-example">' + e(t.europeHeading) + '</h2><p>' + e(t.role) + ' · <code>' + data.shipment_id + ' · ' + data.origin_id + ' → ' + data.warehouse_id + '</code></p><p>' + e(t.intro) + '</p><p>' + e(t.fixedScope) + '</p><p class="limits">' + e(t.limits) + '</p></section>' +
@@ -157,5 +162,6 @@ export function shipmentDecisionCardHtml(origin, lang, e) {
     '<section aria-labelledby="delay-cost"><h2 id="delay-cost">' + e(t.delayHeading) + '</h2><p>' + e(t.delayExample) + '</p><p>' + e(t.delayCaveat) + '</p></section>' +
     '<section aria-labelledby="shipment-review"><h2 id="shipment-review">' + e(t.reviewHeading) + '</h2><p>' + e(t.reviewPrompt) + '</p>' +
     '<p><a data-portfolio-action="shipment_review_email_click" href="' + e(reviewHref) + '">' + e(t.reviewAction) + '</a> <small>(' + e(t.opensEmail) + ')</small></p></section>' +
+    '<p><a href="/research/kazakhstan-china-border-crossing-times#route-brief" hreflang="en">' + e(t.related) + '</a></p>' +
     '<p><a href="' + KURYK_DELAY_PATH + '"' + (locale === 'zh-Hans' ? ' hreflang="en"' : '') + '>' + e(t.next) + '</a></p><p><a href="' + SHIPMENT_CARD_PATH + '.json">' + e(t.data) + '</a></p></main><script src="' + PORTFOLIO_SCRIPT + '" defer></script></body></html>';
 }
