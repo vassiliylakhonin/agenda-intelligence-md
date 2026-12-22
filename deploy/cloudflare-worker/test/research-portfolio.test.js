@@ -31,6 +31,29 @@ test("portfolio HTML is readable without scripts, including default and explicit
   assert.equal(await head.text(), "");
 });
 
+test("research identity, dated background and source links are present in crawlable HTML", async () => {
+  const response = await request(portfolio, { accept: "text/html", "user-agent": "Googlebot" });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<title>Vassiliy Lakhonin \| International Development &amp; Central Asia Research<\/title>/);
+  const section = html.match(/<section[^>]*aria-labelledby="research-background">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  for (const needle of [
+    "2023–2025", "2019–2021", "2015–2016", "Making Cents International, a DAI subcontractor",
+    "https://doi.org/10.1353/jda.2016.0153", "https://www.jstor.org/stable/26415516",
+    "https://www.nupi.no/admin/publikasjoner/cristin-pub/listening-to-aid-recipients",
+    "https://doi.org/10.15722/jds.17.03.201903.41", "historical author affiliations",
+    "Neither is presented as a current employer", "https://mt.osce-academy.kg/handle/123456789/326"
+  ]) assert.ok(section.includes(needle), needle);
+  const person = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]).mainEntity;
+  assert.equal(person.jobTitle, "Independent researcher and programme management specialist");
+  for (const link of person.sameAs) assert.ok(section.includes('href="' + link + '"'), link);
+  for (const path of ["/research/data-center-power-readiness-kazakhstan-memphis", "/research/ai-agent-security-gateway"]) {
+    assert.ok(section.includes('href="' + path + '"'), path);
+    assert.equal((await request(host + path, { accept: "text/html" })).status, 200);
+  }
+});
+
 test("only Agenda publishes the portfolio and both humans and agents can discover it", async () => {
   const [home, sitemap, llms, robots, legacy, slash] = await Promise.all([
     request(host + "/", { accept: "text/html" }), request(host + "/sitemap.xml"),
