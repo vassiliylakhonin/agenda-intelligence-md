@@ -643,6 +643,51 @@ def _numeric_clauses(text: str) -> list[str]:
     return [text]
 
 
+# Narrow English cues, not generic semantic event extraction. Bind a full
+# calendar date only when a supported event explicitly precedes it.
+_DATED_EVENT = re.compile(
+    r"\b(?:(?P<registration>open(?:ed|s)? for registration|registration (?:began|opened|opens))"
+    r"|(?P<launch>launch(?:ed|es)?|went live|goes live)) on\s*$"
+)
+_EVENT_COORDINATOR = re.compile(r"^[,;]?\s*(?:and\s+|but\s+)?")
+_UNCONFIRMED_EVENT = re.compile(
+    r"\b(?:not|never|if|unless|would|will|might|may|should|could|must|shall|planned|scheduled|expected|proposed)\b"
+    r"|\b(?:was|were|is|are|set) to be\b"
+)
+_EVENT_AUXILIARY = re.compile(r"(?:^|\s)(?:(?:has|have|had) (?:been )?|was|were|is|are)\s*$")
+
+
+@dataclass(frozen=True)
+class _EventDate:
+    role: str
+    key: str
+    subject: frozenset[str]
+
+
+def _event_dates(text: str) -> tuple[_EventDate, ...]:
+    normalized = _grounded_normalize(text)
+    if not re.search(r"registrat|launch|went live|goes live", normalized):
+        return ()
+    events: list[_EventDate] = []
+    subject: frozenset[str] = frozenset()
+    offset = 0
+    for mention in _numeric_mentions(normalized):
+        if not mention["key"].startswith("numdate-"):
+            continue
+        before = normalized[offset : mention["start"]]
+        offset = mention["end"]
+        cue = _DATED_EVENT.search(before)
+        if not cue or _UNCONFIRMED_EVENT.search(before):
+            subject = frozenset()
+            continue
+        prefix = _EVENT_AUXILIARY.sub("", _EVENT_COORDINATOR.sub("", before[: cue.start()])).strip()
+        if prefix:
+            subject = frozenset(term for term in _matching_terms(prefix)[0] if not term.startswith("num"))
+        if subject:
+            events.append(_EventDate(cue.lastgroup or "", mention["key"], subject))
+    return tuple(events)
+
+
 _REPORTED_QUANTITY = re.compile(
     r"\b(?:(?:rose|grew|fell|increased|declined|decreased) (?:by )?\d{1,3}(?:\.\d{1,8})?% to"
     r"|reached|totalled|totaled|stood at|was|were) "
@@ -710,7 +755,51 @@ class _IndexedDocument:
     table_anchors: frozenset[str]
     sentence_polarity_terms: tuple[frozenset[str], ...]
     explicit_polarity: dict[str, set[bool]]
+    dated_event_sentences: tuple[tuple[_EventDate, ...], ...]
     reported_quantities: dict[tuple[str, str], set[Decimal]]
+
+
+# These cues cover an intentionally narrow English actor/action/object pattern.
+# A completed verb in a regulation's directive is not evidence of execution.
+_EXECUTION_VERBS = {"implement": "implemented", "launch": "launched", "deploy": "deployed"}
+_COMPLETED_VERBS = {past: base for base, past in _EXECUTION_VERBS.items()}
+_EXECUTION = re.compile(rf"^(?P<actor>[^,;:]+?) (?P<verb>{'|'.join(_COMPLETED_VERBS)}) (?P<object>.+)$")
+_DIRECTIVE = re.compile(
+    r"^(?P<actor>[^,;:]+?) "
+    r"(?:(?:was|were|is|are|has been|have been) (?:instructed|ordered|required|directed) to|must|shall) "
+    rf"(?:take steps to )?(?P<verb>{'|'.join(_EXECUTION_VERBS)}) (?P<object>.+)$"
+)
+_ISO_DATE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+_DATED_PREFIX = re.compile(rf"^on {_ISO_DATE}, ")
+_DATED_SUFFIX = re.compile(rf" on {_ISO_DATE}$")
+
+
+def _execution_key(text: str, *, directive: bool = False, source: bool = False) -> tuple[str, str, str] | None:
+    text = " ".join(text.casefold().split()).rstrip(".")
+    if source:
+        text = _DATED_PREFIX.sub("", text)
+    match = (_DIRECTIVE if directive else _EXECUTION).fullmatch(text)
+    if not match:
+        return None
+    actor, verb, object_text = match.group("actor", "verb", "object")
+    if source:
+        object_text = _DATED_SUFFIX.sub("", object_text)
+    return actor, verb if directive else _COMPLETED_VERBS[verb], object_text
+
+
+def _same_directed_action(claim: tuple[str, str, str], directive: tuple[str, str, str] | None) -> bool:
+    if directive is None or claim[:2] != directive[:2]:
+        return False
+    if claim[2] == directive[2]:
+        return True
+    # A directive may specify an extra system or implementation detail. Only
+    # relax the warning side, not the separate confirmation of execution.
+    claim_words = re.findall(r"\w+", claim[2])
+    directive_words = re.findall(r"\w+", directive[2])
+    if not (4 <= len(claim_words) < len(directive_words) <= len(claim_words) + 4):
+        return False
+    words = iter(directive_words)
+    return all(word in words for word in claim_words)
 
 
 class GroundingIndex:
@@ -766,6 +855,7 @@ class GroundingIndex:
                 table_anchors=frozenset(term for _, anchor in contexts for term in anchor),
                 sentence_polarity_terms=tuple(frozenset(_polarity_terms(sentence)) for sentence in sentences),
                 explicit_polarity=explicit_polarity,
+                dated_event_sentences=tuple(_event_dates(sentence) for sentence, anchor in contexts if not anchor),
                 reported_quantities=reported_quantities,
             )
             for term in term_set:
@@ -829,6 +919,23 @@ class GroundingIndex:
             best_excerpt = best_excerpt[:297].rstrip() + "..."
         return best_excerpt
 
+    def completion_unconfirmed(self, claim_text: str, document_ids: Iterable[str]) -> bool:
+        """Same literal action appears only as a directive, never as a matching completion."""
+        key = _execution_key(claim_text)
+        if key is None:
+            return False
+        directive_seen = False
+        for document_id in document_ids:
+            document = self._documents[document_id]
+            for sentence, anchors in zip(document.sentences, document.sentence_anchors):
+                if anchors:
+                    continue
+                if _execution_key(sentence, source=True) == key:
+                    return False
+                if _same_directed_action(key, _execution_key(sentence, directive=True, source=True)):
+                    directive_seen = True
+        return directive_seen
+
     def conflicting_excerpts(
         self, claim_text: str, document_ids: Optional[Iterable[str]] = None
     ) -> tuple[list[str], list[str]]:
@@ -873,6 +980,25 @@ class GroundingIndex:
             if bool(claim_cues) != bool(source_cues):
                 conflicts.update(claim_cues | source_cues)
         return sorted(conflicts)
+
+    def _event_date_override(self, event: _EventDate, candidate_ids: list[str]) -> Optional[bool]:
+        """Decide only an explicit competition between event roles for the same subject."""
+        supported = False
+        other_role = False
+        date_taken_by_other_role = False
+        for source in candidate_ids:
+            for events in self._documents[source].dated_event_sentences:
+                for observed in events:
+                    if not event.subject.issubset(observed.subject):
+                        continue
+                    if observed.role == event.role:
+                        supported |= observed.key == event.key
+                    else:
+                        other_role = True
+                        date_taken_by_other_role |= observed.key == event.key
+        if date_taken_by_other_role or (supported and other_role):
+            return supported
+        return None
 
     def match(self, claim_text: str, document_ids: Optional[Iterable[str]] = None) -> GroundingMatch:
         """Match a claim against all documents or a caller-selected subset."""
@@ -966,6 +1092,13 @@ class GroundingIndex:
                 elif len(report_periods) > 1:
                     unmatched.update(mention["display"] for mention in mentions if mention["key"] in report_periods)
             facts = set().union(*closest_facts)
+            if not clause_labels:
+                for event in _event_dates(clause):
+                    decision = self._event_date_override(event, candidate_ids)
+                    if decision is False:
+                        facts.discard(event.key)
+                    elif decision is True:
+                        facts.add(event.key)
             rounded_start = self._rounded_quantity_start(clause, candidate_ids) if self._allow_report_rounding else None
             unmatched.update(
                 mention["display"]

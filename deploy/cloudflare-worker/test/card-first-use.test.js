@@ -30,8 +30,14 @@ test('Middle Corridor separates dossier example from name lookup without adverti
   assert.match(html, /No match does not mean clearance/);
   assert.doesNotMatch(landingHtml(req('/'), env, true), /id="counterparty-lookup-guide"/);
 
+  assert.match(html, /href="\/\?example=1#shipment-example-run"[^>]*>Run a free sample check/);
+  assert.doesNotMatch(landingHtml(req('/'), {...env, WORKER_FREE_TRIAL: '0'}, true), /href="\/\?example=1#shipment-example-run"/);
+
   const target = req('/.well-known/agent-card.json');
   const card = agentCard(target, enabled);
+  assert.equal(card.documentationUrl, origin + '/?source=agenstry#shipment-example-run');
+  assert.equal(card.x_agenda_intelligence.onboarding.agenstry_example_url, origin + '/?source=agenstry#worked-example');
+  assert.equal(agentCard(target, {...env, WORKER_FREE_TRIAL: '0'}).documentationUrl, origin + '/?source=agenstry#worked-example');
   const lookup = card.x_agenda_intelligence.counterparty_lookup;
   assert.equal(lookup.mcp_tool, 'middle_corridor_counterparty_lookup');
   assert.equal(lookup.payment_required, false);

@@ -2,6 +2,7 @@ import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { EFFECT_ACCEPTANCE_CASE_PATH } from './agent-effect-case.js';
+import { AGENT_SECURITY_GATEWAY_CASE_PATH } from './agent-security-gateway-case.js';
 import { publishedCaseListHtml } from './public-research-cases.js';
 
 export const AGENDA_PUBLIC_ORIGIN = 'https://agendamcp.dpdns.org';
@@ -18,6 +19,7 @@ export const PUBLIC_PROJECT_GROUPS = [
   ],
   ['AI output and approval checks', [
     ['Check citations and figures before publication', 'https://output-verification.agendamcp.dpdns.org/', 'Compare a draft with supplied sources. See which quotes, figures and references need a closer look.'],
+    ['AI Agent Security Gateway benchmark', AGENT_SECURITY_GATEWAY_CASE_PATH, 'Explore 20 recorded synthetic comparisons: authorization, repeat use, and independently observed effects. No live actions.'],
     ['Verify what an AI agent actually did', EFFECT_ACCEPTANCE_CASE_PATH, 'Compare duplicate writes and altered receipts with the expected effect before accepting a workflow in CI.'],
     ['Test one agent approval before launch', 'https://vizier.agendamcp.dpdns.org/playground#missing-grant', 'See what happens when an action lacks signed approval. Your application still decides whether to execute it.']
   ],
@@ -40,7 +42,7 @@ export function webPageHead({title, description, url, escapeHtml}) {
 <meta property="og:description" content="${e(description)}"><meta property="og:url" content="${e(url)}">`;
 }
 
-export function projectDirectoryHtml({origin, escapeHtml}) {
+export function projectDirectoryHtml({origin, escapeHtml, researchEnabled = false}) {
   const url = origin + PROJECT_DIRECTORY_PATH;
   const title = 'Kazakhstan logistics & Middle Corridor research | Agenda Intelligence';
   const description = 'Kazakhstan logistics and Middle Corridor research: border crossing data, eCMR XML checks, Aktau port financing and China–Europe freight quote comparisons.';
@@ -67,8 +69,8 @@ ${agendaNavCss}</style>
 <section aria-labelledby="freight-questions"><h2 id="freight-questions">Questions to resolve before booking or testing a freight exchange</h2>
 <ul><li><a href="/research/ecmr-d25a-handoff#kazakhstan-ecmr-status">eCMR in Kazakhstan: treaty status and technical acceptance checks</a><p>Separate legal status, the regional pilot concept and whether the sender and receiver can preserve the agreed data.</p></li>
 <li><a href="/research/kazakhstan-china-border-crossing-times">Which Kazakhstan–China border crossing is faster?</a><p>Compare historical CAREC figures for road and rail; they cannot establish today's queue or availability.</p></li>
-<li><a href="/research/shipment-decision-card">Compare freight quotes from China to Kazakhstan</a><p>See how a terminal-only quote changes after delivery to the same Almaty warehouse is added. Includes a separate China–Europe example and an option to request a review.</p></li></ul></section>
-<section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2><ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
+<li><a href="/research/shipment-decision-card">Compare freight quotes from China to Kazakhstan</a><p><a href="/research/shipment-decision-card?lang=zh-Hans" hreflang="zh-Hans" lang="zh-Hans">中国到阿拉木图：货运报价对比（中文）</a></p><p>See how a terminal-only quote changes after delivery to the same Almaty warehouse is added. Includes a separate China–Europe example and an option to request a review.</p></li></ul></section>
+<section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2>${researchEnabled ? '<p><a href="/research">Explore the Central Asia Corridor Research Desk and its published case studies</a>.</p>' : ''}<ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}
 <details><summary>Other tools and experiments</summary><ul><li><a href="/corridor-bankability-screener">Corridor financing scenario demo</a><p>Illustrative inputs only. Not a lender assessment.</p></li><li><a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/">Free trade evidence routing</a><p>Find the specialist review that matches a question.</p></li></ul><p><a href="${COPPER_CASE_PATH}">Copper shipment evidence example</a> · <a href="/.well-known/ai-catalog.json">Full machine-readable service catalog</a></p></details>
 <h2>Hire for a scoped review</h2><p><a href="${RESEARCH_PORTFOLIO_PATH}#freight-handoff-review">Discuss an eCMR exchange acceptance review</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#central-asia-research">Discuss a Central Asia research assignment</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#contact">General inquiries</a>. The public examples are independent. The organisations linked above are not clients or partners.</p>

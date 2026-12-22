@@ -68,6 +68,12 @@ async function handleResearchRequest(request,env) {
     }
     if(path==='/research'||path==='/research-client.js') {
       if(!['GET','HEAD'].includes(request.method))return json({code:'method_not_allowed'},405);
+      // Research is handled before the shared Worker HTTPS redirect. Keep local
+      // development and machine/client routes unchanged.
+      if(path==='/research' && url.origin==='http://agendamcp.dpdns.org') {
+        url.protocol='https:';
+        return Response.redirect(url,308);
+      }
       return new Response(request.method==='HEAD'?null:path==='/research'?RESEARCH_HTML:RESEARCH_CLIENT,{headers:{...security,
         'content-type':path==='/research'?'text/html; charset=utf-8':'text/javascript; charset=utf-8',
         'content-security-policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});

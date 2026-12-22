@@ -3,8 +3,8 @@ import { CATALOG_INPUT_PROMPT } from './catalog-demo.js';
 
 // Task-first card copy. Admission details below are derived from serving config.
 export const CARD_DESCRIPTIONS = Object.freeze({
-  "agenda": "Check a strategic-risk memo before handoff. Start with the saved memo example to see what a reviewer gets: missing citations and vague follow-ups. For a new question, use free routing to get a list of evidence to collect and a matching specialist. Routing is not an evaluation.",
-  "agent_output_verification": "Find missing citations and mismatched quotes in an AI answer using the source excerpts you supply. Start with the saved one-claim example, no wallet needed. Send the answer and excerpts to get the exact line and evidence gap to fix before a person reviews it for sharing. Not a fact check.",
+  "agenda": "Before sharing a strategic-risk memo, open Docs for a free saved example: the memo says a plan was provided but cites no evidence. See what to fix before human review. Viewing it does not run a check. The hosted memo gate flags missing references and weak follow-up; it does not independently verify sources. Free question routing collects evidence needs and suggests a specialist; routing is not an evaluation.",
+  "agent_output_verification": "Check one report number before sharing: draft 120 participants, source 102. Revise the line or supply the evidence. Open Docs for the saved fictional example; no wallet or trial attempt to view it. Supply your own excerpt to flag mismatched numbers, quotes or missing citations before a person reviews the report. Not a fact check.",
   "agentic_interaction_trust": "Start with the saved delegation example. For a new external agent request, send its claimed identity, requested action and delegation records. Get a list of what is missing for the human reviewer before granting access. Not identity verification, authentication or authorization.",
   "kazakhstan": "Before signature or shipment, open the saved Aktau–Baku dossier to see missing customs, carrier and counterparty evidence. The dossier review uses your route, cargo, counterparties and dated records. Separate option, where enabled: check one name against a dated public-list snapshot. A possible match does not verify identity, and neither operation clears a shipment.",
   "cis_secondary_sanctions": "Prepare a CIS, Caucasus or Central Asia counterparty file before onboarding. Start with the saved ownership example. Send the company name and dated records to get a list of missing identity, ownership and screening evidence. Where enabled, list matching returns possible names for a person to review, not verified identities. Not sanctions clearance.",
@@ -23,7 +23,9 @@ export function cardDescription(profile, access, fallback = '') {
   const base = CARD_DESCRIPTIONS[profile];
   if (!base) return fallback;
   const firstRequest = `A2A setup: send "${CATALOG_INPUT_PROMPT}" alone as one text part to see inputs and access without evaluating or using a trial attempt.`;
-  const description = `${base} ${firstRequest}`;
+  const browserStart = profile === 'kazakhstan' && access?.free_trial
+    ? ' In a browser, open Docs to reach the free sample run. The link itself uses no attempt.' : '';
+  const description = `${base} ${firstRequest}${browserStart}`;
   if (!access?.free_trial || access.free_routing) return description;
   const a2aTrial = `For A2A, find ${A2A_TRIAL_URI} in capabilities.extensions and send its params.status_wire_request first. Status uses no attempt; evaluation uses a shared attempt if admitted. Standard evaluations have separate admission; do not pay automatically.`;
   const statusTool = access.free_trial.mcp_status_tool;
@@ -31,9 +33,6 @@ export function cardDescription(profile, access, fallback = '') {
   if (profile !== 'agent_output_verification') {
     return `${description} No-wallet trial: call MCP ${statusTool}, then ${trialTool} with its inputSchema arguments. ${a2aTrial} Shared-network limits and configured authentication apply.`;
   }
-  const end = description.indexOf('. ');
-  const first = end < 0 ? description : description.slice(0, end + 1);
-  const rest = end < 0 ? '' : description.slice(end + 2);
   const trial = `No-wallet trial: call MCP ${statusTool}, then review_answer for findings by line or ${trialTool} for a structured claim audit. If the network allowance is exhausted, the status tool links to local review-answer. ${a2aTrial} Shared-network limits and configured authentication apply.`;
-  return [first, trial, rest].filter(Boolean).join(' ');
+  return `${base} ${firstRequest} ${trial}`;
 }

@@ -916,6 +916,8 @@ def cmd_verify_claims(args):
         )
         for item in response["results"]:
             print(f"  {item['claim_id']}: {item['verdict']} — {item['reasons'][0]}")
+        if "readiness_screen" in response:
+            print(f"  readiness_screen: {response['readiness_screen']['status']}")
     if args.strict and counts["verified"] != response["claim_count"]:
         raise SystemExit(1)
 

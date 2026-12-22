@@ -162,7 +162,7 @@ test('web raw answer, synthetic demo and correction use the real trial without f
 test('one-claim form is opt-in to the existing Output trial and begins without evidence or inferred support',async()=>quiet(async()=>{
   const ui=await browser();
   assert.ok(ui.html.includes('id="one-claim-review"'));
-  assert.ok(ui.html.includes('Check one claim against its source'));
+  assert.ok(ui.html.includes('Check one report number before sharing'));
   assert.ok(ui.html.includes('A human reviewer checks meaning, source authenticity and factual accuracy.'));
   assert.ok(ui.html.includes('href="#citation-claim"'));
   assert.ok(ui.html.includes('The allowance does not reset daily; shared daily capacity also applies.'));
@@ -285,7 +285,6 @@ test('numeric example links to real trial stages without spending allowance on o
     assert.match(beacon.demo_trace_id, /^[a-f0-9-]{36}$/);
 
     const quote = 'The Orchid cable spans 2 kilometers.';
-    assert.ok(ui.html.includes(quote));
     ui.elements['citation-claim'].value = 'The Orchid cable spans 2 meters.';
     ui.elements['citation-source'].value = quote;
     ui.elements['citation-quote'].value = quote;
@@ -344,14 +343,16 @@ test('Agenstry citation example links open, load and completed review without sp
     assert.match(ui.html,/href="[^"]+#install-without-a-checkout">Review a full answer locally/);
     assert.deepEqual(ui.requests.map(request=>request.url),['/telemetry/worked-example']);
     assert.equal(ui.requests[0].init.body,undefined);
+    assert.match(ui.html,/Saved fictional example: draft 120 participants, source 102/);
+    assert.match(ui.html,/revise the draft to 102; otherwise supply the dated excerpt that supports 120/);
     assert.equal(ui.elements['raw-answer'].value,'');
     assert.match(ui.html,/onclick="loadNumericExample\(\)"/);
     ui.elements['raw-answer'].focus=()=>{};
     await ui.context.loadNumericExample();
     assert.equal(ui.elements['raw-answer-details'].open,true);
     assert.equal(ui.elements['raw-numeric'].checked,true);
-    assert.match(ui.elements['raw-answer'].value,/2 meters.*\[s1\]/);
-    assert.match(ui.elements['raw-source'].value,/2 kilometers/);
+    assert.match(ui.elements['raw-answer'].value,/120 participants.*\[s1\]/);
+    assert.match(ui.elements['raw-source'].value,/102 participants/);
     assert.deepEqual(ui.requests.map(r=>r.url),['/telemetry/worked-example','/telemetry/worked-example']);
     const steps=events.filter(e=>['worked_example','numeric_example_loaded'].includes(e?.step));
     assert.deepEqual(steps.map(e=>e.step),['worked_example','numeric_example_loaded']);
@@ -368,11 +369,15 @@ test('Agenstry citation example links open, load and completed review without sp
     assert.deepEqual(stages.map(e=>e.stage),['request_received','request_validated','preview_completed']);
     assert.ok(stages.every(e=>e.demo_trace_id===trace));
     assert.equal(new Set(stages.map(e=>e.attempt_id)).size,1);
-    assert.ok(!JSON.stringify([...steps,...stages]).includes('The Orchid'));
-    ui.elements['raw-answer'].value='Keep my own draft [s1]';
+    assert.doesNotMatch(JSON.stringify([...steps,...stages]), /workshop|participants/);
+    ui.elements['raw-answer'].value='The workshop had 102 participants. [s1]';
     await ui.context.loadNumericExample();
-    assert.equal(ui.elements['raw-answer'].value,'Keep my own draft [s1]');
+    assert.equal(ui.elements['raw-answer'].value,'The workshop had 102 participants. [s1]');
     assert.equal(ui.requests.length,3);
+    await ui.context.runRawReview({preventDefault(){}});
+    assert.doesNotMatch(ui.elements['raw-result'].textContent,/number_absent_from_cited_sources/);
+    assert.equal(ui.requests.at(-1).init.headers['x-agenda-review-flow'],undefined,'edited input is not a synthetic replay');
+    assert.equal(ui.requests.at(-1).init.headers['x-example-trace-id'],trace,'same-page follow-through stays attributable');
   } finally {console.log=old;}
 });
 

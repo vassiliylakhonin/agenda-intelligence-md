@@ -29,6 +29,7 @@ from agenda_intelligence.grounding import (
     _quote_check,
 )
 
+from . import power_readiness
 from .critical_minerals import STAGE_TIERS, review_mineral_dossier
 from .derived_numbers import check_derivations
 from .evaluation_contract import evaluation_contract
@@ -1179,6 +1180,17 @@ def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = 
             if "lexical_support_confusable_identifier" in consistency:
                 add_action(f"Review distinct Cyrillic/Latin confusable identifier spelling in claim {claim_id}.")
 
+        completion_unconfirmed = lexical_status == "supported" and source_index.completion_unconfirmed(
+            claim["text"], valid_source_ids
+        )
+        if completion_unconfirmed:
+            lexical_status = "weak"
+            review_issues.append("lexical_support_completion_unconfirmed")
+            add_action(
+                f"Claim {claim_id} reports completion, but the matching text directs that action. "
+                "Supply a dated record that confirms completion, or describe it as a directive."
+            )
+
         if polarity_conflict:
             review_issues.append("lexical_support_polarity_mismatch")
             add_action(
@@ -1186,7 +1198,7 @@ def check_evidence_packet(request_json: dict, *, _allow_report_rounding: bool = 
                 f"disagree on negation ({', '.join(polarity_conflict)}); confirm the claim "
                 f"asserts what the source asserts."
             )
-        elif lexical_status == "weak" and not affirmative:
+        elif lexical_status == "weak" and not affirmative and not completion_unconfirmed:
             review_issues.append("lexical_support_weak")
             add_action(f"Review the claim-to-source mapping for claim {claim_id}; lexical support is weak.")
         elif lexical_status == "unsupported" and valid_source_ids:
@@ -1368,6 +1380,11 @@ def build_repair_prompt(request_json: dict, response_json: dict | None = None) -
                     "disagree on polarity (negation/denial cues). "
                     "Verify that the claim asserts what the source asserts."
                 )
+            elif issue == "lexical_support_completion_unconfirmed":
+                lines.append(
+                    "- **Completion Unconfirmed**: The matching text directs an action. "
+                    "Cite a dated record of its completion, or describe it as a directive."
+                )
             elif issue == "explicit_evidence_conflict":
                 lines.append(
                     "- **Conflicting Excerpts**: Supplied excerpts assert and deny the same plainly stated "
@@ -1428,6 +1445,12 @@ def verify_claims(request_json: dict) -> dict:
     if len(set(claim_ids)) != len(claim_ids):
         return {"implemented": True, "valid": False, "errors": ["duplicate claim_id values"], "response": None}
 
+    readiness = request_json.get("readiness_profile") == power_readiness.PROFILE
+    if readiness:
+        errors = power_readiness.profile_errors(request_json)
+        if errors:
+            return {"implemented": True, "valid": False, "errors": errors, "response": None}
+
     try:
         as_of = date.fromisoformat(request_json["as_of"])
         retrieved_dates = {
@@ -1469,6 +1492,14 @@ def verify_claims(request_json: dict) -> dict:
                 if jurisdiction and jurisdiction not in item.get("jurisdictions", []):
                     excluded.append({"evidence_id": evidence_id, "reason": "jurisdiction_mismatch"})
                     continue
+                if (
+                    readiness
+                    and claim["claim_id"] in power_readiness.CRITERIA
+                    and item["stance"] == "supports"
+                    and not power_readiness.relevant_support(item, claim["claim_id"])
+                ):
+                    excluded.append({"evidence_id": evidence_id, "reason": "readiness_document_kind_mismatch"})
+                    continue
                 candidates.append(item)
                 used.append(evidence_id)
 
@@ -1481,6 +1512,16 @@ def verify_claims(request_json: dict) -> dict:
             elif contradict_groups:
                 verdict = "contradicted"
                 reasons.append("current authoritative evidence contradicts the claim")
+            elif (
+                readiness
+                and claim["claim_id"] in power_readiness.CRITERIA
+                and support_groups
+                and not power_readiness.role_independence(
+                    [i for i in authoritative if i["stance"] == "supports"], claim["claim_id"]
+                )
+            ):
+                verdict = "partially_supported"
+                reasons.append("required document and independent review roles are not supported by distinct groups")
             elif len(support_groups) >= claim["min_independent_sources"]:
                 verdict = "verified"
                 reasons.append("fresh independent authoritative support meets the declared threshold")
@@ -1525,6 +1566,15 @@ def verify_claims(request_json: dict) -> dict:
         ],
         "provenance": _run_provenance(request_json, "claim-verification-response.schema.json"),
     }
+    if readiness:
+        response["readiness_screen"] = power_readiness.screen(results)
+        response["limitations"].append(
+            "The data-center profile checks caller-classified document types, identity and evidence thresholds only; "
+            "it does not authenticate documents, calculate power or uptime, "
+            "assess engineering safety, or grant approvals. "
+            "Retrieval freshness is not the date of underlying evidence."
+        )
+
     checked = _validate_json(response, "claim-verification-response.schema.json")
     return {
         "implemented": True,

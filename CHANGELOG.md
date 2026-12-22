@@ -4,6 +4,10 @@
 
 - Explain CIS snapshot failures in the MCP monitor and offline report. Show an age overrun alongside an EU coverage hold when both apply. The freshness gate and exit codes are unchanged.
 
+- Keep explicit registration-opening and launch dates attached to the corresponding event in the local evidence-packet checker. A date for a different event on the same system is not support. Hosted workers are unchanged.
+
+- Route matching English implementation, launch, or deployment directives to source review when a claim says the work is complete and the cited excerpts do not report completion. The local evidence-packet checker still does not verify factuality. Hosted workers are unchanged.
+
 - Keep numeric evidence and diagnostic spans tied to explicit numbered labels. An extra invoice or terminal ID can accompany a warehouse price. A competing warehouse ID in the same clause still requires review. This is a lexical check.
 
 - Add a reference map for all six CAREC corridors and named source plans for the China–Kyrgyzstan checkpoints, the China–Kyrgyzstan–Uzbekistan railway and M41 in Surkhandarya, alongside the existing Trans-Caspian plan. Add Kyrgyz Customs, the Kyrgyz Cabinet, the Uzbekistan Roads Committee, the World Bank documents host and CAREC CPMM to the bounded research catalog. Record coarse source and draft stages without logging requests or identifiers. Reference-only requests do not start a job; no deployment, quota or pricing change is implied by the repository update.

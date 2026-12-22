@@ -283,7 +283,9 @@ def validate_examples() -> None:
             validate_with_schema(path, audit_schema, "evidence-audit")
         elif path.is_relative_to(ROOT / "examples" / "grounded-check"):
             validate_with_schema(path, grounded_check_schema, "grounded-check-request")
-        elif path.is_relative_to(ROOT / "examples" / "claim-verification"):
+        elif path.is_relative_to(ROOT / "examples" / "claim-verification") or path.is_relative_to(
+            ROOT / "examples" / "data-center-power-readiness"
+        ):
             validate_with_schema(path, claim_verification_schema, "claim-verification-request")
         elif path.is_relative_to(ROOT / "examples" / "evidence-packet"):
             validate_with_schema(path, evidence_packet_schema, "evidence-packet-request")
