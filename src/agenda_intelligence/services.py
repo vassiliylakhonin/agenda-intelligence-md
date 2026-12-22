@@ -1570,7 +1570,8 @@ def verify_claims(request_json: dict) -> dict:
         response["readiness_screen"] = power_readiness.screen(results)
         response["limitations"].append(
             "The data-center profile checks caller-classified document types, identity and evidence thresholds only; "
-            "it does not authenticate documents, calculate power or uptime, assess engineering safety, or grant approvals. "
+            "it does not authenticate documents, calculate power or uptime, "
+            "assess engineering safety, or grant approvals. "
             "Retrieval freshness is not the date of underlying evidence."
         )
 

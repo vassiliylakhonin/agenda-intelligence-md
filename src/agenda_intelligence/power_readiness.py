@@ -1,4 +1,5 @@
 """Bounded, opt-in evidence screen; not a power system or certification model."""
+
 from __future__ import annotations
 
 PROFILE = "data_center_power_v1"

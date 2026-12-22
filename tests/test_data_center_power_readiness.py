@@ -1,11 +1,12 @@
 """Opt-in bounded verification profile; synthetic controls are not real claims."""
+
 import copy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 from agenda_intelligence.power_readiness import CRITERIA, PROFILE
 from agenda_intelligence.services import verify_claims
@@ -20,19 +21,32 @@ def synthetic():
     request = {"as_of": "2026-12-22", "readiness_profile": PROFILE, "claims": [], "evidence": []}
     for criterion, (text, kind) in CRITERIA.items():
         ids = [f"{criterion}-owner", f"{criterion}-reviewer"]
-        request["claims"].append({
-            "claim_id": criterion, "claim_text": text, "claim_kind": "world_fact",
-            "subject_identifiers": ["synthetic:site-1"], "jurisdiction": "KZ", "evidence_ids": ids,
-            "freshness_horizon_days": 30, "min_independent_sources": 2,
-        })
+        request["claims"].append(
+            {
+                "claim_id": criterion,
+                "claim_text": text,
+                "claim_kind": "world_fact",
+                "subject_identifiers": ["synthetic:site-1"],
+                "jurisdiction": "KZ",
+                "evidence_ids": ids,
+                "freshness_horizon_days": 30,
+                "min_independent_sources": 2,
+            }
+        )
         for eid, role in zip(ids, [kind, "independent_review"]):
-            request["evidence"].append({
-                "evidence_id": eid, "stance": "supports", "source_class": "primary",
-                "source_group": eid, "retrieved_at": "2026-12-22",
-                "subject_identifiers": ["synthetic:site-1"], "jurisdictions": ["KZ"],
-                "readiness_document": {"criterion": criterion, "kind": role},
-                "summary": "Fictional test fixture; no external fact asserted.",
-            })
+            request["evidence"].append(
+                {
+                    "evidence_id": eid,
+                    "stance": "supports",
+                    "source_class": "primary",
+                    "source_group": eid,
+                    "retrieved_at": "2026-12-22",
+                    "subject_identifiers": ["synthetic:site-1"],
+                    "jurisdictions": ["KZ"],
+                    "readiness_document": {"criterion": criterion, "kind": role},
+                    "summary": "Fictional test fixture; no external fact asserted.",
+                }
+            )
     return request
 
 
@@ -42,8 +56,9 @@ class TestDataCenterPowerReadiness(unittest.TestCase):
         self.assertTrue(response["valid"], response)
         report = response["response"]["readiness_screen"]
         self.assertEqual(report["unresolved_criteria"], missing)
-        self.assertEqual(report["status"], "review_required" if missing else
-                         "evidence_threshold_met_human_review_required")
+        self.assertEqual(
+            report["status"], "review_required" if missing else "evidence_threshold_met_human_review_required"
+        )
         self.assertTrue(report["human_review_required"])
         self.assertTrue(report["not_certification"])
         return response["response"]
@@ -106,9 +121,13 @@ class TestDataCenterPowerReadiness(unittest.TestCase):
         self.review(r, ["power"])
 
     def test_downgraded_claim_rejected(self):
-        for field, value in (("min_independent_sources", 1), ("freshness_horizon_days", 31),
-                             ("claim_kind", "prediction"), ("claim_text", "Any other claim"),
-                             ("subject_identifiers", ["synthetic:other-site"])):
+        for field, value in (
+            ("min_independent_sources", 1),
+            ("freshness_horizon_days", 31),
+            ("claim_kind", "prediction"),
+            ("claim_text", "Any other claim"),
+            ("subject_identifiers", ["synthetic:other-site"]),
+        ):
             with self.subTest(field=field):
                 r = synthetic()
                 r["claims"][0][field] = value
@@ -128,17 +147,39 @@ class TestDataCenterPowerReadiness(unittest.TestCase):
         self.assertEqual(response["results"][0]["verdict"], "verified")
 
     def test_cli_public_entrypoint(self):
-        p = subprocess.run([sys.executable, "-m", "agenda_intelligence.cli", "verify-claims",
-                            str(REAL_PATH), "--format", "json", "--strict"],
-                           env=ENV, capture_output=True, text=True)
+        p = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "agenda_intelligence.cli",
+                "verify-claims",
+                str(REAL_PATH),
+                "--format",
+                "json",
+                "--strict",
+            ],
+            env=ENV,
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(p.returncode, 1)
         self.assertEqual(json.loads(p.stdout)["readiness_screen"]["status"], "review_required")
 
     def test_mcp_public_entrypoint(self):
-        req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
-            "name": "verify_claims", "arguments": {"request_json": REAL}}}
-        p = subprocess.run([sys.executable, "-m", "agenda_intelligence.mcp_stdio"],
-                           input=json.dumps(req) + "\n", env=ENV, capture_output=True, text=True, check=True)
+        req = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": "verify_claims", "arguments": {"request_json": REAL}},
+        }
+        p = subprocess.run(
+            [sys.executable, "-m", "agenda_intelligence.mcp_stdio"],
+            input=json.dumps(req) + "\n",
+            env=ENV,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
         result = json.loads(p.stdout)["result"]
         response = result.get("structuredContent") or json.loads(result["content"][0]["text"])
         self.assertTrue(response["valid"])

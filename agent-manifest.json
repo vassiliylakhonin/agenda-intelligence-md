@@ -503,6 +503,7 @@
                   "type": "string",
                   "format": "date"
                 },
+                "readiness_profile": {},
                 "claims": {
                   "type": "array",
                   "minItems": 1,
