@@ -114,3 +114,24 @@ test('Gulf Chinese renderer uses current snapshot classification for stale and u
   assert.equal((h.match(/data-count=/g)||[]).length,1);
   assert.match(h,/无法提供同一口径的周度比较/);
 });
+
+test('Gulf sitemap includes both self-canonical HTML translations and excludes JSON/other hosts', async () => {
+  const response = await get('/sitemap.xml');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^application\/xml/);
+  const sitemap = await response.text();
+  const entries = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  assert.deepEqual(entries, [origin + '/', origin + path, origin + zhPath]);
+  assert.ok(!sitemap.includes(jsonPath));
+  const alias = await get('/sitemap.xml', 'GET', env, 'https://gulf-maritime-exposure-a2a.vassiliy-lakhonin.workers.dev');
+  assert.equal(alias.status, 308);
+  assert.equal(alias.headers.get('location'), origin + '/sitemap.xml');
+  for (const [otherEnv, otherOrigin] of [
+    [{AGENT_PROFILE:'agenda'}, 'https://agendamcp.dpdns.org'],
+    [{AGENT_PROFILE:'agent_output_verification'}, 'https://output-verification.agendamcp.dpdns.org']
+  ]) {
+    const other = await get('/sitemap.xml', 'GET', otherEnv, otherOrigin);
+    const xml = await other.text();
+    assert.ok(!xml.includes(path) && !xml.includes(zhPath));
+  }
+});

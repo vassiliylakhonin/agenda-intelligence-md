@@ -4,7 +4,8 @@ import { handleRequest } from '../src/index.js';
 
 const aliases = [
   ['https://agenda-intelligence-a2a.vassiliy-lakhonin.workers.dev', 'https://agendamcp.dpdns.org'],
-  ['https://corridor-sanctions-assistant-a2a.vassiliy-lakhonin.workers.dev', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org']
+  ['https://corridor-sanctions-assistant-a2a.vassiliy-lakhonin.workers.dev', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org'],
+  ['https://middle-corridor-deal-risk-gate-a2a.vassiliy-lakhonin.workers.dev', 'https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org']
 ];
 const html = { accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' };
 const probe = (url, options = {}) => handleRequest(new Request(url, options));
@@ -90,7 +91,7 @@ test('official Bing verification XML is a canonical-root GET/HEAD file without A
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
   assert.equal((await probe(root + path, { method: 'POST' })).status, 404);
-  for (const origin of [aliases[0][0], ...aliases[1], 'https://output-verification.agendamcp.dpdns.org']) {
+  for (const origin of [aliases[0][0], ...aliases.slice(1).flat(), 'https://output-verification.agendamcp.dpdns.org']) {
     assert.equal((await probe(origin + path)).status, 404);
   }
 });
@@ -111,7 +112,7 @@ test('IndexNow ownership file returns exact UTF-8 key only on canonical Agenda G
   assert.equal(await head.text(), '');
   assert.equal((await probe(root + path, { method: 'POST' })).status, 404);
   assert.equal((await probe(root + '/00000000000000000000000000000000.txt')).status, 404);
-  for (const origin of [aliases[0][0], ...aliases[1], 'https://output-verification.agendamcp.dpdns.org']) {
+  for (const origin of [aliases[0][0], ...aliases.slice(1).flat(), 'https://output-verification.agendamcp.dpdns.org']) {
     assert.equal((await probe(origin + path)).status, 404);
   }
 });
@@ -149,7 +150,7 @@ test('Agenda overview is unconditional HTML and duplicates the editorial home wi
     assert.ok(Number.isFinite(Date.parse(healthCheck)));
     assert.deepEqual(rootHealth, health);
   }
-  for (const origin of [aliases[0][0], ...aliases[1]]) {
+  for (const origin of [aliases[0][0], ...aliases.slice(1).flat()]) {
     assert.equal((await probe(origin + '/overview')).status, 404);
   }
   const response = await probe(root + '/project-directory', { headers: { accept: '*/*' } });
@@ -177,7 +178,7 @@ test('canonical Agenda sitemap promotes only the HTML overview and canonical ban
   const robots = await (await probe(root + '/robots.txt')).text();
   assert.ok(robots.includes(`Sitemap: ${root}/sitemap.xml`));
   assert.match(robots, /Content-Signal: ai-train=no, search=yes, ai-input=yes/);
-  for (const origin of [aliases[0][0], ...aliases[1]]) {
+  for (const origin of [aliases[0][0], ...aliases.slice(1).flat()]) {
     const alternateXml = await (await probe(origin + '/sitemap.xml')).text();
     assert.ok(!alternateXml.includes('/overview</loc>'));
   }
