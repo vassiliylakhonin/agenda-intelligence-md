@@ -409,3 +409,52 @@ test('all new service contact links can be counted by their bounded offer and MC
   assert.equal(rows.length,5);
   assert.ok(!JSON.stringify(rows).includes('private'));
 });
+
+test('npm Proxy and Vizier worker referrals are explicit bounded tags, not caller identities', async () => {
+  const run = (search, referrer = '', navigator = {}, window = {}) => {
+    const sent = [], listeners = {};
+    vm.runInNewContext(portfolioScript, {
+      URL, URLSearchParams, navigator, window, location:{search,hash:'#mcp-a2a-review'},
+      document:{referrer, visibilityState:'visible',addEventListener:(name,fn)=>{listeners[name]=fn;}},
+      fetch:(url,init)=>{sent.push({url,...init});return Promise.resolve();}
+    });
+    const click = isTrusted => listeners.click?.({type:'click',isTrusted,
+      target:{closest:()=>({dataset:{portfolioAction:'email_mcp_review'}})}});
+    click(false); click(true); click(true);
+    assert.ok(sent.every(event=>event.url===PORTFOLIO_EVENT && event.credentials==='omit' && event.referrerPolicy==='origin'));
+    return sent.map(event=>JSON.parse(event.body));
+  };
+
+  const expectations = [
+    ['?src=npm_proxy&private=discarded','https://github.com/private','npm_proxy'],
+    ['?utm_source=vizier_worker&private=discarded','','vizier_worker'],
+    ['?src=npm_proxy&utm_source=vizier_worker','','npm_proxy'],
+    ['?src=npm_proxy_private','','unknown'],
+    ['', 'https://vizier.agendamcp.dpdns.org/private','agenda'],
+    ['?src=vizier_worker&owner_test=1','','owner_test'],
+  ];
+  for (const [search,referrer,source] of expectations) {
+    const sent = run(search,referrer);
+    assert.deepEqual(sent,['page_view','email_mcp_review'].map(action=>({action,source,entry:'mcp_review'})));
+    const rows = [];
+    for (const body of sent) {
+      assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(body)),origin,row=>rows.push(row))).status,204);
+    }
+    const event = source==='owner_test' ? 'agenda_portfolio_engagement_test' : 'agenda_portfolio_engagement';
+    assert.deepEqual(rows,sent.map(body=>({event,event_version:1,...body})));
+  }
+  for (const [navigator,window] of [[{globalPrivacyControl:true},{}],[{doNotTrack:'1'},{}],[{}, {doNotTrack:'1'}],[{webdriver:true},{}]]) {
+    assert.deepEqual(run('?src=npm_proxy','',navigator,window),[]);
+  }
+  const payload={action:'email_mcp_review',source:'vizier_worker',entry:'mcp_review'};
+  for (const body of [{...payload,source:'vizier_worker_private'}, {...payload,identifier:'discarded'}]) {
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(body)),origin,()=>assert.fail())).status,400);
+  }
+  for (const header of [{'sec-gpc':'1'},{dnt:'1'}]) {
+    assert.equal((await recordPortfolioEvent(invoke(JSON.stringify(payload),header),origin,()=>assert.fail())).status,204);
+  }
+  const html = await (await handleRequest(new Request(origin+'/work-with-vassiliy?src=npm_proxy#mcp-a2a-review'))).text();
+  assert.match(html,/id="mcp-a2a-review"/);
+  assert.match(html,/data-portfolio-action="email_mcp_review" href="mailto:/);
+  assert.match(html,/<link rel="canonical" href="https:\/\/agendamcp\.dpdns\.org\/work-with-vassiliy">/);
+});

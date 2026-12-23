@@ -1,6 +1,7 @@
 // Private read-only rollup of independent event populations. No raw data,
 // caller identifiers, user agents, prompts, contact details or IDs are printed.
 import { pathToFileURL } from 'node:url';
+import { normalizePortfolioSource } from '../src/portfolio-analytics.js';
 const EVENTS = ['agenda_intelligence_a2a_funnel','agenda_intelligence_a2a_usage','agenda_portfolio_engagement'];
 const EXTERNAL = new Set(['external','unsigned_external']);
 const EXCLUDED_TRAFFIC = new Set(['self_test','owner_synthetic','benchmark_probe','verification_probe','machine_probe']);
@@ -45,9 +46,11 @@ export function summarizeCommercialFunnel(rows) {
       }
     }
     if (row.event===EVENTS[2] && row.event_version===1 && row.source!=='owner_test') {
-      if (row.action==='page_view') increment('portfolio_page_view','agenda',row.entry,row.source);
-      if (EMAIL_ACTIONS.has(row.action)) increment('email_link_click','agenda',row.action,row.source);
-      if (['ecmr_contact_click','copper_contact_click','mointy_contact_click','contact_section'].includes(row.action)) increment('contact_page_link_click','agenda',row.action,row.source);
+      // A source label is an explicit/referrer category, not a verified installation or lead.
+      const origin = normalizePortfolioSource(row.source, row.entry);
+      if (row.action==='page_view') increment('portfolio_page_view','agenda',row.entry,origin);
+      if (EMAIL_ACTIONS.has(row.action)) increment('email_link_click','agenda',row.action,origin);
+      if (['ecmr_contact_click','copper_contact_click','mointy_contact_click','contact_section'].includes(row.action)) increment('contact_page_link_click','agenda',row.action,origin);
     }
   }
   return [...counts].sort(([a],[b])=>a.localeCompare(b)).map(([key,count])=>({stage:key.split('\t')[0],profile:key.split('\t')[1],label:key.split('\t')[2],origin:key.split('\t')[3],count}));
