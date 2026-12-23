@@ -31,6 +31,7 @@ import { marketEntryView, marketEntryViewHtml, marketEntryProgress, marketEntryP
 import { cisReviewView, cisReviewViewHtml } from './cis-review-view.js';
 import { parseCounterpartyCsv, prepareBatch } from './cis-batch.js';
 import { serviceOffersHtml } from './service-offers.js';
+import { profileHumanReview, profileHumanReviewHtml } from './profile-human-review.js';
 import { projectHandoffValue, prepareHandoff, handoffHtml, HANDOFF_CLIENT_SCRIPT } from './handoff.js';
 // Browser presentation only. Runtime decisions are supplied by the controller.
 import { BASE_USDC_WALLET, DOCS_URL, PACKAGE_URL, REPOSITORY_URL, SUPPORT_CONTACT_EMAIL, SUPPORT_HOURS_LOCAL, VERSION, MIDDLE_CORRIDOR_DOCS_URL, TIER_MICRO_CHECK_USDC_AMOUNT, TIER_MICRO_DISPUTE_USDC_AMOUNT, TIER_PRO_USDC_AMOUNT } from "./profiles.js";
@@ -84,6 +85,8 @@ function landingHtml(request, env, externalClient = false) {
   const freeTrial = !routingTool && outputTrialEnabled(profile, env);
   const trialTerms = freeTrial ? outputTrialTerms(profile, env) : null;
   const freeFinancialEvaluation = financialGuardFreePilot(profile, env);
+  const humanReview = profileHumanReview(profile);
+  const humanReviewLink = humanReview ? '<a href="#profile-human-next-step">Scope this kind of human review</a>' : '<a href="#scoped-services">Scope a human review</a>';
 
   const access = hostedAccess(profile, env, canonicalOrigin);
   const amount = evaluationAmount(profile, workedTool(profile));
@@ -93,7 +96,9 @@ function landingHtml(request, env, externalClient = false) {
       : 'Question routing is free, without a trial attempt. The selected specialist has separate access terms.'
     : access.billing_mode === 'pay_per_call'
       ? `${freeTrial ? `${trialTerms.attempts_per_network} free checks per network for this campaign, then` : 'No free live trial enabled here;'} ${amount} USDC per paid check on Base.`
-      : `Base calls are free${rateLimitPerHour(env) && env.AGENDA_USAGE ? `, up to ${rateLimitPerHour(env)} per hour (best effort)` : ''}; optional paid tools have separate prices.`;
+      : freeFinancialEvaluation
+        ? `Standard evaluation is free during the pilot${rateLimitPerHour(env) && env.AGENDA_USAGE ? `, up to ${rateLimitPerHour(env)} per hour (best effort)` : ''}.`
+        : `Base calls are free${rateLimitPerHour(env) && env.AGENDA_USAGE ? `, up to ${rateLimitPerHour(env)} per hour (best effort)` : ''}; optional paid tools have separate prices.`;
   const structuredData = {
     '@context': 'https://schema.org', '@type': ['SoftwareApplication', 'WebAPI'],
     name: card.name, url: canonicalPage, description: PRODUCT_WORKFLOWS[profile]?.get || card.name,
@@ -205,7 +210,7 @@ function landingHtml(request, env, externalClient = false) {
     ${profile === 'market_entry_readiness' ? '<div id="market-entry-review-view" aria-live="polite"></div>' : ''}
     ${['agent_financial_guard','dual_use_technology_export','corridor_sanctions_assistant'].includes(profile) ? '<div id="fleet-review-view" aria-live="polite"></div>' : ''}
     ${profile === 'm2m_escrow_arbiter' ? '<div id="escrow-review-view" aria-live="polite"></div>' : ''}
-    ${freeTrial ? '<div id="profile-followthrough" hidden><h3>Choose your next step</h3><p>Use the result to collect one missing piece of evidence, then review a revision when ready. Each admitted rerun uses another attempt; changing input does not restore a spent allowance.</p><button type="button" onclick="agendaNextSteps.revise()">Review a revision — no submission</button> · <a href="#scoped-services">Scope a human review</a></div>' : ''}
+    ${freeTrial ? `<div id="profile-followthrough" hidden><h3>Choose your next step</h3><p>Use the result to collect one missing piece of evidence, then review a revision when ready. Each admitted rerun uses another attempt; changing input does not restore a spent allowance.</p><button type="button" onclick="agendaNextSteps.revise()">Review a revision — no submission</button> · ${humanReviewLink}</div>` : ''}
     <div id="profile-progress" aria-live="polite"></div>
     <details id="profile-response" hidden><summary>Full structured response</summary><pre id="profile-result" style="max-height:600px;overflow:auto"></pre></details>
     ${freeTrial ? `<div id="profile-feedback-panel" hidden><p>Did the last completed check give you a useful next step? <button id="profile-helpful" type="button" disabled onclick="submitTrialFeedback('useful_next_step')">Useful next step</button> · <button id="profile-blocked" type="button" disabled onclick="submitTrialFeedback('still_blocked')">Still blocked</button><br><small>Optional: sends only your choice linked to the completed free check, without its input or result. <a href="/privacy">Privacy</a>.</small><span id="profile-feedback-status" role="status" style="display:block;margin-top:8px"></span><br>
@@ -460,6 +465,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
   ${profile === 'corridor_sanctions_assistant' ? corridorAssistantTopHtml() : ''}
   ${profile === 'agentic_interaction_trust' ? interactionTrustTopHtml(env) : ''}
   ${firstResult ? `<section class="card" aria-label="Example result"><h2>First result · fictional example</h2>${firstResult}</section>` : ''}
+  ${profileHumanReviewHtml(profile, escapeHtml)}
   ${a2aWire ? `<details class="card" id="a2a-trial-example">
     <summary>Try the A2A JSON request</summary>
     <p><a href="${escapeHtml(a2aWire.body_url)}" download="${escapeHtml(a2aExampleName)}">Download the complete JSON-RPC request</a>.
@@ -500,6 +506,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
     ${isEscrowArbiter ? `<p>Have your own delivery evidence? Prepare the agreed hash and deadline, then review what was submitted.</p>
       <a class="primary-action primary-action-main" href="#${consoleId}">Check my delivery evidence</a>` : routingTool
         ? `<p><a class="primary-action primary-action-main" href="#${consoleId}">Route my question free</a></p>` : ''}
+    ${humanReview ? `<p>${humanReviewLink}</p>` : ''}
   </section>
   ${agendaHome ? `<details id="review-directory"><summary>Browse all review tools</summary>
     ${taskChooserHtml(fleetDirectoryResponse(), escapeHtml, { priorityLinks: [
