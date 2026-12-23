@@ -31,9 +31,10 @@ for (const [path,lang,topic,limit,related] of cases) {
     assert.equal(article.mainEntityOfPage,host+path);
     assert.equal(article.inLanguage,lang);
     assert.deepEqual(article.author,{'@type':'Person',name:'Vassiliy Lakhonin',url:host+'/work-with-vassiliy'});
-    assert.equal(article.dateModified,'2026-12-22');
+    const dateModified = path.includes('shipment-decision-card') ? '2026-12-23' : '2026-12-22';
+    assert.equal(article.dateModified,dateModified);
     assert.equal(article.datePublished,undefined);
-    assert.match(html,/<time datetime="2026-12-22">/);
+    assert.ok(html.includes('<time datetime="'+dateModified+'">'));
     assert.equal(article.headline,html.match(/<h1>([^<]+)<\/h1>/)[1].replace(/&amp;/g,'&'));
     assert.ok(article.headline.includes(topic),article.headline);
     assert.ok(html.includes(limit),limit);
