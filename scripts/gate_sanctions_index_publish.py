@@ -13,15 +13,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 EXPECTED_SCHEMA = "sanctions-name-index-compact.v1"
 EXPECTED_SOURCES = 4
 DEFAULT_MAX_NAME_DRIFT_RATIO = 0.10
+# Chronology is necessary, not sufficient: the independent runtime HOLD
+# still requires verified legal-annex coverage and a reviewed deployment.
+EU_PACKAGE_22_NOT_BEFORE = datetime(2026, 12, 17, tzinfo=timezone.utc)
 
 
 def fetch(url: str, timeout: int) -> dict[str, object]:
@@ -64,6 +68,34 @@ def read_summary(index: dict[str, object], label: str) -> tuple[int, int]:
     return names, sources
 
 
+def eu_source_problem(candidate: dict[str, object], built_at: datetime) -> str | None:
+    provenance = candidate.get("eu_source_provenance")
+    if not isinstance(provenance, dict):
+        return "candidate EU official feed provenance missing; coverage unknown"
+    generation = provenance.get("generation_date")
+    if not isinstance(generation, str):
+        return "candidate EU official feed generationDate missing; coverage unknown"
+    try:
+        published = datetime.fromisoformat(generation.replace("Z", "+00:00"))
+        if published.tzinfo is None:
+            raise ValueError("timezone required")
+    except ValueError:
+        return "candidate EU official feed generationDate invalid; coverage unknown"
+    file_id, digest = provenance.get("global_file_id"), provenance.get("sha256")
+    if (
+        not isinstance(file_id, str)
+        or not file_id.isdecimal()
+        or not isinstance(digest, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", digest)
+    ):
+        return "candidate EU official feed file ID or digest missing or invalid; coverage unknown"
+    if published > built_at:
+        return "candidate EU official feed generationDate later than build; coverage unknown"
+    if published < EU_PACKAGE_22_NOT_BEFORE:
+        return f"candidate EU official feed generationDate {generation} predates 17 December 2026; coverage unverified"
+    return None
+
+
 def gate(candidate: dict[str, object], published: dict[str, object], max_drift_ratio: float) -> list[str]:
     problems: list[str] = []
     try:
@@ -77,6 +109,10 @@ def gate(candidate: dict[str, object], published: dict[str, object], max_drift_r
         published_time = parse_timestamp(published.get("generated_at_utc"), "published index")
     except (TypeError, ValueError) as exc:
         return [str(exc)]
+
+    source_problem = eu_source_problem(candidate, candidate_time)
+    if source_problem:
+        problems.append(source_problem)
 
     if candidate_time <= published_time:
         problems.append(
@@ -126,6 +162,11 @@ def main() -> int:
     candidate_names, _ = read_summary(candidate, "candidate")
     published_names, _ = read_summary(published, "published index")
     print(f"publish candidate accepted: {candidate_names} names vs {published_names} currently served")
+    print(
+        f"EU official generationDate: {candidate['eu_source_provenance']['generation_date']}; "
+        f"index generated_at_utc: {candidate['generated_at_utc']}"
+    )
+    print("Chronology is not certification of annex coverage; runtime HOLD requires independent reviewed evidence.")
     return 0
 
 
