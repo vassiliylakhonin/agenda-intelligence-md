@@ -31,3 +31,24 @@ test('commercial rollup separates qualified evaluations, synthetic demos, provid
   assert.equal(out.find(r=>r.stage==='contact_page_link_click').count,1);
   assert.ok(!JSON.stringify(out).includes('private'));
 });
+
+test('portfolio rollup counts tagged view and quote-click categories independently and bounds unknown sources',()=>{
+  const portfolio={event:'agenda_portfolio_engagement',event_version:1,entry:'mcp_review'};
+  const rows=[
+    {...portfolio,source:'npm_proxy',action:'page_view'},
+    {...portfolio,source:'npm_proxy',action:'page_view'},
+    {...portfolio,source:'npm_proxy',action:'email_mcp_review'},
+    {...portfolio,source:'vizier_worker',action:'page_view'},
+    {...portfolio,source:'vizier_worker',action:'email_mcp_review'},
+    {...portfolio,source:'vizier_worker_private',action:'email_mcp_review'},
+    {...portfolio,source:'owner_test',action:'page_view'},
+    {...portfolio,source:'npm_proxy',event:'agenda_portfolio_engagement_test',action:'email_mcp_review'},
+  ];
+  assert.deepEqual(summarizeCommercialFunnel(rows),[
+    {stage:'email_link_click',profile:'agenda',label:'email_mcp_review',origin:'npm_proxy',count:1},
+    {stage:'email_link_click',profile:'agenda',label:'email_mcp_review',origin:'unknown',count:1},
+    {stage:'email_link_click',profile:'agenda',label:'email_mcp_review',origin:'vizier_worker',count:1},
+    {stage:'portfolio_page_view',profile:'agenda',label:'mcp_review',origin:'npm_proxy',count:2},
+    {stage:'portfolio_page_view',profile:'agenda',label:'mcp_review',origin:'vizier_worker',count:1},
+  ]);
+});

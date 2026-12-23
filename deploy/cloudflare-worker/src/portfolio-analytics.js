@@ -1,6 +1,7 @@
 export const PORTFOLIO_SCRIPT = '/work-with-vassiliy/analytics.js';
 export const PORTFOLIO_EVENT = '/work-with-vassiliy/event';
-const CHANNELS = ['linkedin', 'youtube', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'mcp_provider', 'other', 'unknown'];
+// npm_proxy and vizier_worker are explicit link tags only, not verified callers.
+const CHANNELS = ['linkedin', 'youtube', 'github', 'google', 'bing', 'chatgpt', 'claude', 'gemini', 'perplexity', 'agenstry', 'agenda', 'mcp_provider', 'npm_proxy', 'vizier_worker', 'other', 'unknown'];
 const PORTFOLIO_ACTIONS = ['page_view', 'aktau_case', 'carec_case', 'mointy_case', 'ecmr_case', 'cim_smgs_case', 'corridor_demo', 'corridor_card', 'contact_section', 'email_research', 'email_freight', 'email_contact', 'email_mcp_review', 'email_recurring_review', 'email_programme_mel', 'email_donor_review', 'email_sanctions_review', 'email_bank_review'];
 const PORTFOLIO_ENTRIES = ['research', 'freight', 'contact', 'page', 'packages', 'mcp_review', 'recurring_review', 'programme_mel', 'donor_review', 'sanctions_review', 'bank_review'];
 // Case entries are separate from outgoing portfolio-to-case clicks.
@@ -15,6 +16,9 @@ const CASE_ACTIONS = {
 const TEST_SOURCE = 'owner_test';
 const LINKEDIN_CASE_SOURCE = 'linkedin_ecmr_review';
 const LINKEDIN_CASE_CAMPAIGN = 'ecmr_review_2026_12';
+const knownPortfolioSource = (source, entry) => CHANNELS.includes(source) || (source === LINKEDIN_CASE_SOURCE && entry === 'ecmr');
+// The private rollup also keeps its source dimension bounded to these categories.
+export const normalizePortfolioSource = (source, entry) => knownPortfolioSource(source, entry) ? source : 'unknown';
 
 export const portfolioScript = `(() => {
   if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.webdriver) return;
@@ -129,7 +133,7 @@ export async function recordPortfolioEvent(request, origin, log = event => conso
     const data = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(buffer.subarray(0,size)));
     if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== 3) return empty(400);
     const {action,source,entry} = data;
-    if (typeof entry !== 'string' || (!CHANNELS.includes(source) && source !== TEST_SOURCE && !(source === LINKEDIN_CASE_SOURCE && entry === 'ecmr'))) return empty(400);
+    if (typeof entry !== 'string' || (!knownPortfolioSource(source, entry) && source !== TEST_SOURCE)) return empty(400);
     const valid = Object.hasOwn(CASE_ACTIONS, entry) ? CASE_ACTIONS[entry].includes(action)
       : PORTFOLIO_ENTRIES.includes(entry) && PORTFOLIO_ACTIONS.includes(action);
     if (!valid) return empty(400);
