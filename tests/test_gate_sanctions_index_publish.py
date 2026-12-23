@@ -17,7 +17,11 @@ def index(timestamp: str, names: int = 84_000, sources: int = 4) -> dict[str, ob
     return {
         "schema_version": "sanctions-name-index-compact.v1",
         "generated_at_utc": timestamp,
-        "eu_source_provenance": {"generation_date": "2026-12-18T12:00:00+01:00", "global_file_id": "267729", "sha256": "a" * 64},
+        "eu_source_provenance": {
+            "generation_date": "2026-12-18T12:00:00+01:00",
+            "global_file_id": "267729",
+            "sha256": "a" * 64,
+        },
         "summary": {"source_count": sources, "name_count": names},
     }
 
@@ -71,9 +75,7 @@ def test_missing_provenance_is_unknown_not_replaced_by_build_time():
     published = index("2026-12-20T04:20:00+00:00")
     candidate = index("2026-12-22T11:19:58+00:00")
     del candidate["eu_source_provenance"]
-    assert GATE.gate(candidate, published, 0.10) == [
-        "candidate EU official feed provenance missing; coverage unknown"
-    ]
+    assert GATE.gate(candidate, published, 0.10) == ["candidate EU official feed provenance missing; coverage unknown"]
 
 
 def test_legacy_published_baseline_need_not_have_provenance():

@@ -561,7 +561,8 @@ def to_compact(index: dict[str, object]) -> dict[str, object]:
             src_list.append([key[0], key[1]])
         centries.append([entry["n"], src_idx[key]])
     eu_sources = [
-        item.get("official_feed_provenance") for item in index.get("sources", [])
+        item.get("official_feed_provenance")
+        for item in index.get("sources", [])
         if isinstance(item, dict) and item.get("id") == "eu_full_consolidated_xml"
     ]
     # Legacy archives remain readable; absent provenance is unknown and the

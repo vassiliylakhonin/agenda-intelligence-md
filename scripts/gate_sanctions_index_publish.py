@@ -82,8 +82,12 @@ def eu_source_problem(candidate: dict[str, object], built_at: datetime) -> str |
     except ValueError:
         return "candidate EU official feed generationDate invalid; coverage unknown"
     file_id, digest = provenance.get("global_file_id"), provenance.get("sha256")
-    if (not isinstance(file_id, str) or not file_id.isdecimal()
-            or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+    if (
+        not isinstance(file_id, str)
+        or not file_id.isdecimal()
+        or not isinstance(digest, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", digest)
+    ):
         return "candidate EU official feed file ID or digest missing or invalid; coverage unknown"
     if published > built_at:
         return "candidate EU official feed generationDate later than build; coverage unknown"
@@ -158,7 +162,10 @@ def main() -> int:
     candidate_names, _ = read_summary(candidate, "candidate")
     published_names, _ = read_summary(published, "published index")
     print(f"publish candidate accepted: {candidate_names} names vs {published_names} currently served")
-    print(f"EU official generationDate: {candidate['eu_source_provenance']['generation_date']}; index generated_at_utc: {candidate['generated_at_utc']}")
+    print(
+        f"EU official generationDate: {candidate['eu_source_provenance']['generation_date']}; "
+        f"index generated_at_utc: {candidate['generated_at_utc']}"
+    )
     print("Chronology is not certification of annex coverage; runtime HOLD requires independent reviewed evidence.")
     return 0
 
