@@ -88,7 +88,13 @@ def validate_examples() -> None:
     agent_financial_guard_schema = load_json(ROOT / "schemas" / "v1" / "agent-financial-guard-request.schema.json")
     m2m_escrow_arbiter_schema = load_json(ROOT / "schemas" / "v1" / "m2m-escrow-arbiter-request.schema.json")
 
-    json_files = sorted((ROOT / "examples").glob("**/*.json"))
+    assurance_example_dir = ROOT / "examples" / "agent-control-assurance"
+    # Locally installed dependencies are not public evidence packets.
+    json_files = sorted(
+        path
+        for path in (ROOT / "examples").glob("**/*.json")
+        if not path.is_relative_to(assurance_example_dir / "node_modules")
+    )
     if not json_files:
         raise SystemExit("No examples/**/*.json files found")
 
@@ -125,6 +131,25 @@ def validate_examples() -> None:
         elif path.name == "package.json":
             if not isinstance(data, dict) or data.get("private") is not True:
                 raise SystemExit(f"Example package manifest must be private: {path.relative_to(ROOT)}")
+        elif path == assurance_example_dir / "package-lock.json":
+            # Dependency metadata, not an evidence packet. npm ci verifies
+            # the locked tarballs; also check the manifest and pinned versions.
+            manifest = load_json(assurance_example_dir / "package.json")
+            if not isinstance(data, dict) or not isinstance(manifest, dict):
+                raise SystemExit("Invalid control assurance dependency metadata")
+            packages = data.get("packages")
+            pinned = {"@agenda-intelligence/vizier-sdk": "0.5.18"}
+            if (
+                data.get("lockfileVersion") != 3
+                or manifest.get("private") is not True
+                or manifest.get("dependencies") != pinned
+                or not isinstance(packages, dict)
+                or set(packages) != {"", "node_modules/@agenda-intelligence/vizier-sdk", "node_modules/zod"}
+                or packages.get("", {}).get("dependencies") != pinned
+                or packages.get("node_modules/@agenda-intelligence/vizier-sdk", {}).get("version") != "0.5.18"
+                or packages.get("node_modules/zod", {}).get("version") != "4.6.7"
+            ):
+                raise SystemExit("Control assurance example dependency lock does not match the tested versions")
         elif path == ROOT / "examples" / "product-pilot" / "session-template.json":
             # Only a blank template belongs in public examples. Actual pilot
             # measurements, consent and participant mappings remain private.

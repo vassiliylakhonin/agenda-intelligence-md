@@ -1,0 +1,1 @@
+{"name":"agent-control-assurance-reference","type":"module","private":true,"dependencies":{"@agenda-intelligence/vizier-sdk":"0.5.18"}}

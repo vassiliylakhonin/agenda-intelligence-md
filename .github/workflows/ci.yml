@@ -47,6 +47,11 @@ jobs:
           node --test examples/shipment-recovery/review.test.cjs
           node examples/shipment-recovery/review.cjs examples/shipment-recovery/fixture.json
 
+      - name: Reconcile synthetic control assurance records (offline after setup)
+        run: |
+          npm ci --prefix examples/agent-control-assurance --ignore-scripts --no-audit --no-fund
+          python3 examples/agent-control-assurance/run.py
+
       - name: Ensure generated package artifacts are not tracked
         shell: bash
         run: |
