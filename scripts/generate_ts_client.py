@@ -418,6 +418,15 @@ INDEX = HEADER + '\nexport * from "./client.js";\nexport * from "./types.js";\n'
 
 
 def readme(version: str) -> str:
+    one_claim_url = "https://output-verification.agendamcp.dpdns.org/#one-claim-review"
+    access_controls_url = (
+        "https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/"
+        "docs/deployment/http-api.md#access-control"
+    )
+    local_review_url = (
+        "https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/"
+        "docs/integrations/rag-output.md#install-without-a-checkout"
+    )
     return f"""# @agenda-intelligence/client
 
 TypeScript client for the Agenda Intelligence MD HTTP shell. Types are generated
@@ -427,7 +436,7 @@ Pinned to package version `{version}`.
 
 ## Start here
 
-- **See a result without installing anything:** [one-claim review](https://output-verification.agendamcp.dpdns.org/#one-claim-review)
+- **See a result without installing anything:** [one-claim review]({one_claim_url})
   shows a saved fictional example (draft: 120 participants; source: 102).
   Viewing it does not consume a trial attempt or require a wallet.
 - **Run a local integration:** install this npm client and the separate Python
@@ -451,7 +460,7 @@ python3 -m venv .venv
 This is a developer-only loopback instance; no account, model API key, wallet
 or remote evidence retrieval is required. For a shared or remotely accessible
 shell, configure an operator-issued bearer key and the
-[HTTP API access controls](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/deployment/http-api.md#access-control)
+[HTTP API access controls]({access_controls_url})
 before exposing it.
 
 In a second terminal, install the client and run this self-contained
@@ -513,7 +522,7 @@ supplied evidence structure and quote occurrence; it does not establish
 factual truth, retrieve missing records or authorize an action.
 
 If you already have an AI answer and retrieved chunks, the
-[local Python/CLI answer review](https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/integrations/rag-output.md#install-without-a-checkout)
+[local Python/CLI answer review]({local_review_url})
 is another no-wallet route and uses a different input/response contract.
 
 ## Hosted trial and next steps
