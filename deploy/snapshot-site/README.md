@@ -38,6 +38,29 @@ official acts, rebuilding all four required inputs, and verifying the
 published candidate and digest. Record this review and then remove the CIS
 config flag in a reviewed deployment. A later index build time, unchanged
 record totals, or four declared source names do not prove EU coverage.
+
+Audit on 23 December 2026: the configured DG FISMA feed returned valid XML
+(HTTP 200) but its own `generationDate` was
+`2026-12-16T17:36:34.526+01:00` (globalFileId `267728`,
+SHA-256 `017f85628642bc94cd036eb357071b28ac92e7974df2e2a49f086817ed7dd8f5`).
+The served compact file had a newer *build* timestamp
+`2026-12-22T11:19:58+00:00` and the coverage-pending header.
+Thus a successful download and a recent build are insufficient.
+
+The generator now preserves the official feed generationDate, globalFileId
+and source SHA-256 in the full and compact candidate. A generation before
+17 December 2026, missing provenance, or a future generation is rejected;
+the publication gate independently checks compact provenance, including
+`--publish-prepared`. Legacy published files remain readable as baseline
+archives, not as new candidates. A generation on/after 17 December is
+**necessary, not sufficient**: official asset-freeze identities and
+modifications under [EU 2026/2829](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_202602829)
+and relevant [EU 2026/2843](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_202602843)
+must be reconciled with the full feed before a reviewed HOLD release.
+Economic, transaction, vessel and dual-use restrictions under separate
+[EU 2026/2846](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_202602846)
+are not proved by an asset-freeze name list or a press-release count.
+This change does not remove the hold or certify coverage.
 The existing freshness, four-feed, publication and Vizier deployment gates
 still apply. Keep the hold in any rollback until that review is done; do not
 redeploy an earlier version that lacks it.

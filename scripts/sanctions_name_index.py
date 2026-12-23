@@ -75,6 +75,8 @@ SOURCES = [
 ]
 
 HTML_PREFIXES = (b"<!doctype html", b"<html")
+# Necessary chronology bound, not proof of coverage of any legal annex.
+EU_PACKAGE_22_NOT_BEFORE = datetime(2026, 12, 17, tzinfo=timezone.utc)
 
 
 class SourceError(RuntimeError):
@@ -408,6 +410,31 @@ def parse_ofac_xml(
     return len(entries) - before
 
 
+def eu_feed_provenance(path: Path, retrieved_at_utc: str, sha256: str) -> dict[str, str]:
+    """Record the official XML generationDate, never the local build time."""
+    with path.open("rb") as stream:
+        _, root = next(ET.iterparse(stream, events=("start",)))
+        generated = root.attrib.get("generationDate", "")
+        file_id = root.attrib.get("globalFileId", "")
+    try:
+        published = datetime.fromisoformat(generated.replace("Z", "+00:00"))
+        retrieved = datetime.fromisoformat(retrieved_at_utc.replace("Z", "+00:00"))
+        if published.tzinfo is None or retrieved.tzinfo is None:
+            raise ValueError("timezone required")
+    except ValueError as exc:
+        raise SourceError("EU official feed generationDate missing or invalid; coverage unknown") from exc
+    if not file_id.isdecimal() or not re.fullmatch(r"[0-9a-f]{64}", sha256):
+        raise SourceError("EU official feed file ID or digest missing or invalid; coverage unknown")
+    if published > retrieved:
+        raise SourceError("EU official feed generationDate later than retrieval; coverage unknown")
+    if published < EU_PACKAGE_22_NOT_BEFORE:
+        raise SourceError(
+            f"EU official feed generationDate {generated} predates 17 December 2026; "
+            "EU package 22 coverage unverified; no new snapshot"
+        )
+    return {"generation_date": generated, "global_file_id": file_id, "sha256": sha256}
+
+
 def parse_eu_xml(
     path: Path,
     source: dict[str, object],
@@ -471,6 +498,9 @@ def build_index(args: argparse.Namespace) -> dict[str, object]:
             if source["format"] == "ofac_xml":
                 count = parse_ofac_xml(path, meta, entries, seen)
             elif source["format"] == "eu_xml":
+                meta["official_feed_provenance"] = eu_feed_provenance(
+                    path, str(meta["retrieved_at_utc"]), str(meta["sha256"])
+                )
                 count = parse_eu_xml(path, meta, entries, seen)
             elif source["format"] == "uk_csv":
                 count = parse_uk_csv(path, meta, entries, seen)
@@ -530,8 +560,16 @@ def to_compact(index: dict[str, object]) -> dict[str, object]:
             src_idx[key] = len(src_list)
             src_list.append([key[0], key[1]])
         centries.append([entry["n"], src_idx[key]])
+    eu_sources = [
+        item.get("official_feed_provenance") for item in index.get("sources", [])
+        if isinstance(item, dict) and item.get("id") == "eu_full_consolidated_xml"
+    ]
+    # Legacy archives remain readable; absent provenance is unknown and the
+    # publication gate rejects such candidates rather than inventing a date.
+    provenance = {"eu_source_provenance": eu_sources[0]} if len(eu_sources) == 1 else {}
     return {
         "schema_version": "sanctions-name-index-compact.v1",
+        **provenance,
         "generated_at_utc": index["generated_at_utc"],
         "retrieval_scope": "static_public_list_name_index_for_server_side_preview",
         "matching_notice": index["matching_notice"],
