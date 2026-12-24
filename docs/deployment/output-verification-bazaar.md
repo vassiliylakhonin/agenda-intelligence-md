@@ -39,3 +39,20 @@ Offline:
 cd deploy/cloudflare-worker
 node --test test/output-verification-bazaar.test.js test/x402-v2.test.js test/x402-official-client.test.js
 ```
+
+## Agent402 manifest discovery
+
+The [Agent402 seller format](https://agent402.tools/sell) reads
+`resources[]` at `/.well-known/x402` (or certain named alternative arrays).
+The canonical Output Verification manifest adds exactly one same-origin HTTP
+POST resource with the existing standard x402 `accepts` data. The operation
+price remains sourced from the existing published offer and the common
+`x402Requirements` builder. Other profiles, free configurations and host
+aliases do not advertise a resource. The existing `offers[]`, legacy pricing
+and payment contracts remain intact; use the exact endpoint's current 402
+before authorizing payment. The optional Bazaar input/output example stays
+in the 402, not duplicated in this manifest.
+
+The compatibility test models the published parser contract rather than
+claiming access to Agent402's internal crawler. This is not a seller
+registration, payment, live listing or proof of actual sales.

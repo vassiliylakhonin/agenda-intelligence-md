@@ -5,6 +5,7 @@ import {REMEDIATION_PROFILES} from './remediation.js';
 import {PROFILE_TASKS} from './agent-onboarding.js';
 import {hostedAccess} from './hosted-access.js';
 import {x402Enabled,x402Requirements} from './x402-v2.js';
+import {isOutputVerificationBazaarRequest} from './output-verification-bazaar.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES} from './input-validation.js';
 import {evaluationAmount,financialGuardFreePilot,isFreeRoutingTool} from './pricing-policy.js';
 import {settlementDiscovery} from './payment-discovery.js';
@@ -63,6 +64,14 @@ export function profilePaymentManifest(base,profile,origin,env,tools) {
   const tier=profile==='m2m_escrow_arbiter'?'tier_micro_dispute':'tier_micro_check';
   const primary={...base.pricing_models[tier],...(standard?{auth_type:'x402_v2_payment_authorization',signature_header:'PAYMENT-SIGNATURE',settlement_header:'PAYMENT-RESPONSE'}:{})};
   const paidOffers=offers.filter(item=>item.payment_required);
+  // Public x402 indexers consume resources[], not our operation-oriented
+  // offers[]. Advertise only the canonical paid Output Verification HTTP POST,
+  // and derive accepts from the same quote builder used by its real 402.
+  // Discovery does not authorize payment or expose any client evidence.
+  const ovOffer=paidOffers.find(item=>item.tool==='agent_output_verification');
+  const ovRequest=new Request(origin+'/v1/agent-output/verification',{method:'POST'});
+  const ovResource=standard && profile==='agent_output_verification' && ovOffer &&
+    isOutputVerificationBazaarRequest(ovRequest) ? x402Requirements(ovRequest,ovOffer.price_usdc) : null;
   const activeModels={
     ...(paidOffers.some(item=>item.tool!=='corridor_bankability_screen')?{[tier]:primary}:{}),
     ...(paidOffers.some(item=>item.tool==='corridor_bankability_screen')?{tier_bankability_dossier:base.pricing_models.tier_bankability_dossier}:{}),
@@ -72,7 +81,7 @@ export function profilePaymentManifest(base,profile,origin,env,tools) {
     integration_status:standard?'x402 v2 exact Base native USDC implemented; official-client offline tests passed. Maintainer live settlement not exercised. Legacy request-signed payments remain supported.':base.integration_status,
     pricing_models:activeModels,pricing_models_scope:'Only tiers applicable to this host’s published offers. Use offers for operation-level prices and the exact endpoint challenge before paying.',
     additional_offerings:{scope:'Separate commercial catalog, not a quote or instructions to pay. For human-delivered services, agree scope and request an invoice.',pricing_models:base.pricing_models},
-    offers,payment_quote_policy:'Obtain the current 402 challenge from the exact evaluation endpoint before authorizing a payment. Cached discovery is not a payment instruction.',machine_contract_url:origin+'/.well-known/agent-contract.json',
+    offers,...(ovResource ? {resources:[{resource:ovResource.resource.url,method:'POST',description:ovResource.resource.description,accepts:ovResource.accepts}]} : {}),payment_quote_policy:'Obtain the current 402 challenge from the exact evaluation endpoint before authorizing a payment. Cached discovery is not a payment instruction.',machine_contract_url:origin+'/.well-known/agent-contract.json',
     payment_rails:[...(standard?[{method:'x402_v2',scheme:'exact',network:'eip155:8453',asset:'USDC',
       requirement_header:'PAYMENT-REQUIRED',signature_header:'PAYMENT-SIGNATURE',settlement_header:'PAYMENT-RESPONSE',
       mcp_request_meta:'x402/payment',mcp_response_meta:'x402/payment-response',
