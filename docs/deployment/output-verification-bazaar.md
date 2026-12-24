@@ -95,3 +95,28 @@ investment clearance. Empty unsigned probes are quote-only. Other routes,
 authorization, payment verification, single-use settlement/recovery and
 previous discovery metadata are unchanged. No deployment or listing is
 authorized by this draft.
+
+## CIS, Dual Use and Escrow (dependent draft)
+
+Add three exact canonical paid REST routes only:
+
+- `https://cis-secondary-sanctions.agendamcp.dpdns.org/v1/cis-secondary-sanctions/exposure` ($0.01)
+- `https://dual-use-technology-export.agendamcp.dpdns.org/v1/dual-use/technology-export` ($0.01)
+- `https://m2m-escrow-arbiter.agendamcp.dpdns.org/v1/m2m-escrow/evaluate-dispute` ($0.05)
+
+The manifest uses the existing offer names and price builder, not new
+pricing. Empty anonymous POSTs quote only, and the existing configured CIS
+bearer requirement suppresses the public paid resource and rejects unauthenticated
+evaluation. Live source freshness, coverage, HOLD behavior and screening
+rules are untouched. Dual Use is documentary evidence review, not a license
+or operational export instruction. Escrow is a paid read-only evidence
+evaluation; the synthetic response explicitly reports
+`settlement_authorized:false`, `authorization_granted:false` and
+`human_review_required:true`. No escrow funds are moved, no payout is
+authorized, and service fee settlement/recovery behavior is unchanged.
+
+All examples are precomputed fictional evidence, not buyer data or live
+clearance. Existing paid REST routes, batch, other aliases, free MCP and
+separate authorization workflows are not newly advertised. This draft
+depends on the preceding Market Entry/Critical Minerals discovery change;
+do not merge or deploy either based on this document.

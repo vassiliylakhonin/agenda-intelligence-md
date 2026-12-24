@@ -38,6 +38,33 @@ const SPECIALISTS = [
     description: "Review supplied mineral dossier evidence and gaps before human review; not legal clearance, live retrieval, assay testing or ESG certification.",
     tags: ["critical-minerals", "due-diligence", "evidence-review"],
   },
+  {
+    profile: "cis_secondary_sanctions",
+    tool: "cis_secondary_sanctions_exposure",
+    url: "https://cis-secondary-sanctions.agendamcp.dpdns.org/v1/cis-secondary-sanctions/exposure",
+    serviceName: "Agenda CIS Secondary Sanctions Exposure",
+    description: "Triage supplied CIS counterparty evidence before human compliance review; not legal or sanctions clearance. Source freshness and coverage remain separately assessed.",
+    tags: ["counterparty-evidence", "cis", "evidence-review"],
+  },
+  {
+    profile: "dual_use_technology_export",
+    url: "https://dual-use-technology-export.agendamcp.dpdns.org/v1/dual-use/technology-export",
+    serviceName: "Agenda Dual Use Export Evidence Review",
+    description: "Review supplied export-control documentation for evidence gaps before qualified human review. Not a classification, license, clearance or operational export instruction.",
+    tags: ["trade-compliance", "documentation", "evidence-review"],
+    outputFields: ["next_action", "decision_kind", "authorization_granted"],
+    outputSection: ["export_risk_triage", ["status", "factual_verification_performed", "human_review_required"]],
+  },
+  {
+    profile: "m2m_escrow_arbiter",
+    tool: "m2m_escrow_arbitration_ruling",
+    url: "https://m2m-escrow-arbiter.agendamcp.dpdns.org/v1/m2m-escrow/evaluate-dispute",
+    serviceName: "Agenda Escrow Dispute Evidence Review",
+    description: "Evaluate supplied fictional or redacted dispute evidence and delivery records for human review. Read-only advisory evaluation; does not move escrow funds or authorize payout.",
+    tags: ["dispute-evidence", "delivery-review", "evidence-review"],
+    outputFields: ["next_action", "decision_kind", "authorization_granted"],
+    outputSection: ["arbitration_ruling", ["settlement_authorized", "human_review_required", "authorization_granted"]],
+  },
 ];
 const CANONICAL = [OV, ...SPECIALISTS];
 
@@ -62,12 +89,17 @@ function publicExample(spec) {
   // existing generator tests. They never claim to be live retrieved evidence.
   const fixture = WORKED_EXAMPLES[spec.profile];
   const fields = spec.outputFields ?? ["triage_recommendation", "decision_readiness_label", "human_review_required", "authorization_granted"];
+  const example = Object.fromEntries(fields.map(key => [key, fixture.response[key]]));
+  if (spec.outputSection) {
+    const [section, sectionFields] = spec.outputSection;
+    example[section] = Object.fromEntries(sectionFields.map(key => [key, fixture.response[section][key]]));
+  }
   return {
     input: { type: "http", method: "POST", bodyType: "json", body: structuredClone(fixture.request) },
     output: {
       type: "json",
       format: "Representative fields from a saved synthetic evidence review; not the full response or a real-world clearance.",
-      example: Object.fromEntries(fields.map(key => [key, fixture.response[key]])),
+      example,
     },
   };
 }

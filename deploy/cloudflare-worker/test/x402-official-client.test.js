@@ -125,14 +125,16 @@ for (const [endpoint, profile] of [
   ["https://gulf-maritime-exposure.agendamcp.dpdns.org/v1/gulf-maritime/exposure", "gulf_maritime_exposure"],
   ["https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/v1/market-entry/readiness", "market_entry_readiness"],
   ["https://critical-minerals-due-diligence.agendamcp.dpdns.org/v1/critical-minerals/due-diligence", "critical_minerals_due_diligence"],
+  ["https://cis-secondary-sanctions.agendamcp.dpdns.org/v1/cis-secondary-sanctions/exposure", "cis_secondary_sanctions"],
+  ["https://dual-use-technology-export.agendamcp.dpdns.org/v1/dual-use/technology-export", "dual_use_technology_export"],
+  ["https://m2m-escrow-arbiter.agendamcp.dpdns.org/v1/m2m-escrow/evaluate-dispute", "m2m_escrow_arbiter"],
 ]) test(`official @x402/fetch signs, retries and recovers one result: ${endpoint}`, async () => {
   const env = {...environment(), AGENT_PROFILE:profile},
     network = mockNetwork(),
     previous = globalThis.fetch;
-  const requestBody = profile === "agent_output_verification" ? input : {
-    ...structuredClone(WORKED_EXAMPLES[profile].request),
-    [["market_entry_readiness","critical_minerals_due_diligence"].includes(profile) ? "decision_question" : "risk_question"]: "PRIVATE-CLAIM-CONTENT: what evidence is missing before human review?",
-  };
+  const requestBody = profile === "agent_output_verification" ? input : structuredClone(WORKED_EXAMPLES[profile].request);
+  if(profile==="m2m_escrow_arbiter") requestBody.dispute_claim.reason="PRIVATE-CLAIM-CONTENT: disputed deliverable";
+  else if(profile!=="agent_output_verification")requestBody[["market_entry_readiness","critical_minerals_due_diligence"].includes(profile) ? "decision_question" : "risk_question"]="PRIVATE-CLAIM-CONTENT: what evidence is missing before human review?";
   const discoverable = !endpoint.includes("example.test");
   globalThis.fetch = network.fetch;
   try {
@@ -170,7 +172,16 @@ for (const [endpoint, profile] of [
       decodeX402(response.headers.get("payment-response")).success,
       true,
     );
-    assert.equal((await response.json()).authorization_granted, false);
+    const evaluation = await response.json();
+    assert.equal(evaluation.authorization_granted, false);
+    if(profile==="m2m_escrow_arbiter") {
+      assert.equal(evaluation.arbitration_ruling.settlement_authorized,false);
+      assert.equal(evaluation.arbitration_ruling.human_review_required,true);
+    }
+    if(profile==="dual_use_technology_export") {
+      assert.equal(evaluation.export_risk_triage.factual_verification_performed,false);
+      assert.equal(evaluation.export_risk_triage.human_review_required,true);
+    }
     assert.equal(calls, 2);
     assert.equal(network.settles(), 1);
     const quoted = decodeX402((await handleRequest(new Request(endpoint, {
