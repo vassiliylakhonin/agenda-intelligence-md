@@ -6,6 +6,7 @@ import { ExactEvmScheme } from "@x402/evm/exact/client";
 import { x402MCPClient } from "@x402/mcp";
 import { privateKeyToAccount } from "viem/accounts";
 import { handleRequest } from "../src/index.js";
+import { WORKED_EXAMPLES } from "../src/worked-examples.js";
 import { memoryD1 } from "./helpers/d1.js";
 import { decodeX402, encodeX402, X402_FACILITATOR } from "../src/x402-v2.js";
 import {
@@ -117,13 +118,20 @@ function mockNetwork() {
   };
   return { fetch, settles: () => settles, settleBodies };
 }
-for (const endpoint of [
-  "https://example.test/v1/agent-output/verification",
-  "https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification",
+for (const [endpoint, profile] of [
+  ["https://example.test/v1/agent-output/verification", "agent_output_verification"],
+  ["https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification", "agent_output_verification"],
+  ["https://interaction-trust.agendamcp.dpdns.org/v1/agentic-interaction/trust", "agentic_interaction_trust"],
+  ["https://gulf-maritime-exposure.agendamcp.dpdns.org/v1/gulf-maritime/exposure", "gulf_maritime_exposure"],
 ]) test(`official @x402/fetch signs, retries and recovers one result: ${endpoint}`, async () => {
-  const env = environment(),
+  const env = {...environment(), AGENT_PROFILE:profile},
     network = mockNetwork(),
     previous = globalThis.fetch;
+  const requestBody = profile === "agent_output_verification" ? input : {
+    ...structuredClone(WORKED_EXAMPLES[profile].request),
+    risk_question: "PRIVATE-CLAIM-CONTENT: what evidence is missing before human review?",
+  };
+  const discoverable = !endpoint.includes("example.test");
   globalThis.fetch = network.fetch;
   try {
     let calls = 0,
@@ -141,7 +149,7 @@ for (const endpoint of [
         retained = req.clone();
       }
       const result = await handleRequest(req, env);
-      if (calls === 1 && endpoint.includes("output-verification.")) {
+      if (calls === 1 && discoverable) {
         assert.ok(decodeX402(result.headers.get("payment-required")).extensions.bazaar);
       }
       return result;
@@ -152,7 +160,7 @@ for (const endpoint of [
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify(requestBody),
       },
     );
     assert.equal(response.status, 200);
@@ -164,15 +172,16 @@ for (const endpoint of [
     assert.equal(calls, 2);
     assert.equal(network.settles(), 1);
     const quoted = decodeX402((await handleRequest(new Request(endpoint, {
-      method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(input),
+      method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(requestBody),
     }), env)).headers.get("payment-required"));
-    const expected = endpoint.includes("output-verification.") ? quoted : null;
+    const expected = discoverable ? quoted : null;
     const settledBody = network.settleBodies[0];
     assert.deepEqual(settledBody.paymentPayload.resource, expected?.resource);
     assert.deepEqual(settledBody.paymentPayload.extensions, expected?.extensions);
     assert.deepEqual(settledBody.paymentRequirements, quoted.accepts[0]);
     assert.equal(JSON.stringify(settledBody).includes("PRIVATE-DISCOVERY"), false);
     assert.equal(JSON.stringify(settledBody).includes("Record active"), false);
+    assert.equal(JSON.stringify(settledBody).includes("PRIVATE-CLAIM-CONTENT"), false);
     assert.equal(
       (await handleRequest(retained, env)).headers.get("x-payment-replayed"),
       "1",

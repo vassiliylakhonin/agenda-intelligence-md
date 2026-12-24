@@ -85,7 +85,7 @@ test("resource advertisements stay absent on aliases, other profiles, and nonsta
     [origin, {...env, AGENT_PROFILE:"agentic_interaction_trust"}],
     [origin, {...env, X402_STANDARD:"0"}],
     [origin, {...env, BILLING_MODE:"freemium"}],
-    ["https://interaction-trust.agendamcp.dpdns.org", {...env, AGENT_PROFILE:"agentic_interaction_trust"}],
+    ["https://cis-secondary-sanctions.agendamcp.dpdns.org", {...env, AGENT_PROFILE:"cis_secondary_sanctions"}],
   ]) {
     const manifest = await read("/.well-known/x402", environment, host);
     assert.equal(manifest.resources, undefined, host + JSON.stringify(environment));
