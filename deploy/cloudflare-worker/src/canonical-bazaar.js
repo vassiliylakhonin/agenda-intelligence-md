@@ -1,0 +1,96 @@
+// Allowlist of public, paid REST discovery contracts. Metadata is synthetic and
+// server-owned; the caller's body, response and extension objects never enter it.
+import { WORKED_EXAMPLES } from "./worked-examples.js";
+import { isOutputVerificationBazaarRequest, withOutputVerificationBazaar } from "./output-verification-bazaar.js";
+
+const OV = {
+  profile: "agent_output_verification",
+  url: "https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification",
+};
+const SPECIALISTS = [
+  {
+    profile: "agentic_interaction_trust",
+    url: "https://interaction-trust.agendamcp.dpdns.org/v1/agentic-interaction/trust",
+    serviceName: "Agenda Interaction Trust",
+    description: "Review supplied agent-interaction evidence before execution; not identity verification or action authorization. Human review required.",
+    tags: ["agent-interaction", "evidence-review", "authority-evidence"],
+  },
+  {
+    profile: "gulf_maritime_exposure",
+    url: "https://gulf-maritime-exposure.agendamcp.dpdns.org/v1/gulf-maritime/exposure",
+    serviceName: "Agenda Gulf Maritime Exposure",
+    description: "Review supplied commercial voyage and maritime exposure evidence; not sanctions clearance or vessel-identity verification. Human review required.",
+    tags: ["maritime", "voyage-evidence", "evidence-review"],
+  },
+];
+const CANONICAL = [OV, ...SPECIALISTS];
+
+export function canonicalBazaarProfile(request) {
+  if (isOutputVerificationBazaarRequest(request)) return OV.profile;
+  if (request.method !== "POST") return null;
+  return SPECIALISTS.find(item => item.url === request.url)?.profile ?? null;
+}
+
+export function canonicalBazaarRequest(profile, origin) {
+  const item = CANONICAL.find(item => item.profile === profile && new URL(item.url).origin === origin);
+  return item ? new Request(item.url, { method: "POST" }) : null;
+}
+
+function publicExample(profile) {
+  // Generated precomputed fixtures are checked against local handlers by the
+  // existing generator tests. They never claim to be live retrieved evidence.
+  const fixture = WORKED_EXAMPLES[profile];
+  const fields = ["triage_recommendation", "decision_readiness_label", "human_review_required", "authorization_granted"];
+  return {
+    input: { type: "http", method: "POST", bodyType: "json", body: structuredClone(fixture.request) },
+    output: {
+      type: "json",
+      format: "Representative fields from a saved synthetic evidence review; not the full response or a real-world clearance.",
+      example: Object.fromEntries(fields.map(key => [key, fixture.response[key]])),
+    },
+  };
+}
+
+function schema() {
+  return {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      input: {
+        type: "object",
+        properties: {
+          type: { type: "string", const: "http" },
+          method: { type: "string", enum: ["POST"] },
+          bodyType: { type: "string", enum: ["json"] },
+          body: { type: "object" },
+        },
+        required: ["type", "method", "bodyType", "body"],
+        additionalProperties: false,
+      },
+      output: {
+        type: "object",
+        properties: {
+          type: { type: "string", const: "json" },
+          format: { type: "string" },
+          example: { type: "object" },
+        },
+        required: ["type", "example"],
+        additionalProperties: false,
+      },
+    },
+    required: ["input", "output"],
+    additionalProperties: false,
+  };
+}
+
+export function withCanonicalBazaar(request, required) {
+  if (isOutputVerificationBazaarRequest(request)) return withOutputVerificationBazaar(request, required);
+  if (request.method !== "POST") return required;
+  const spec = SPECIALISTS.find(item => item.url === request.url);
+  if (!spec) return required;
+  return {
+    ...required,
+    resource: { ...required.resource, serviceName: spec.serviceName, description: spec.description, tags: [...spec.tags] },
+    extensions: { ...required.extensions, bazaar: { info: publicExample(spec.profile), schema: schema() } },
+  };
+}

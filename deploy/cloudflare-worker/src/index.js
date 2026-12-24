@@ -22,7 +22,7 @@ import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFI
 import {mcpCallRecovery, withMcpFirstShapeCheck} from './mcp-onboarding.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
-import {isOutputVerificationBazaarRequest} from "./output-verification-bazaar.js";
+import {canonicalBazaarProfile} from "./canonical-bazaar.js";
 import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse} from "./x402-v2.js";
 import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI,
   a2aTrialExamplePath, a2aTrialEvaluationRequest} from "./a2a-trial.js";
@@ -16901,15 +16901,16 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
   // A generic catalog validator can probe the canonical POST without input.
   // This path is quote-only, before paid admission and trial execution. It
   // cannot accept an authorization, nor substitute synthetic input for a user.
-  const discoveryProbe = profile === 'agent_output_verification' &&
+  const discoveryProbe = profile === canonicalBazaarProfile(request) &&
     env.BILLING_MODE === 'pay_per_call' && x402Enabled(env) &&
-    isOutputVerificationBazaarRequest(request) &&
     !Array.from(request.headers.keys()).some(name =>
       /(?:authorization|payment|api-key|production-key|cookie)/i.test(name));
   const discoveryQuote = () => x402RequiredResponse(request, null,
-    evaluationAmount(profile, 'agent_output_verification'),
+    evaluationAmount(profile, profile),
     jsonResponse({code:'payment_required', quote_only:true, evaluation_performed:false,
-      attempt_consumed:false, instruction:'Supply your own valid structured claims and evidence before authorizing payment.'}, 402));
+      attempt_consumed:false, instruction:profile === 'agent_output_verification'
+        ? 'Supply your own valid structured claims and evidence before authorizing payment.'
+        : 'Supply your own valid structured evidence before authorizing payment.'}, 402));
   let body;
   try { body = await readBoundedJson(request); request = new Request(request, { body: JSON.stringify(body) }); }
   catch (error) {

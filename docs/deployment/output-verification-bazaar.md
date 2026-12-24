@@ -56,3 +56,24 @@ in the 402, not duplicated in this manifest.
 The compatibility test models the published parser contract rather than
 claiming access to Agent402's internal crawler. This is not a seller
 registration, payment, live listing or proof of actual sales.
+
+## Additional specialist allowlist (draft)
+
+Interaction Trust and Gulf each declare one exact canonical REST POST:
+
+- `https://interaction-trust.agendamcp.dpdns.org/v1/agentic-interaction/trust`
+- `https://gulf-maritime-exposure.agendamcp.dpdns.org/v1/gulf-maritime/exposure`
+
+Each uses the existing USD Coin / Base $0.01 requirement. Empty anonymous
+POSTs return quote-only metadata, not an evaluation, and authenticated or
+payment-bearing invalid requests remain rejected. A configured Interaction
+Trust bearer key still blocks unauthorized callers; the paid route is not
+advertised in the marketplace resource manifest when such a key is required.
+
+Bazaar examples come from the precomputed synthetic fixtures tested by the
+existing local generators. They are not live sanctions screening, identity
+verification, transaction authorization or maritime clearance. Only these
+public static examples and metadata accompany a successful evaluation's
+settlement request; no client-supplied data or metadata is forwarded. Other
+routes and profiles retain their existing contracts. Production deployments
+and marketplace registration require separate approval.

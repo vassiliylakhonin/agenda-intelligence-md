@@ -1,5 +1,5 @@
 import { readBoundedJson } from "./request-body.js";
-import { withOutputVerificationBazaar } from "./output-verification-bazaar.js";
+import { withCanonicalBazaar } from "./canonical-bazaar.js";
 import {isMcpClientPath} from './mcp-client-path.js';
 // x402 v2 exact / EIP-3009, Base native USDC, HTTP and MCP transports.
 // Payment authorizes only a transfer, not an action or evidence clearance.
@@ -107,7 +107,7 @@ export function x402Requirements(request, minimum) {
   };
 }
 export function x402RequiredResponse(request, body, minimum, legacyResponse, trial = null, trialLimitReason = null) {
-  const required = withOutputVerificationBazaar(request, x402Requirements(request, minimum)),
+  const required = withCanonicalBazaar(request, x402Requirements(request, minimum)),
     headers = new Headers(legacyResponse.headers);
   headers.set("PAYMENT-REQUIRED", encodeX402(required));
   headers.set(
@@ -366,7 +366,7 @@ export async function executeX402(
   const required = x402Requirements(request, minimum);
   // PayAI catalogs POST offers only on settlement. Send locally generated,
   // public synthetic metadata; never echo client resource/extension objects.
-  const decorated = withOutputVerificationBazaar(request, required);
+  const decorated = withCanonicalBazaar(request, required);
   const settlementDiscovery = decorated === required ? {} : {
     resource: decorated.resource, extensions: decorated.extensions,
   };
