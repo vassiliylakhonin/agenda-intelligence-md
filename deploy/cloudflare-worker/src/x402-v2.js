@@ -236,7 +236,7 @@ async function rpc(env, method, params) {
     throw new Error("chain_unavailable");
   return value.result;
 }
-async function facilitator(path, payload, required) {
+async function facilitator(path, payload, required, discovery = {}) {
   const res = await fetch(X402_FACILITATOR + path, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -245,6 +245,7 @@ async function facilitator(path, payload, required) {
       paymentPayload: {
         x402Version: 2,
         accepted: required.accepts[0],
+        ...discovery,
         payload: {
           signature: payload.payload.signature,
           authorization: Object.fromEntries(
@@ -363,6 +364,12 @@ export async function executeX402(
   };
   let db, key, lease, details, row;
   const required = x402Requirements(request, minimum);
+  // PayAI catalogs POST offers only on settlement. Send locally generated,
+  // public synthetic metadata; never echo client resource/extension objects.
+  const decorated = withOutputVerificationBazaar(request, required);
+  const settlementDiscovery = decorated === required ? {} : {
+    resource: decorated.resource, extensions: decorated.extensions,
+  };
   // Validate signed terms independently of today's price, then bind them to
   // an existing claim. Only a new authorization must match the current quote.
   // This preserves exact-request recovery after a price change without
@@ -534,7 +541,7 @@ export async function executeX402(
       // Commit ambiguity BEFORE sending any state-changing facilitator request.
       await phase("settling");
       try {
-        const settled = await facilitator("/settle", payload, offered);
+        const settled = await facilitator("/settle", payload, offered, settlementDiscovery);
         if (txOK(settled.value.transaction))
           await phase("pending", {
             transaction: settled.value.transaction.toLowerCase(),
@@ -554,7 +561,7 @@ export async function executeX402(
       const now = BigInt(Math.floor(Date.now() / 1000));
       if (now + 5n < BigInt(a.validBefore)) {
         try {
-          const retry = await facilitator("/settle", payload, offered);
+          const retry = await facilitator("/settle", payload, offered, settlementDiscovery);
           if (txOK(retry.value.transaction)) {
             tx = retry.value.transaction.toLowerCase();
             await phase("pending", { transaction: tx });
