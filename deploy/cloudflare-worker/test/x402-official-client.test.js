@@ -72,6 +72,7 @@ function mockNetwork() {
         undefined,
         "Do not disclose URLs, queries or source metadata to the facilitator",
       );
+      assert.equal(body.paymentPayload.extensions, undefined, "Discovery metadata is not forwarded to the facilitator");
       authorization = body.paymentPayload.payload.authorization;
       return Response.json({ isValid: true, payer: authorization.from });
     }
@@ -114,7 +115,10 @@ function mockNetwork() {
   };
   return { fetch, settles: () => settles };
 }
-test("official @x402/fetch signs, retries the real handler and recovers one result", async () => {
+for (const endpoint of [
+  "https://example.test/v1/agent-output/verification",
+  "https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification",
+]) test(`official @x402/fetch signs, retries and recovers one result: ${endpoint}`, async () => {
   const env = environment(),
     network = mockNetwork(),
     previous = globalThis.fetch;
@@ -126,11 +130,15 @@ test("official @x402/fetch signs, retries the real handler and recovers one resu
       calls++;
       const req = new Request(input, init);
       if (req.headers.has("payment-signature")) retained = req.clone();
-      return handleRequest(req, env);
+      const result = await handleRequest(req, env);
+      if (calls === 1 && endpoint.includes("output-verification.")) {
+        assert.ok(decodeX402(result.headers.get("payment-required")).extensions.bazaar);
+      }
+      return result;
     };
     const fetchWithPayment = wrapFetchWithPayment(localFetch, paymentClient());
     const response = await fetchWithPayment(
-      "https://example.test/v1/agent-output/verification",
+      endpoint,
       {
         method: "POST",
         headers: { "content-type": "application/json" },
