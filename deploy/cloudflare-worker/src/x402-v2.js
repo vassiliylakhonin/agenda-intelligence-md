@@ -1,4 +1,5 @@
 import { readBoundedJson } from "./request-body.js";
+import { withOutputVerificationBazaar } from "./output-verification-bazaar.js";
 import {isMcpClientPath} from './mcp-client-path.js';
 // x402 v2 exact / EIP-3009, Base native USDC, HTTP and MCP transports.
 // Payment authorizes only a transfer, not an action or evidence clearance.
@@ -106,7 +107,7 @@ export function x402Requirements(request, minimum) {
   };
 }
 export function x402RequiredResponse(request, body, minimum, legacyResponse, trial = null, trialLimitReason = null) {
-  const required = x402Requirements(request, minimum),
+  const required = withOutputVerificationBazaar(request, x402Requirements(request, minimum)),
     headers = new Headers(legacyResponse.headers);
   headers.set("PAYMENT-REQUIRED", encodeX402(required));
   headers.set(
