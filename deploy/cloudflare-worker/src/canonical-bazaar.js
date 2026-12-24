@@ -22,6 +22,22 @@ const SPECIALISTS = [
     description: "Review supplied commercial voyage and maritime exposure evidence; not sanctions clearance or vessel-identity verification. Human review required.",
     tags: ["maritime", "voyage-evidence", "evidence-review"],
   },
+  {
+    profile: "market_entry_readiness",
+    tool: "kazakhstan_market_entry_readiness",
+    url: "https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/v1/market-entry/readiness",
+    serviceName: "Agenda Kazakhstan Market Entry Readiness",
+    description: "Review caller-supplied Kazakhstan market-entry evidence for readiness gaps before human review; not legal advice or launch authorization.",
+    tags: ["market-entry", "kazakhstan", "evidence-review"],
+    outputFields: ["gate_decision", "readiness_label", "human_review_required", "authorization_granted"],
+  },
+  {
+    profile: "critical_minerals_due_diligence",
+    url: "https://critical-minerals-due-diligence.agendamcp.dpdns.org/v1/critical-minerals/due-diligence",
+    serviceName: "Agenda Critical Minerals Due Diligence",
+    description: "Review supplied mineral dossier evidence and gaps before human review; not legal clearance, live retrieval, assay testing or ESG certification.",
+    tags: ["critical-minerals", "due-diligence", "evidence-review"],
+  },
 ];
 const CANONICAL = [OV, ...SPECIALISTS];
 
@@ -36,11 +52,16 @@ export function canonicalBazaarRequest(profile, origin) {
   return item ? new Request(item.url, { method: "POST" }) : null;
 }
 
-function publicExample(profile) {
+export function canonicalBazaarTool(profile) {
+  const item = CANONICAL.find(item => item.profile === profile);
+  return item ? item.tool ?? item.profile : null;
+}
+
+function publicExample(spec) {
   // Generated precomputed fixtures are checked against local handlers by the
   // existing generator tests. They never claim to be live retrieved evidence.
-  const fixture = WORKED_EXAMPLES[profile];
-  const fields = ["triage_recommendation", "decision_readiness_label", "human_review_required", "authorization_granted"];
+  const fixture = WORKED_EXAMPLES[spec.profile];
+  const fields = spec.outputFields ?? ["triage_recommendation", "decision_readiness_label", "human_review_required", "authorization_granted"];
   return {
     input: { type: "http", method: "POST", bodyType: "json", body: structuredClone(fixture.request) },
     output: {
@@ -91,6 +112,6 @@ export function withCanonicalBazaar(request, required) {
   return {
     ...required,
     resource: { ...required.resource, serviceName: spec.serviceName, description: spec.description, tags: [...spec.tags] },
-    extensions: { ...required.extensions, bazaar: { info: publicExample(spec.profile), schema: schema() } },
+    extensions: { ...required.extensions, bazaar: { info: publicExample(spec), schema: schema() } },
   };
 }

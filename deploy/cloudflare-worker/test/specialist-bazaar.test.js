@@ -10,6 +10,8 @@ import { BASE_USDC_CONTRACT, BASE_USDC_WALLET } from "../src/profiles.js";
 const profiles = [
   ["agentic_interaction_trust", "https://interaction-trust.agendamcp.dpdns.org", "/v1/agentic-interaction/trust"],
   ["gulf_maritime_exposure", "https://gulf-maritime-exposure.agendamcp.dpdns.org", "/v1/gulf-maritime/exposure"],
+  ["market_entry_readiness", "https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org", "/v1/market-entry/readiness"],
+  ["critical_minerals_due_diligence", "https://critical-minerals-due-diligence.agendamcp.dpdns.org", "/v1/critical-minerals/due-diligence"],
 ];
 const headers = {"content-type":"application/json"};
 const changes = { BILLING_MODE:"pay_per_call", X402_STANDARD:"1", VIZIER_DISABLED:"1" };
@@ -47,7 +49,7 @@ for (const [profile, origin, path] of profiles) {
     const synthetic=await handleRequest(req(endpoint,JSON.stringify(fixture)),env);
     assert.equal(synthetic.status,402);
     assert.deepEqual(decodeX402(synthetic.headers.get("payment-required")),required);
-    const caller=await handleRequest(req(endpoint,JSON.stringify({...fixture,risk_question:"PRIVATE-EXAMPLE-MUST-NOT-LEAK"})),env);
+    const caller=await handleRequest(req(endpoint,JSON.stringify({...fixture,[["market_entry_readiness","critical_minerals_due_diligence"].includes(profile) ? "decision_question" : "risk_question"]:"PRIVATE-EXAMPLE-MUST-NOT-LEAK"})),env);
     assert.equal(caller.status,402);
     assert.deepEqual(decodeX402(caller.headers.get("payment-required")),required);
     const evaluated=await handleRequest(req(endpoint,JSON.stringify(fixture)),{...env,BILLING_MODE:"freemium"});
@@ -58,7 +60,7 @@ for (const [profile, origin, path] of profiles) {
     assert.equal(result.human_review_required,true);
     const manifest=await (await handleRequest(new Request(origin+"/.well-known/x402"),quoteEnv)).json();
     assert.deepEqual(manifest.resources,[{resource:endpoint,method:"POST",description:required.resource.description,accepts:required.accepts}]);
-    assert.ok(manifest.offers.some(offer=>offer.tool===profile && offer.payment_required===true));
+    assert.ok(manifest.offers.some(offer=>offer.tool===(profile==="market_entry_readiness"?"kazakhstan_market_entry_readiness":profile) && offer.payment_required===true));
     const free=await handleRequest(new Request(origin+"/landing-examples.json"),quoteEnv);
     assert.equal(free.status,200);
     assert.equal(free.headers.has("payment-required"),false);

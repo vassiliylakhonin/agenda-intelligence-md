@@ -5,7 +5,7 @@ import {REMEDIATION_PROFILES} from './remediation.js';
 import {PROFILE_TASKS} from './agent-onboarding.js';
 import {hostedAccess} from './hosted-access.js';
 import {x402Enabled,x402Requirements} from './x402-v2.js';
-import {canonicalBazaarRequest,withCanonicalBazaar} from './canonical-bazaar.js';
+import {canonicalBazaarRequest,canonicalBazaarTool,withCanonicalBazaar} from './canonical-bazaar.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES} from './input-validation.js';
 import {evaluationAmount,financialGuardFreePilot,isFreeRoutingTool} from './pricing-policy.js';
 import {settlementDiscovery} from './payment-discovery.js';
@@ -66,7 +66,7 @@ export function profilePaymentManifest(base,profile,origin,env,tools) {
   const paidOffers=offers.filter(item=>item.payment_required);
   // Advertise only a canonical public paid REST route, not aliases, free
   // profiles, or routes protected by a configured bearer key.
-  const paidResourceOffer=paidOffers.find(item=>item.tool===profile);
+  const paidResourceOffer=paidOffers.find(item=>item.tool===canonicalBazaarTool(profile));
   const canonicalRequest=standard && paidResourceOffer && hostedAccess(profile,env,origin).authentication === 'none'
     ? canonicalBazaarRequest(profile,origin) : null;
   const canonicalResource=canonicalRequest
