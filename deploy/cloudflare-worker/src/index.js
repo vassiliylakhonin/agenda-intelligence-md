@@ -22,7 +22,7 @@ import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFI
 import {mcpCallRecovery, withMcpFirstShapeCheck} from './mcp-onboarding.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
-import {canonicalBazaarProfile} from "./canonical-bazaar.js";
+import {canonicalBazaarProfile,canonicalBazaarTool} from "./canonical-bazaar.js";
 import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse} from "./x402-v2.js";
 import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI,
   a2aTrialExamplePath, a2aTrialEvaluationRequest} from "./a2a-trial.js";
@@ -16906,7 +16906,7 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
     !Array.from(request.headers.keys()).some(name =>
       /(?:authorization|payment|api-key|production-key|cookie)/i.test(name));
   const discoveryQuote = () => x402RequiredResponse(request, null,
-    evaluationAmount(profile, profile),
+    evaluationAmount(profile, canonicalBazaarTool(profile)),
     jsonResponse({code:'payment_required', quote_only:true, evaluation_performed:false,
       attempt_consumed:false, instruction:profile === 'agent_output_verification'
         ? 'Supply your own valid structured claims and evidence before authorizing payment.'

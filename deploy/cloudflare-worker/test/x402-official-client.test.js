@@ -123,13 +123,15 @@ for (const [endpoint, profile] of [
   ["https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification", "agent_output_verification"],
   ["https://interaction-trust.agendamcp.dpdns.org/v1/agentic-interaction/trust", "agentic_interaction_trust"],
   ["https://gulf-maritime-exposure.agendamcp.dpdns.org/v1/gulf-maritime/exposure", "gulf_maritime_exposure"],
+  ["https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/v1/market-entry/readiness", "market_entry_readiness"],
+  ["https://critical-minerals-due-diligence.agendamcp.dpdns.org/v1/critical-minerals/due-diligence", "critical_minerals_due_diligence"],
 ]) test(`official @x402/fetch signs, retries and recovers one result: ${endpoint}`, async () => {
   const env = {...environment(), AGENT_PROFILE:profile},
     network = mockNetwork(),
     previous = globalThis.fetch;
   const requestBody = profile === "agent_output_verification" ? input : {
     ...structuredClone(WORKED_EXAMPLES[profile].request),
-    risk_question: "PRIVATE-CLAIM-CONTENT: what evidence is missing before human review?",
+    [["market_entry_readiness","critical_minerals_due_diligence"].includes(profile) ? "decision_question" : "risk_question"]: "PRIVATE-CLAIM-CONTENT: what evidence is missing before human review?",
   };
   const discoverable = !endpoint.includes("example.test");
   globalThis.fetch = network.fetch;

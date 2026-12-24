@@ -77,3 +77,21 @@ public static examples and metadata accompany a successful evaluation's
 settlement request; no client-supplied data or metadata is forwarded. Other
 routes and profiles retain their existing contracts. Production deployments
 and marketplace registration require separate approval.
+
+## Market Entry and Critical Minerals (draft)
+
+Add two same-origin paid REST routes to the existing canonical allowlist:
+
+- `https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/v1/market-entry/readiness`
+- `https://critical-minerals-due-diligence.agendamcp.dpdns.org/v1/critical-minerals/due-diligence`
+
+Each uses the existing $0.01 native Base USDC quote and the corresponding
+published tool offer. Market Entry's published tool name
+`kazakhstan_market_entry_readiness` is explicitly mapped to its deployment
+profile `market_entry_readiness`; no pricing or tool names change. The
+examples are saved fictional evidence dossiers, checked against offline
+handlers; they do not attest real supplier, assay, sanctions, legal or
+investment clearance. Empty unsigned probes are quote-only. Other routes,
+authorization, payment verification, single-use settlement/recovery and
+previous discovery metadata are unchanged. No deployment or listing is
+authorized by this draft.
