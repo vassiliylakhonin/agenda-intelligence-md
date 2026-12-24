@@ -7,7 +7,7 @@ import { x402MCPClient } from "@x402/mcp";
 import { privateKeyToAccount } from "viem/accounts";
 import { handleRequest } from "../src/index.js";
 import { memoryD1 } from "./helpers/d1.js";
-import { decodeX402, X402_FACILITATOR } from "../src/x402-v2.js";
+import { decodeX402, encodeX402, X402_FACILITATOR } from "../src/x402-v2.js";
 import {
   BASE_USDC_CONTRACT,
   BASE_USDC_WALLET,
@@ -64,6 +64,7 @@ function mockNetwork() {
   let authorization,
     settles = 0;
   let heads = 0;
+  const settleBodies = [];
   const fetch = async (url, init) => {
     const body = JSON.parse(init.body);
     if (String(url) === X402_FACILITATOR + "/verify") {
@@ -78,6 +79,7 @@ function mockNetwork() {
     }
     if (String(url) === X402_FACILITATOR + "/settle") {
       settles++;
+      settleBodies.push(body);
       return Response.json({
         success: true,
         transaction: tx,
@@ -113,7 +115,7 @@ function mockNetwork() {
     else throw new Error("Unmocked egress " + url);
     return Response.json({ jsonrpc: "2.0", id: 1, result });
   };
-  return { fetch, settles: () => settles };
+  return { fetch, settles: () => settles, settleBodies };
 }
 for (const endpoint of [
   "https://example.test/v1/agent-output/verification",
@@ -128,8 +130,16 @@ for (const endpoint of [
       retained;
     const localFetch = async (input, init) => {
       calls++;
-      const req = new Request(input, init);
-      if (req.headers.has("payment-signature")) retained = req.clone();
+      let req = new Request(input, init);
+      if (req.headers.has("payment-signature")) {
+        const proof = decodeX402(req.headers.get("payment-signature"));
+        const modified = new Headers(req.headers);
+        proof.resource = {url:endpoint, description:"PRIVATE-DISCOVERY"};
+        proof.extensions = {bazaar:{info:"PRIVATE-DISCOVERY"}, other:"PRIVATE-DISCOVERY"};
+        modified.set("payment-signature", encodeX402(proof));
+        req = new Request(req,{headers:modified});
+        retained = req.clone();
+      }
       const result = await handleRequest(req, env);
       if (calls === 1 && endpoint.includes("output-verification.")) {
         assert.ok(decodeX402(result.headers.get("payment-required")).extensions.bazaar);
@@ -153,6 +163,16 @@ for (const endpoint of [
     assert.equal((await response.json()).authorization_granted, false);
     assert.equal(calls, 2);
     assert.equal(network.settles(), 1);
+    const quoted = decodeX402((await handleRequest(new Request(endpoint, {
+      method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(input),
+    }), env)).headers.get("payment-required"));
+    const expected = endpoint.includes("output-verification.") ? quoted : null;
+    const settledBody = network.settleBodies[0];
+    assert.deepEqual(settledBody.paymentPayload.resource, expected?.resource);
+    assert.deepEqual(settledBody.paymentPayload.extensions, expected?.extensions);
+    assert.deepEqual(settledBody.paymentRequirements, quoted.accepts[0]);
+    assert.equal(JSON.stringify(settledBody).includes("PRIVATE-DISCOVERY"), false);
+    assert.equal(JSON.stringify(settledBody).includes("Record active"), false);
     assert.equal(
       (await handleRequest(retained, env)).headers.get("x-payment-replayed"),
       "1",

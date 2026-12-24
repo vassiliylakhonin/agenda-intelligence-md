@@ -2,8 +2,11 @@
 // payment/admission instruction and never built from caller-provided evidence.
 const RESOURCE = "https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification";
 
+export const isOutputVerificationBazaarRequest = request =>
+  request.method === "POST" && request.url === RESOURCE;
+
 export function withOutputVerificationBazaar(request, required) {
-  if (request.method !== "POST" || request.url !== RESOURCE) return required;
+  if (!isOutputVerificationBazaarRequest(request)) return required;
   return {
     ...required,
     resource: {

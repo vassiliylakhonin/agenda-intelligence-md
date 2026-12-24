@@ -75,10 +75,44 @@ test("all other URLs/methods retain the exact pre-existing challenge object", ()
 });
 
 test("standard x402 disabled and invalid submissions do not advertise Bazaar", async () => {
-  const invalid = await handleRequest(request({}), env);
+  const invalid = await handleRequest(request({ claims: "invalid" }), env);
   assert.equal(invalid.status, 400);
   assert.equal(invalid.headers.has("payment-required"), false);
   const legacy = await handleRequest(request(input), { ...env, X402_STANDARD: "0" });
   assert.equal(legacy.status, 402);
   assert.equal(legacy.headers.has("payment-required"), false);
+});
+
+test("empty canonical discovery probes are quote-only and never touch payment, evaluation or trial state", async (t) => {
+  t.mock.method(globalThis, "fetch", () => { throw new Error("no network"); });
+  const state = new Proxy({}, { get() { throw new Error("no state"); } });
+  const testEnv = { ...env, PAYMENT_LEDGER: state, OUTPUT_TRIAL_LEDGER: state };
+  for (const body of [undefined, "", "{}"]) {
+    const probe = await handleRequest(new Request(url, {method:"POST", headers, body}), testEnv);
+    assert.equal(probe.status, 402);
+    assert.deepEqual(decodeX402(probe.headers.get("payment-required")).accepts, x402Requirements(request(input), 0.01).accepts);
+    const data = await probe.json();
+    assert.equal(data.quote_only, true);
+    assert.equal(data.evaluation_performed, false);
+    assert.equal(data.attempt_consumed, false);
+  }
+  for (const name of ["authorization", "x-production-key", "x-api-key", "payment-signature", "x-payment-tx", "x-payment-signature", "x-payment"]) {
+    for (const body of [undefined, "{}"]) {
+      const res = await handleRequest(new Request(url, {method:"POST",headers:{...headers, [name]:"invalid"},body}), testEnv);
+      assert.equal(res.status, 400, name);
+      assert.equal(res.headers.has("payment-required"), false, name);
+    }
+  }
+  for (const body of ["null", "[]", 'invalid', '{"claims":[]}']) {
+    const res = await handleRequest(new Request(url,{method:"POST",headers,body}),testEnv);
+    assert.equal(res.status,400,body);
+    assert.equal(res.headers.has("payment-required"),false);
+  }
+  for (const endpoint of [url+"?private=1", url.replace("output-verification.",""), new URL("/v1/agent-output/pre-action-check",url)]) {
+    assert.equal((await handleRequest(new Request(endpoint,{method:"POST",headers}),testEnv)).status,400);
+  }
+  const free = await handleRequest(new Request(new URL("/landing-examples.json",url)),testEnv);
+  assert.equal(free.status,200);
+  assert.equal(free.headers.has("payment-required"),false);
+  assert.equal((await free.json()).attempt_consumed,false);
 });
