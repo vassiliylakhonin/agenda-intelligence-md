@@ -244,6 +244,9 @@ export const X402_READ_RPC_URLS = Object.freeze([
   "https://base-mainnet.public.blastapi.io",
 ].filter(url => BASE_FALLBACK_RPC_URLS.includes(url)));
 const RPC_READ_TIMEOUT_MS = 10000;
+const SMALL_CONFIRMATION_WAIT_MS = 9000;
+const SMALL_CONFIRMATION_POLL_MS = 1800;
+const SMALL_CONFIRMATION_POLLS = 4;
 const RPC_USER_AGENT = "AgendaIntelligence/1.9 (+https://github.com/vassiliylakhonin/agenda-intelligence-md)";
 const RPC_LABELS = ["publicnode", "base", "1rpc", "blast"];
 const rpcFailure = (code) => Object.assign(new Error("chain_unavailable"), { rpcCode: code });
@@ -263,12 +266,12 @@ function createBaseReader(env, onFailure = () => {}) {
     const code = error?.rpcCode || (error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "transport");
     onFailure(`rpc_${label}_${method === "eth_chainId" ? "chain_id" : method === "eth_blockNumber" ? "block_number" : method === "eth_getLogs" ? "logs" : "receipt"}_${code}`);
   }
-  async function read(endpoint, method, params) {
+  async function read(endpoint, method, params, timeoutMs = RPC_READ_TIMEOUT_MS) {
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json", "accept": "application/json", "user-agent": RPC_USER_AGENT },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      signal: AbortSignal.timeout(RPC_READ_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       redirect: "manual",
     });
     if (isRedirect(res)) {
@@ -287,20 +290,20 @@ function createBaseReader(env, onFailure = () => {}) {
       throw rpcFailure("invalid_result");
     return value.result;
   }
-  return async (method, params) => {
+  return async (method, params, timeoutMs = RPC_READ_TIMEOUT_MS) => {
     if (!READ_RPC_METHODS.has(method)) throw new Error("rpc_method_not_allowed");
     for (const endpoint of [preferred, ...endpoints.filter((value) => value !== preferred)]) {
       let probeMethod = method;
       try {
         if (!checked.has(endpoint) || method === "eth_chainId") {
           probeMethod = "eth_chainId";
-          const chain = await read(endpoint, "eth_chainId", []);
+          const chain = await read(endpoint, "eth_chainId", [], timeoutMs);
           if (BigInt(chain) !== 8453n) throw rpcFailure("wrong_chain");
           checked.add(endpoint);
           if (method === "eth_chainId") { preferred = endpoint; return chain; }
         }
         probeMethod = method;
-        const result = await read(endpoint, method, params);
+        const result = await read(endpoint, method, params, timeoutMs);
         preferred = endpoint;
         // A valid null receipt or empty log list isn't a transport failure.
         return result;
@@ -371,39 +374,55 @@ async function verifyWithRetry(payload, required) {
     }
   }
 }
-async function confirmed(rpc, tx, a, fromBlock) {
+// The receipt must still be checked by our own reader, even when the
+// facilitator reports success. Distinguish a not-yet-visible/shallow receipt
+// from a receipt that cannot establish this authorization.
+async function confirmationStatus(rpc, tx, a, fromBlock) {
   const receipt = await rpc("eth_getTransactionReceipt", [tx]);
+  if (!receipt) return "waiting";
   if (
-    !receipt ||
     receipt.status !== "0x1" ||
     !txOK(receipt.transactionHash) ||
     receipt.transactionHash.toLowerCase() !== tx.toLowerCase() ||
     BigInt(receipt.blockNumber) < BigInt(fromBlock)
-  )
-    return false;
-  const head = BigInt(await rpc("eth_blockNumber", []));
-  if (head < BigInt(receipt.blockNumber) + confirmationDepth(a.value))
-    return false;
+  ) return "invalid";
   const logs = (receipt.logs || []).filter(
-    (log) =>
-      !log.removed &&
-      log.address?.toLowerCase() === BASE_USDC_CONTRACT.toLowerCase(),
+    (log) => !log.removed && log.address?.toLowerCase() === BASE_USDC_CONTRACT.toLowerCase(),
   );
-  return (
-    logs.some(
-      (log) =>
-        log.topics?.[0]?.toLowerCase() === USED_TOPIC &&
+  const matches = logs.some(
+      (log) => log.topics?.[0]?.toLowerCase() === USED_TOPIC &&
         log.topics?.[1]?.toLowerCase() === topicAddress(a.from) &&
         log.topics?.[2]?.toLowerCase() === a.nonce.toLowerCase(),
-    ) &&
-    logs.some(
-      (log) =>
-        log.topics?.[0]?.toLowerCase() === ERC20_TRANSFER_TOPIC &&
+    ) && logs.some(
+      (log) => log.topics?.[0]?.toLowerCase() === ERC20_TRANSFER_TOPIC &&
         log.topics?.[1]?.toLowerCase() === topicAddress(a.from) &&
         log.topics?.[2]?.toLowerCase() === topicAddress(BASE_USDC_WALLET) &&
         BigInt(log.data || "0x0") === BigInt(a.value),
-    )
-  );
+    );
+  if (!matches) return "invalid";
+  const head = BigInt(await rpc("eth_blockNumber", []));
+  return head < BigInt(receipt.blockNumber) + confirmationDepth(a.value) ? "waiting" : "confirmed";
+}
+async function confirmed(rpc, tx, a, fromBlock, waitForSmallPayment) {
+  let status = await confirmationStatus(rpc, tx, a, fromBlock);
+  if (status !== "waiting" || !waitForSmallPayment || confirmationDepth(a.value) !== CONFIRMATION_DEPTH_SMALL)
+    return status === "confirmed";
+  // Only a known hash on an explicitly configured reader is polled, and
+  // only for a fresh settlement. Each poll revalidates the nonce, transfer,
+  // chain and depth; polling never sends a second settlement request.
+  const deadline = performance.now() + SMALL_CONFIRMATION_WAIT_MS;
+  for (let i = 0; i < SMALL_CONFIRMATION_POLLS && status === "waiting"; i++) {
+    if (deadline - performance.now() < SMALL_CONFIRMATION_POLL_MS + 100) break;
+    await new Promise(resolve => setTimeout(resolve, SMALL_CONFIRMATION_POLL_MS));
+    const boundedRead = (method, params) => {
+      const remaining = Math.floor(deadline - performance.now());
+      if (remaining <= 0) throw new Error("confirmation_wait_elapsed");
+      return rpc(method, params, Math.min(remaining, 1500));
+    };
+    try { status = await confirmationStatus(boundedRead, tx, a, fromBlock); }
+    catch { break; } // Preserve the known pending transaction and replay path.
+  }
+  return status === "confirmed";
 }
 async function findSettlement(rpc, a, fromBlock) {
   const latest = BigInt(await rpc("eth_blockNumber", [])),
@@ -694,7 +713,7 @@ export async function executeX402(
             "The signed authorization expired and no settlement was found on chain, so no funds moved. Request a new challenge for the same request and sign again.",
         });
     }
-    if (!tx || !(await confirmed(rpc, tx, a, details.from_block)))
+    if (!tx || !(await confirmed(rpc, tx, a, details.from_block, settleCalled && Boolean(env.BASE_RPC_URL))))
       return fail(503, "x402_settlement_pending", {
         instruction:
           "Retry the identical request with the same payment authorization. Settlement is uncertain; do not sign or pay again.",

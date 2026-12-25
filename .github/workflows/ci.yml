@@ -263,7 +263,9 @@ jobs:
         run: npm run test:research-runtime
 
       - name: Test signed x402 requests in the real local Worker runtime
-        run: npx --yes --package=wrangler@4.176.0 -- node scripts/check-x402-runtime.cjs
+        run: |
+          npx --yes --package=wrangler@4.176.0 -- node scripts/check-x402-runtime.cjs
+          npx --yes --package=wrangler@4.176.0 -- node scripts/check-x402-runtime.cjs --configured
 
   foundry:
     name: Foundry Smart Contract Tests & Invariants

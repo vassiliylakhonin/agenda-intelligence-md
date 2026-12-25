@@ -11,9 +11,10 @@ const {keccak256, stringToHex} = require("viem");
 async function main() {
   const base = path.resolve(__dirname, "..");
   const binary = process.env.PATH.split(path.delimiter).map(dir=>path.join(dir,"wrangler")).find(file=>fs.existsSync(file));
-  const root = process.argv[2] ?? (binary && path.dirname(path.dirname(fs.realpathSync(binary))));
+  const root = process.argv.slice(2).find(arg=>arg!=="--configured") ?? (binary && path.dirname(path.dirname(fs.realpathSync(binary))));
   assert.ok(root,"Run through npm exec --package=wrangler@4.176.0 or pass its package directory");
   assert.equal(JSON.parse(fs.readFileSync(path.join(root,"package.json"),"utf8")).version,"4.176.0");
+  const configured = process.argv.includes("--configured");
   const {Miniflare,convertV4MiniflareOptions} = createRequire(path.join(root,"package.json"))("miniflare");
   const fixture = JSON.parse(fs.readFileSync(path.join(base,"test/fixtures/x402-authorization-001.json"),"utf8"));
   const {authorization:a,signature} = fixture;
@@ -31,11 +32,11 @@ async function main() {
   const topic=value=>"0x"+value.slice(2).toLowerCase().padStart(64,"0");
   const used=keccak256(stringToHex("AuthorizationUsed(address,bytes32)"));
   const transfer=keccak256(stringToHex("Transfer(address,address,uint256)"));
-  let calls=[], scenario="success", hits=0, settled=false;
+  let calls=[], scenario="success", hits=0, receipts=0, settled=false;
   const redirect=()=>new Response("untrusted redirect",{status:307,headers:{location:"https://redirect-trap.invalid/never"}});
   const mf = new Miniflare(convertV4MiniflareOptions({cf:false,workers:[{
     name:"x402-runtime",modules:true,script:built.outputFiles[0].text,compatibilityDate:"2026-05-22",
-    bindings:{AGENT_PROFILE:"agent_output_verification",X402_STANDARD:"1",BILLING_MODE:"pay_per_call",VIZIER_DISABLED:"1",STATS_TOKEN:"fixture-only-stats-token"},
+    bindings:{AGENT_PROFILE:"agent_output_verification",X402_STANDARD:"1",BILLING_MODE:"pay_per_call",VIZIER_DISABLED:"1",STATS_TOKEN:"fixture-only-stats-token",...(configured?{BASE_RPC_URL:rpc2}:{})},
     d1Databases:{PAYMENT_LEDGER:"fixture-payment-ledger"},
     outboundService:async request=>{
       const url=request.url;
@@ -58,9 +59,9 @@ async function main() {
       let result;
       switch(data.method){
         case "eth_chainId": result="0x2105"; break;
-        case "eth_blockNumber": result=hits++?"0x120":"0x100"; break;
+        case "eth_blockNumber": result=configured?["0x100","0x102","0x103"][Math.min(hits++,2)]:hits++?"0x120":"0x100"; break;
         case "eth_getLogs": result=settled?[{transactionHash:tx}]:[]; break;
-        case "eth_getTransactionReceipt": result=settled?{status:"0x1",transactionHash:tx,blockNumber:"0x100",logs:[
+        case "eth_getTransactionReceipt": result=settled&&(!configured||receipts++>0)?{status:"0x1",transactionHash:tx,blockNumber:"0x100",logs:[
           {address:usdc,topics:[used,topic(a.from),a.nonce],data:"0x"},
           {address:usdc,topics:[transfer,topic(a.from),topic(a.to)],data:"0x2710"}
         ]}:null; break;
@@ -82,7 +83,7 @@ async function main() {
     assert.equal(terms.accepts[0].amount,"10000");
     const reset=async (next)=>{
       await db.exec("DELETE FROM paid_executions; DELETE FROM payment_claims;");
-      calls=[];hits=0;settled=false;scenario=next;
+      calls=[];hits=0;receipts=0;settled=false;scenario=next;
     };
     // Full signed HTTP path on the actual Cloudflare runtime, no compatibility
     // flags added. A manual redirect is refused and the next allowed RPC works.
@@ -90,7 +91,10 @@ async function main() {
     assert.ok(first.status===200,JSON.stringify({status:first.status,data}));
     assert.equal(data.authorization_granted,false);
     assert.equal(calls.filter(url=>url===facilitator+"/settle").length,1);
-    assert.ok(calls.includes(rpc1)&&calls.includes(rpc2));
+    if(configured){
+      assert.ok(!calls.includes(rpc1)&&calls.includes(rpc2));
+      assert.equal(receipts,3,"Receipt missing, then shallow, then confirmed");
+    }else assert.ok(calls.includes(rpc1)&&calls.includes(rpc2));
     const previous=[...calls];
     const replay=await request(proof);
     assert.equal(replay.status,200);
@@ -109,7 +113,7 @@ async function main() {
     assert.equal((await pending.json()).code,"x402_settlement_pending");
     assert.equal(calls.filter(url=>url===facilitator+"/settle").length,1);
     assert.equal(settled,false);
-    console.log("PASS: Cloudflare runtime 2026-05-22, canonical signed HTTP path with fallback, exact replay, verify and settle redirect refusal. No live settlement.");
+    console.log("PASS: Cloudflare runtime 2026-05-22, canonical signed HTTP path with "+(configured?"configured delayed receipt and confirmation":"fallback")+", exact replay, verify and settle redirect refusal. No live settlement.");
   }finally{ await mf.dispose(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
