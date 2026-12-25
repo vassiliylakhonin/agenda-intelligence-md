@@ -14,6 +14,7 @@ import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portf
 import { EFFECT_ACCEPTANCE_CASE_PATH, effectAcceptanceCaseHtml } from './agent-effect-case.js';
 import { AGENT_SECURITY_GATEWAY_CASE_PATH, agentSecurityGatewayCaseHtml } from './agent-security-gateway-case.js';
 import { AGENDA_PUBLIC_ORIGIN, AGENDA_OVERVIEW_PATH, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
+import { PUBLIC_HOME_VARY, wantsPublicHomeHtml } from './public-home-negotiation.js';
 import { publishedCaseCatalog, publishedCaseGuide } from './public-research-cases.js';
 import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
 import { NORTH_SOUTH_CASE_PATH, northSouthCaseHtml } from './north-south-rail-case.js';
@@ -15583,7 +15584,17 @@ const LEGACY_HTML_HOME_ORIGINS = new Map([
   ['corridor-sanctions-assistant-a2a.vassiliy-lakhonin.workers.dev', 'https://corridor-sanctions-assistant.agendamcp.dpdns.org'],
   ['middle-corridor-deal-risk-gate-a2a.vassiliy-lakhonin.workers.dev', 'https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org']
 ]);
-const CANONICAL_HTML_HOME_ORIGINS = new Set(LEGACY_HTML_HOME_ORIGINS.values());
+// Published web origins only (the same 12 profiles listed by the fleet
+// directory). Do not change the legacy machine-root negotiation.
+const CANONICAL_HTML_HOME_ORIGINS = new Set([
+  ...LEGACY_HTML_HOME_ORIGINS.values(),
+  ...[
+    'cis-secondary-sanctions', 'interaction-trust', 'output-verification',
+    'gulf-maritime-exposure', 'kazakhstan-market-entry-readiness',
+    'critical-minerals-due-diligence', 'dual-use-technology-export',
+    'agent-financial-guard', 'm2m-escrow-arbiter'
+  ].map(host => `https://${host}.agendamcp.dpdns.org`)
+]);
 // Bing Webmaster Tools public site-verification file, issued for Agenda root.
 const BING_SITE_AUTH_XML = '<?xml version="1.0"?>\n<users>\n\t<user>EF3FA7F38F3BA2E321E9DFBDC3421257</user>\n</users>\n';
 
@@ -17752,7 +17763,8 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   }
 
   if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
-    const headers = { ...aiCatalogHeaders(request), vary: "Accept" };
+    const canonicalHome = CANONICAL_HTML_HOME_ORIGINS.has(url.origin);
+    const headers = { ...aiCatalogHeaders(request), vary: canonicalHome ? PUBLIC_HOME_VARY : "Accept" };
     if (requestsHtmlHome(request)) {
       const preferred = LEGACY_HTML_HOME_ORIGINS.get(url.hostname);
       if (preferred) {
@@ -17761,13 +17773,11 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
           headers: { location: preferred + '/' + url.search, vary: 'Accept', 'cache-control': 'no-store' }
         });
       }
-      if (request.method === "HEAD" && CANONICAL_HTML_HOME_ORIGINS.has(url.origin)) {
-        return htmlResponse(null, 200, headers);
-      }
     }
-    if (request.method === "GET") {
-      if (acceptsHtml(request)) return htmlResponse(landingHtml(request, env, true), 200, headers);
-      return jsonResponse(healthInfo(request, env), 200, headers);
+    if (request.method === "GET" || canonicalHome) {
+      const html = canonicalHome ? wantsPublicHomeHtml(request) : acceptsHtml(request);
+      if (html) return htmlResponse(request.method === "HEAD" ? null : landingHtml(request, env, true), 200, headers);
+      return jsonResponse(request.method === "HEAD" ? undefined : healthInfo(request, env), 200, headers);
     }
   }
 
@@ -17787,14 +17797,14 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     return jsonResponse(statusInfo(request, env), 200, aiCatalogHeaders(request));
   }
 
-  if (request.method === "GET" && url.pathname === "/robots.txt") {
-    return textResponse(robotsTxt(request, env), 200, aiCatalogHeaders(request));
+  if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/robots.txt") {
+    return textResponse(request.method === "HEAD" ? null : robotsTxt(request, env), 200, aiCatalogHeaders(request));
   }
 
-  if (request.method === "GET" && url.pathname === "/sitemap.xml") {
+  if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/sitemap.xml") {
     const canonicalOrigin = publicSiteOrigin(request, env);
     if (canonicalOrigin !== url.origin) return Response.redirect(`${canonicalOrigin}/sitemap.xml`, 308);
-    return new Response(sitemapXml(request, env), {
+    return new Response(request.method === "HEAD" ? null : sitemapXml(request, env), {
       status: 200,
       headers: {
         "content-type": "application/xml; charset=utf-8",

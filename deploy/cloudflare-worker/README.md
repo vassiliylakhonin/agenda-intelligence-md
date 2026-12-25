@@ -17,7 +17,7 @@ This Worker is intentionally small:
 - serves public discovery documents at `/.well-known/agent-card.json`, `/.well-known/ai-catalog.json`, `/.well-known/mcp/server-card.json`, and `/.well-known/did.json`;
 - responds to A2A 1.0 JSON-RPC `SendMessage`; legacy `message/send` and `tasks/send` aliases remain for A2A 0.3 clients;
 - returns a sanctions/policy signal screen, source-planning guidance, quality gates, routing metadata, and install instructions for the stdio MCP server;
-- serves a human-readable HTML landing page at `GET /` for browser visitors (clients with `Accept: text/html`), JSON for everything else;
+- serves a human-readable HTML landing page at `GET /` for browser visitors; canonical public web origins also serve that same document to browser navigation and recognized search crawlers with a broad or missing Accept header. Explicit JSON requests and generic API clients retain the JSON representation;
 - exposes a public JSON status endpoint at `GET /status` suitable for uptime monitoring (UptimeRobot, Better Stack, etc.) — includes version, profile, A2A protocol version, boundary flags;
 - does not call paid APIs, payment rails, wallets, or live retrieval by default;
 - does not replace the installable MCP server.
@@ -29,7 +29,7 @@ documented in [Bankability continuation](../../docs/deployment/bankability-conti
 
 | Method | Path | Content negotiation | Purpose |
 |---|---|---|---|
-| GET | `/` | `text/html` -> HTML landing; otherwise JSON health | Discovery entry point |
+| GET / HEAD | `/` | HTML for browser/search navigation, JSON for generic API clients (explicit `application/json` remains JSON); HEAD parity on canonical public web origins | Discovery entry point |
 | GET / HEAD | `/overview` | Always HTML on the canonical Agenda origin only | Indexable public landing; use `/health` for JSON health |
 | GET | `/health` | Always JSON | Backward-compatible health check for scripts |
 | GET | `/status` | Always JSON | Status info for uptime monitors; includes version + boundary flags |
