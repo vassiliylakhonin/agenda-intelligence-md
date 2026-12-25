@@ -9,6 +9,8 @@ import {
   decodeX402,
   x402AuthorizationSigner,
   X402_FACILITATOR,
+  X402_READ_RPC_URLS,
+  checkX402BaseChain,
   settlementClaimKey,
   confirmationDepth,
 } from "../src/x402-v2.js";
@@ -693,8 +695,8 @@ test("vet402 route survives unavailable primary and rejects a wrong-chain fallba
     assert.ok(BASE_FALLBACK_RPC_URLS.includes(dest));
     assert.ok(!init.body.includes(entryVector.signature), "signed payment never reaches a public RPC");
     calls.push([dest, rpc.method]);
-    if (dest === BASE_FALLBACK_RPC_URLS[0]) return Response.json({error:{message:"rate limited"}}, {status:429});
-    if (dest === BASE_FALLBACK_RPC_URLS[1]) return Response.json({jsonrpc:"2.0",id:1,result:"0x1"});
+    if (dest === X402_READ_RPC_URLS[0]) return Response.json({error:{message:"rate limited"}}, {status:429});
+    if (dest === X402_READ_RPC_URLS[1]) return Response.json({jsonrpc:"2.0",id:1,result:"0x1"});
     return mock.fetch(url, init);
   };
   try {
@@ -704,8 +706,8 @@ test("vet402 route survives unavailable primary and rejects a wrong-chain fallba
     assert.equal(response.authorization_granted,false);
     assert.equal(mock.counts.verify,1);
     assert.equal(mock.counts.settle,1);
-    assert.ok(calls.some(([url,method])=>url===BASE_FALLBACK_RPC_URLS[2]&&method==="eth_blockNumber"));
-    assert.deepEqual(calls.filter(([url])=>url===BASE_FALLBACK_RPC_URLS[1]), [[BASE_FALLBACK_RPC_URLS[1],"eth_chainId"]]);
+    assert.ok(calls.some(([url,method])=>url===X402_READ_RPC_URLS[2]&&method==="eth_blockNumber"));
+    assert.deepEqual(calls.filter(([url])=>url===X402_READ_RPC_URLS[1]), [[X402_READ_RPC_URLS[1],"eth_chainId"]]);
     const replay = await handleRequest(signedVetRequest(),env);
     assert.equal(replay.status,200);
     assert.equal(replay.headers.get("x-payment-replayed"),"1");
@@ -748,8 +750,10 @@ test("all reads unavailable fail closed with a fixed stage and no ledger claim o
     const result=await executeX402(req,input,env,0.01,payload(req,0.01),()=>{throw Error("must not execute")},(...args)=>steps.push(args));
     assert.equal(result.status,503);
     assert.equal((await result.json()).code,"x402_unavailable");
-    assert.deepEqual(dests,BASE_FALLBACK_RPC_URLS);
-    assert.deepEqual(steps.map(x=>x.slice(0,3)),[["payment_dependency_failure","x402_chain_anchor",503],["payment_rejected","x402_unavailable",503]]);
+    assert.deepEqual(dests,X402_READ_RPC_URLS);
+    assert.deepEqual(steps.map(x=>x.slice(0,3)),[
+      ...["publicnode","base","1rpc","blast"].map(label=>["payment_rpc_failure",`rpc_${label}_chain_id_transport`,null]),
+      ["payment_dependency_failure","x402_chain_anchor",503],["payment_rejected","x402_unavailable",503]]);
     assert.equal((await env.PAYMENT_LEDGER.prepare("SELECT COUNT(*) AS n FROM payment_claims").first()).n,0);
   } finally {globalThis.fetch=prior;}
 });
@@ -786,7 +790,7 @@ test("a valid missing receipt remains pending without trying another RPC or rele
     const req=signedVetRequest(),res=await executeX402(req,input,env,0.01,payload(req,0.01),()=>Response.json({private:"not delivered"}));
     assert.equal(res.status,503);
     assert.equal((await res.json()).code,"x402_settlement_pending");
-    assert.deepEqual([...new Set(dests)],[BASE_FALLBACK_RPC_URLS[0]]);
+    assert.deepEqual([...new Set(dests)],[X402_READ_RPC_URLS[0]]);
     assert.equal(mock.counts.settle,1);
   } finally {globalThis.fetch=prior;}
 });
@@ -798,4 +802,67 @@ test("missing ledger binding has a fixed diagnostic and cannot reach any externa
     assert.equal(res.status,503);
     assert.deepEqual(steps.map(x=>x.slice(0,3)),[["payment_dependency_failure","x402_ledger_open",503],["payment_rejected","x402_unavailable",503]]);
   } finally {globalThis.fetch=prior;}
+});
+
+test("the operator chain diagnostic is protected, read-only and uses the paid-call reader", async () => {
+  const env={...environment(),STATS_TOKEN:"synthetic-stats-token"},prev=globalThis.fetch, calls=[];
+  globalThis.fetch=async(url,init)=>{
+    const req=JSON.parse(init.body), headers=new Headers(init.headers);
+    assert.ok(X402_READ_RPC_URLS.includes(String(url)));
+    assert.ok(["eth_chainId","eth_blockNumber"].includes(req.method));
+    assert.equal(headers.get("accept"),"application/json");
+    assert.match(headers.get("user-agent"),/^AgendaIntelligence\//);
+    assert.equal(headers.has("authorization"),false);
+    assert.equal(headers.has("x-stats-token"),false);
+    calls.push([String(url),req.method]);
+    // Replicate a healthy chain identity but a blocked head request, then
+    // recover via another independently checked provider.
+    if(String(url)===X402_READ_RPC_URLS[0] && req.method==="eth_blockNumber")
+      return new Response("private upstream denial",{status:403});
+    return Response.json({jsonrpc:"2.0",id:1,result:req.method==="eth_chainId"?"0x2105":"0x4799075"});
+  };
+  try {
+    const url="https://output-verification.agendamcp.dpdns.org/stats?payment_chain_check=1";
+    assert.equal((await handleRequest(new Request(url),env)).status,401);
+    assert.equal(calls.length,0);
+    const good=await handleRequest(new Request(url,{headers:{"x-stats-token":"synthetic-stats-token"}}),env);
+    assert.equal(good.status,200);
+    assert.deepEqual(await good.json(),{ready:true,network:"eip155:8453",chain_id:8453,block_number:"0x4799075",failures:["rpc_publicnode_block_number_http_403"],paid_call_performed:false});
+    assert.deepEqual(calls,[[X402_READ_RPC_URLS[0],"eth_chainId"],[X402_READ_RPC_URLS[0],"eth_blockNumber"],[X402_READ_RPC_URLS[1],"eth_chainId"],[X402_READ_RPC_URLS[1],"eth_blockNumber"]]);
+    assert.equal((await env.PAYMENT_LEDGER.prepare("SELECT COUNT(*) AS n FROM payment_claims").first()).n,0);
+  }finally{globalThis.fetch=prev;}
+});
+test("the operator chain diagnostic sanitizes failures and never uses unknown destinations or payments",async()=>{
+  const env={...environment(),STATS_TOKEN:"synthetic-stats-token",BASE_RPC_URL:"https://pinned-rpc.invalid"},prev=globalThis.fetch,calls=[];
+  globalThis.fetch=async(url,init)=>{
+    calls.push(String(url));assert.equal(String(url),env.BASE_RPC_URL);assert.equal(JSON.parse(init.body).method,"eth_chainId");
+    return new Response("sensitive upstream body",{status:429});
+  };
+  try{
+    const req=new Request("https://output-verification.agendamcp.dpdns.org/stats?payment_chain_check=1",{headers:{"x-stats-token":"synthetic-stats-token"}});
+    const result=await handleRequest(req,env);
+    assert.equal(result.status,503);
+    assert.deepEqual(await result.json(),{ready:false,network:"eip155:8453",failures:["rpc_configured_chain_id_http_429"],paid_call_performed:false});
+    assert.equal(calls.length,1);
+    assert.equal((await env.PAYMENT_LEDGER.prepare("SELECT COUNT(*) AS n FROM payment_claims").first()).n,0);
+  }finally{globalThis.fetch=prev;}
+});
+test("standard request identity and preferred public RPC restore signed route after legacy 403s",async()=>{
+  const env=environment(), mock=network({amount:"10000"}),prev=globalThis.fetch,calls=[];
+  globalThis.fetch=async(url,init)=>{
+    if(String(url).startsWith(X402_FACILITATOR))return mock.fetch(url,init);
+    const req=JSON.parse(init.body);calls.push(String(url));
+    assert.equal(new Headers(init.headers).get("accept"),"application/json");
+    assert.match(new Headers(init.headers).get("user-agent"),/^AgendaIntelligence\//);
+    if(String(url)!==X402_READ_RPC_URLS[0])return new Response("blocked",{status:403});
+    assert.ok(!init.body.includes(entryVector.signature));
+    return mock.fetch(url,init);
+  };
+  try{
+    const result=await handleRequest(signedVetRequest(),env);
+    assert.equal(result.status,200);assert.equal(mock.counts.settle,1);
+    assert.deepEqual([...new Set(calls)],[X402_READ_RPC_URLS[0]]);
+    const repeat=await handleRequest(signedVetRequest(),env);
+    assert.equal(repeat.status,200);assert.equal(repeat.headers.get("x-payment-replayed"),"1");assert.equal(mock.counts.settle,1);
+  }finally{globalThis.fetch=prev;}
 });
