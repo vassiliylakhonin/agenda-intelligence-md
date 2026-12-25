@@ -215,6 +215,18 @@ name = "agent-output-verification-a2a"
 main = "src/index.js"
 workers_dev = true
 
+# Match the currently enabled production custom domain; previews stay disabled.
+[[env.agent-output-verification.routes]]
+pattern = "output-verification.agendamcp.dpdns.org"
+zone_name = "agendamcp.dpdns.org"
+custom_domain = true
+enabled = true
+previews_enabled = false
+
+[env.agent-output-verification.observability]
+enabled = true
+redact_query_string = false
+
 [env.agent-output-verification.vars]
 AGENT_PROFILE = "agent_output_verification"
 OUTPUT_EVALUATION_RECEIPTS = "1"
@@ -230,6 +242,7 @@ AGENSTRY_VERIFY_TOKEN = "af-verify-tl6QgNMCzIA1pndb3zHju7arGREcjwt0gzNgWs6PJ6w"
 [[env.agent-output-verification.services]]
 binding = "VIZIER"
 service = "vizier"
+environment = "production"
 
 [[env.agent-output-verification.kv_namespaces]]
 binding = "AGENDA_USAGE"
@@ -540,7 +553,8 @@ crons = []
 crons = []
 
 [env.agent-output-verification.triggers]
-crons = []
+# Preserve the observed active production schedule; gated preflight checks equality.
+crons = ["17 * * * *"]
 
 [env.gulf-maritime-exposure.triggers]
 crons = []
