@@ -29,6 +29,9 @@ export function workerTargetFor(env = DEFAULT_ENV) {
 const WRANGLER_VERSION = "4.122.0";
 // Only the root researcher needs the newer Workflows retention configuration.
 const RESEARCH_WRANGLER_VERSION = "4.153.0";
+// Matches the Worker runtime regression and current custom-domain defaults.
+const OUTPUT_WRANGLER_VERSION = "4.176.0";
+const OUTPUT_EXISTING_CRON = "17 * * * *";
 const VERIFY_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
@@ -335,20 +338,55 @@ export async function readDeploymentGrant(environment = process.env) {
   }
 }
 
-export function omitCronTriggers(toml) {
+export function omitCronTriggers(toml, preserveOutputSchedule = false) {
   let inTriggerTable = false;
   return toml.split("\n").filter((line) => {
     const header = line.trim();
     if (/^\[\[?\s*[a-z0-9_"'-]/i.test(header)) {
-      inTriggerTable = /^\[\s*(?:env\.[a-z0-9-]+\.)?triggers\s*\]\s*(?:#.*)?$/.test(header);
+      inTriggerTable = /^\[\s*(?:env\.[a-z0-9-]+\.)?triggers\s*\]\s*(?:#.*)?$/.test(header) && !(preserveOutputSchedule && header === "[env.agent-output-verification.triggers]");
     }
     return !inTriggerTable;
   }).join("\n");
 }
 
-export async function withPreservedCronConfig(deploy) {
+// The dashboard records runtime bindings, not local migration metadata.
+// Omit only those two deployment-irrelevant fields from the temporary target
+// config; do not alter the database binding name, ID or migration configuration
+// in the source file. All other target sections stay untouched.
+export function outputStrictDeployConfig(toml) {
+  let inOutputD1 = false;
+  return omitCronTriggers(toml, true).split("\n").filter(line => {
+    const header = line.trim();
+    if (/^\[\[?\s*[a-z0-9_"'-]/i.test(header))
+      inOutputD1 = header === "[[env.agent-output-verification.d1_databases]]";
+    return !(inOutputD1 && /^\s*(database_name|migrations_dir)\s*=/.test(line));
+  }).join("\n");
+}
+
+// Reconcile the exact previously observed schedule, not a new schedule.
+// Strict deployment must still abort if a dashboard operator changes it.
+export async function assertOutputCronUnchanged(fetchImpl = fetch, env = process.env) {
+  const account = env.CLOUDFLARE_ACCOUNT_ID;
+  const token = env.CLOUDFLARE_API_TOKEN;
+  if (!/^[0-9a-f]{32}$/i.test(account ?? "") || !token)
+    throw new Error("Output Verification cron reconciliation credentials unavailable.");
+  const response = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${account}/workers/scripts/agent-output-verification-a2a/schedules`, {
+    method: "GET", headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    redirect: "error", signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("Output Verification cron reconciliation read failed.");
+  const value = await response.json();
+  const schedules = value?.result?.schedules;
+  if (value.success !== true || !Array.isArray(schedules) || schedules.length !== 1 || schedules[0]?.cron !== OUTPUT_EXISTING_CRON)
+    throw new Error("Output Verification live schedule differs from the reviewed configuration; refusing deployment.");
+}
+
+export async function withPreservedCronConfig(deploy, env = undefined, checkOutputCron = assertOutputCronUnchanged) {
   const source = new URL("../wrangler.toml", import.meta.url);
-  const config = omitCronTriggers(await readFile(source, "utf8"));
+  const original = await readFile(source, "utf8");
+  const output = env === DEFAULT_ENV;
+  if (output) await checkOutputCron();
+  const config = output ? outputStrictDeployConfig(original) : omitCronTriggers(original);
   // Relative entry points and bindings resolve from the config directory.
   const temporary = new URL(`.wrangler-deploy-${randomUUID()}.toml`, source);
   const file = await open(temporary, "wx", 0o600);
@@ -375,7 +413,7 @@ function executeWranglerDeploy(receiptId, digest, env, snapshotSha256, configPat
       "npx",
       [
         "--yes",
-        `wrangler@${env === "" ? RESEARCH_WRANGLER_VERSION : WRANGLER_VERSION}`,
+        `wrangler@${env === "" ? RESEARCH_WRANGLER_VERSION : env === DEFAULT_ENV ? OUTPUT_WRANGLER_VERSION : WRANGLER_VERSION}`,
         "deploy",
         ...(env ? ["--env", env] : []),
         ...(configPath ? ["--config", configPath] : []),
@@ -440,7 +478,7 @@ async function main() {
       }
       if (initializeSigning) console.log(JSON.stringify(await initializeCardSigning(env)));
       const deploy = (configPath) => executeWranglerDeploy(receiptId, digest, env, metadata.snapshotSha256, configPath);
-      const exitCode = preserveCronTriggers ? await withPreservedCronConfig(deploy) : await deploy();
+      const exitCode = preserveCronTriggers ? await withPreservedCronConfig(deploy, env) : await deploy();
       if (exitCode === 0 && initializeSigning) {
         // Wait briefly for deployment propagation; every successful run must
         // verify the actual served signature against the actual served JWKS.

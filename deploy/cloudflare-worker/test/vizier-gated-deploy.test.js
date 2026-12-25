@@ -6,6 +6,8 @@ import {
   createDeployRequest as unsignedDeployRequest,
   envFromArgv,
   omitCronTriggers,
+  outputStrictDeployConfig,
+  assertOutputCronUnchanged,
   readVizierCredential,
   requestHash,
   runGatedDeploy,
@@ -392,4 +394,34 @@ test('signing bootstrap refuses unsupported targets before contacting Vizier', a
     initializeSigning: true, grant: TEST_GRANT, apiKey: 'test-secret',
     fetchImpl: () => assert.fail('must not fetch'), execute: () => assert.fail('must not execute')
   }), /target is not allowed/);
+});
+
+
+test("Output strict config matches current domain, service, DB and cron and does not change source", async () => {
+  const source = new URL("../wrangler.toml", import.meta.url);
+  const original = await readFile(source,"utf8");
+  const config = outputStrictDeployConfig(original);
+  assert.match(config,/\[env\.agent-output-verification\.triggers\][\s\S]*?crons = \["17 \* \* \* \*"\]/);
+  assert.match(config,/\[\[env\.agent-output-verification\.routes\]\][\s\S]*?pattern = "output-verification\.agendamcp\.dpdns\.org"[\s\S]*?previews_enabled = false/);
+  const section = config.split('[[env.agent-output-verification.d1_databases]]')[1].split('\n[')[0];
+  assert.match(section,/binding = "PAYMENT_LEDGER"/);
+  assert.match(section,/database_id = "fb2d998c-007e-4c16-abb0-207727da1589"/);
+  assert.doesNotMatch(section,/database_name|migrations_dir/);
+  assert.match(config,/\[\[env\.agentic-interaction-trust\.d1_databases\]\][\s\S]*?database_name = "agenda-fleet-payments"/);
+  assert.doesNotMatch(config,/\[env\.gulf-maritime-exposure\.triggers\]/);
+  let checked = 0, path;
+  await withPreservedCronConfig(async p=>{path=p;assert.equal(await readFile(p,"utf8"),config);},"agent-output-verification",async()=>{checked++;});
+  assert.equal(checked,1);
+  await assert.rejects(readFile(path,"utf8"),{code:"ENOENT"});
+  assert.equal(await readFile(source,"utf8"),original);
+  await assert.rejects(withPreservedCronConfig(()=>{throw new Error("must not deploy")},"agent-output-verification",async()=>{throw new Error("observed cron mismatch")}),/observed cron mismatch/);
+});
+
+test("Output cron preflight is an exact read-only check and stops on mismatch",async()=>{
+  const env={CLOUDFLARE_ACCOUNT_ID:"a".repeat(32),CLOUDFLARE_API_TOKEN:"synthetic-token"};
+  let calls=0;
+  await assertOutputCronUnchanged(async(url,init)=>{calls++;assert.equal(url,`https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/agent-output-verification-a2a/schedules`);assert.equal(init.method,"GET");assert.equal(init.redirect,"error");return Response.json({success:true,result:{schedules:[{cron:"17 * * * *"}]}})},env);
+  assert.equal(calls,1);
+  for(const schedules of [[],[{cron:"0 * * * *"}],[{cron:"17 * * * *"},{cron:"0 * * * *"}]]) await assert.rejects(assertOutputCronUnchanged(async()=>Response.json({success:true,result:{schedules}}),env),/schedule differs/);
+  await assert.rejects(assertOutputCronUnchanged(async()=>new Response(null,{status:403}),env),/read failed/);
 });
