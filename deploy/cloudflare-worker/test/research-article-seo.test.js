@@ -54,3 +54,36 @@ for (const [path,lang,topic,limit,related] of cases) {
     }
   });
 }
+
+test('previously underlinked research cases have specific titles and truthful article metadata', async () => {
+  const destinations = [
+    ['/research/north-south-rail-evidence', 'Eastern North–South rail corridor: Kazakhstan–Turkmenistan–Iran', 'Not a live schedule', 'This case is not a freight offer or a sanctions clearance.'],
+    ['/research/copper-shipment-evidence', 'Copper shipment traceability: why matching container IDs are not enough', 'Teaching example', 'Neither dossier authorizes a purchase or a shipment.'],
+  ];
+  for (const [path, title, boundary, caveat] of destinations) {
+    const url = host + path;
+    const response = await request(path);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes('<h1>'+title+'</h1>'), path);
+    assert.ok(html.includes('<title>'+title+' | Agenda Intelligence</title>'), path);
+    assert.ok(html.includes('rel="canonical" href="'+url+'"'), path);
+    assert.ok(html.includes('property="og:url" content="'+url+'"'), path);
+    assert.ok(html.includes(boundary),path);
+    assert.ok(html.includes(caveat),path);
+    assert.ok(html.includes('href="/project-directory#featured-cases"'),path);
+    const blocks=[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    assert.equal(blocks.length,1,path);
+    const article=JSON.parse(blocks[0][1]);
+    assert.equal(article['@type'],'Article');
+    assert.equal(article.headline,title);
+    assert.equal(article.url,url);
+    assert.equal(article.mainEntityOfPage,url);
+    assert.ok(article.description);
+    assert.equal(article.datePublished,undefined,'source check is not publication date');
+    assert.equal(article.dateModified,undefined,'no publication date invented');
+    const head=await request(path,'HEAD');
+    assert.equal(head.status,200);
+    assert.equal(await head.text(),'');
+  }
+});

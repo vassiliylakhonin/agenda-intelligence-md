@@ -3,6 +3,8 @@ import { PORTFOLIO_SCRIPT } from './portfolio-analytics.js';
 import { SUPPORT_CONTACT_EMAIL } from './profiles.js';
 
 export const COPPER_CASE_PATH = '/research/copper-shipment-evidence';
+export const COPPER_CASE_TITLE = 'Copper shipment traceability: why matching container IDs are not enough';
+export const COPPER_CASE_DESCRIPTION = 'Synthetic copper shipment traceability examples from UNECE UNTP: compare loading and departure timestamps, despatch records and smelter audit scope.';
 export const COPPER_DOSSIER_PATH = COPPER_CASE_PATH + '.json';
 export const COPPER_AUDIT_REPLAY_PATH = COPPER_CASE_PATH + '/audit-scope-replay.zip';
 const artefacts = 'https://untp.unece.org/artefacts/samples/v0.8.0/dte/DigitalTraceabilityEvent_';
@@ -34,9 +36,13 @@ export const copperDossier = {
 };
 
 export function copperCaseHtml({origin,escapeHtml,telemetry=true}) {
+  const url = origin + COPPER_CASE_PATH;
+  const article = {'@context':'https://schema.org','@type':'Article',headline:COPPER_CASE_TITLE,description:COPPER_CASE_DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}};
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Copper shipment evidence | Vassiliy Lakhonin</title><meta name="description" content="A worked example of what a buyer should request when copper loading records disagree.">
-<link rel="canonical" href="${escapeHtml(origin+COPPER_CASE_PATH)}">
+<title>${escapeHtml(COPPER_CASE_TITLE)} | Agenda Intelligence</title><meta name="description" content="${escapeHtml(COPPER_CASE_DESCRIPTION)}">
+<link rel="canonical" href="${escapeHtml(url)}">
+<meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(COPPER_CASE_TITLE)}"><meta property="og:description" content="${escapeHtml(COPPER_CASE_DESCRIPTION)}"><meta property="og:url" content="${escapeHtml(url)}">
+<script type="application/ld+json">${JSON.stringify(article).replace(/</g, '\\u003c')}</script>
 <style>
 :root{font:100%/1.6 system-ui,sans-serif;color:#142c3a;background:#f4f7f5}*{box-sizing:border-box}
 body{margin:0}main,footer{max-width:54rem;margin:auto;padding:clamp(1rem,5vw,3rem)}
@@ -50,7 +56,7 @@ a{color:#06564e;text-underline-offset:.2em}a:focus-visible,summary:focus-visible
 code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-top:.8rem;margin-top:1.4rem}
 .small,footer{font-size:.9rem;color:#3b5659}footer{padding-block:1rem}
 </style>${telemetry?`<script src="${PORTFOLIO_SCRIPT}" defer></script>`:''}</head><body data-portfolio-page="copper"><main>
-<p class="label">Vassiliy Lakhonin · Teaching example</p><h1>A matching container ID is not enough</h1>
+<p class="label"><a rel="author" href="/work-with-vassiliy">Vassiliy Lakhonin</a> · Teaching example</p><h1>${escapeHtml(COPPER_CASE_TITLE)}</h1>
 <p>Both training dossiers claim the same link for 2,000 kg of copper cathodes from lot <strong>2025-Q1-0812</strong> to container <strong>SFCU3054383</strong>. In one, the records put loading one hour after departure.</p>
 <section class="action" aria-label="Action for the buyer"><p><strong>Ask for dated loading and departure records for SFCU3054383.</strong></p><p>The supplier needs to reconcile the reported sequence before the buyer can rely on it. Neither dossier authorizes a purchase or a shipment.</p></section>
 <p><a class="cta" href="${COPPER_DOSSIER_PATH}" download="copper-shipment-example.json" data-portfolio-action="copper_download_click">Download the example dossier <span aria-hidden="true">↓</span></a></p>
@@ -85,5 +91,5 @@ code{font-size:.95em;color:#07574f}details{border-top:1px solid #cedbd6;padding-
 </div>
 <p><strong>What to ask for:</strong> a corrected receiving event, or a dated refinery intake record that identifies the lot and links it to the same shipment. The buyer or pilot must decide which evidence is sufficient. See <a href="https://untp.unece.org/docs/specification/traceability-event/#matching-the-two-sides-of-a-transfer">how UNTP matches the two sides of a transfer</a>.</p>
 <p class="small">Synthetic examples only. This check does not authenticate the documents or establish the physical origin of metal after processing or mixing.</p>
-</section></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed. <a data-portfolio-action="copper_contact_click" href="/work-with-vassiliy#contact">Discuss a shipment evidence review</a></footer></body></html>`;
+</section></main><footer>Educational demonstration only. No customer validation or UNECE endorsement is claimed. <a data-portfolio-action="copper_contact_click" href="/work-with-vassiliy#contact">Discuss a shipment evidence review</a> · <a href="/project-directory#featured-cases">Other published research cases</a></footer></body></html>`;
 }
