@@ -121,7 +121,9 @@ export function createOutputCheckout({ window, fetch, onPending, onReceipt, cons
 }
 
 export const OUTPUT_BROWSER_CHECKOUT_SCRIPT = `
-var outputCheckout = (${createOutputCheckout.toString()})({
+// Wrangler's keepNames transform adds __name calls inside serialized functions.
+ // These calls are naming-only; bind the helper locally across the runtime boundary.
+var outputCheckout = (function(__name){return (${createOutputCheckout.toString()})({
   window:window, fetch:function(url,init){return fetch(url,init);},
   constants:${JSON.stringify({url:OUTPUT_CHECKOUT_URL,asset:BASE_USDC_CONTRACT,payTo:BASE_USDC_WALLET})},
   onPending:function(record){
@@ -140,7 +142,7 @@ var outputCheckout = (${createOutputCheckout.toString()})({
       status.textContent=(replayed?'Recovered result; no second charge. ':'Payment confirmed. ')+'Base transaction: '+receipt.transaction;
     }
   }
-});
+});})(function(target){return target;});
 async function restoreOutputCheckout(event){
   var input=event.target, status=document.getElementById('profile-status');
   try {

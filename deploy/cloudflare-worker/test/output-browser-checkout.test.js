@@ -131,3 +131,27 @@ test('canonical Output Verification landing and browser script available; others
   const other=await handleRequest(new Request('https://interaction-trust.agendamcp.dpdns.org/landing-client.js'),{...env,AGENT_PROFILE:'agentic_interaction_trust'});
   assert.doesNotMatch(await other.text(),/function agendaOutputPaidFetch/);
 });
+
+test('actual Wrangler keepNames browser script initializes on canonical paid page and sends only unsigned quote without wallet',async()=>{
+  const {build}=await import('esbuild');
+  const vm=await import('node:vm');
+  const bundle=await build({entryPoints:[new URL('../src/index.js',import.meta.url).pathname],bundle:true,keepNames:true,platform:'neutral',format:'esm',write:false});
+  const {handleRequest:bundled}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const env={AGENT_PROFILE:'agent_output_verification',BILLING_MODE:'pay_per_call',WORKER_FREE_TRIAL:'1',X402_STANDARD:'1',VIZIER_DISABLED:'1',PAYMENT_LEDGER:memoryD1()};
+  const response=await bundled(new Request(origin+'/landing-client.js'),env);
+  assert.equal(response.status,200);
+  const source=await response.text();
+  const elements=Object.fromEntries(['profile-run','profile-paid','profile-status','profile-result','profile-summary','profile-progress','profile-response','profile-request','profile-intake','profile-feedback','profile-recovery'].map(id=>[id,{value:'',textContent:'',innerHTML:'',hidden:false,disabled:false}]));
+  elements['profile-request'].value=body;
+  const requests=[];
+  const context={URL,TextEncoder,TextDecoder,atob,btoa,crypto:globalThis.crypto,window:{location:{origin,href:origin+'/'},crypto:globalThis.crypto},
+    document:{getElementById:id=>elements[id]||null,createElement:()=>({set textContent(v){this.innerHTML=String(v);}})},
+    fetch:async(target,init)=>{requests.push({target,init});return bundled(new Request(target,init),env);}};
+  vm.runInNewContext(source,context);
+  assert.equal(typeof context.outputCheckout.paidFetch,'function');
+  await context.runProfileExample({preventDefault(){}},true);
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].target,url);
+  assert.equal(requests[0].init.headers['PAYMENT-SIGNATURE'],undefined);
+  assert.match(elements['profile-status'].textContent,/EVM wallet/);
+});
