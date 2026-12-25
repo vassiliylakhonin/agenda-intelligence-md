@@ -165,11 +165,21 @@ For A2A, use `x_agenda_intelligence.counterparty_lookup` in the [published Agent
 Submit one name at a time. Use a stable, non-personal `X-Client-Id` if you want
 repeat calls to be distinguishable in aggregate telemetry.
 
-The response includes up to five possible name matches, their list labels, and
-the source URL, date and digest of the CIS snapshot. An unavailable or stale
-snapshot returns `source_unavailable`. A reviewer must confirm identity and
-consult current official records before acting. This lookup is free and uses
-a separate hourly limit. It consumes no dossier trial allowance.
+The card's `counterparty_lookup.worked_example` and the MCP tool's
+`_meta["com.agenda/readiness"].worked_example` show a complete saved fictional
+request and result, without querying any list. For illustration, the input
+`Example Corridor Logistics LLP` returns `possible_matches`, one fictional
+candidate record, a fixture date/digest, and
+`human_review_required: true` / `authorization_granted: false`. This is not a
+claim about a real company or the availability of a current snapshot.
+
+A live response includes up to five possible name matches, their list labels,
+and the source URL, date and digest of the CIS snapshot. `no_candidates`
+does not establish clearance. An unavailable or stale snapshot returns
+`source_unavailable` instead of a successful negative search. A reviewer must
+confirm identity and consult current official records before acting. This
+lookup is free and uses a separate hourly limit. It consumes no dossier trial
+allowance. The card includes paste-ready requests for both MCP and A2A.
 
 ## Commercial packaging
 

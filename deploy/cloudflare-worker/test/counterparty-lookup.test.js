@@ -74,3 +74,72 @@ test("the lookup does not accept payment proof, batch input, or calls on other p
   assert.equal((await response.json()).result.structuredContent.code, "payment_not_applicable");
   assert.equal(lookups, 0);
 });
+
+
+test("the card, MCP discovery and landing share a fictional worked result without calling a source", async () => {
+  let calls = 0;
+  const env = { ...baseEnv, CORRIDOR_SANCTIONS_LOOKUP: { async lookup() { calls++; throw new Error("unexpected lookup"); } } };
+  const cardResponse = await handleRequest(new Request(origin + "/.well-known/agent-card.json"), env);
+  const card = cardExtensionParams(await cardResponse.json());
+  const lookup = card.x_agenda_intelligence.counterparty_lookup;
+  assert.equal(lookup.worked_example_url, origin + "/#counterparty-lookup-guide");
+  assert.equal(lookup.worked_example.synthetic, true);
+  assert.equal(lookup.worked_example.lookup_performed, false);
+  assert.equal(lookup.worked_example.result.status, "possible_matches");
+  assert.equal(lookup.worked_example.result.candidates.length, 1);
+  assert.match(lookup.worked_example.notice, /No official source was queried/);
+  assert.match(lookup.worked_example.result.candidates[0].listed_name, /fictional record/);
+  assert.match(lookup.outcome_guidance.no_candidates, /not clearance/);
+  assert.match(lookup.outcome_guidance.source_unavailable, /Do not treat.*as a negative match/);
+  assert.equal(lookup.worked_example.result.authorization_granted, false);
+  assert.equal(lookup.worked_example.result.human_review_required, true);
+  assert.equal(lookup.worked_example.result.payment_required, false);
+  assert.equal(lookup.worked_example.result.attempt_consumed, false);
+  const toolsResponse = await handleRequest(post("/mcp/agent", { jsonrpc: "2.0", id: "list", method: "tools/list" }), env);
+  const tools = (await toolsResponse.json()).result.tools;
+  const readiness = tools.find(tool => tool.name === COUNTERPARTY_LOOKUP)._meta["com.agenda/readiness"];
+  assert.equal(readiness.worked_example_url, lookup.worked_example_url);
+  assert.deepEqual(readiness.worked_example, lookup.worked_example);
+  assert.deepEqual(readiness.outcome_guidance, lookup.outcome_guidance);
+  const html = await (await handleRequest(new Request(origin + "/", { headers: { accept: "text/html" } }), env)).text();
+  assert.match(html, /Worked result: fictional example/);
+  assert.match(html, /No official source was queried/);
+  assert.match(html, /1 candidate: Example Corridor Logistics \(fictional record\)/);
+  assert.match(html, /does not send a request/);
+  assert.match(html, /Copy MCP or A2A JSON-RPC request/);
+  assert.match(html, /source_unavailable/);
+  assert.ok(Buffer.byteLength(html) < 60000);
+  assert.equal(calls, 0);
+});
+
+test("both published wire examples replay the exact synthetic result with a stubbed source", async () => {
+  const raw = {
+    status: "success", snapshot_generated_at: "2026-12-01T00:00:00.000Z",
+    snapshot_digest: "synthetic-fixture-not-a-snapshot-digest",
+    matches: [{ name: "Example Corridor Logistics (fictional record)", entity_type: "entity",
+      datasets: ["Synthetic list fixture (not an official record)"] }]
+  };
+  const queries = [];
+  const env = { ...baseEnv, CORRIDOR_SANCTIONS_LOOKUP: { async lookup(name) { queries.push(name); return raw; } } };
+  const card = cardExtensionParams(await (await handleRequest(new Request(origin + "/.well-known/agent-card.json"), env)).json());
+  const lookup = card.x_agenda_intelligence.counterparty_lookup;
+  const a2aResponse = await handleRequest(post(path, lookup.request, lookup.headers), env);
+  const mcpResponse = await handleRequest(post("/mcp/agent", lookup.mcp_example.request, lookup.mcp_example.headers), env);
+  assert.equal(a2aResponse.status, 200);
+  assert.equal(mcpResponse.status, 200);
+  assert.deepEqual((await a2aResponse.json()).result.task.artifacts[0].parts[0].data, lookup.worked_example.result);
+  assert.deepEqual((await mcpResponse.json()).result.structuredContent, lookup.worked_example.result);
+  assert.deepEqual(queries, [lookup.worked_example.input.name, lookup.worked_example.input.name]);
+  assert.equal(a2aResponse.headers.get("payment-required"), null);
+  assert.equal(mcpResponse.headers.get("payment-required"), null);
+});
+
+test("the lookup example is not advertised when the service is disabled or on other profiles", async () => {
+  const stub = { async lookup() { throw new Error("unexpected lookup"); } };
+  for (const env of [baseEnv, { ...baseEnv, AGENT_PROFILE: "cis_secondary_sanctions", CORRIDOR_SANCTIONS_LOOKUP: stub }]) {
+    const card = cardExtensionParams(await (await handleRequest(new Request(origin + "/.well-known/agent-card.json"), env)).json());
+    assert.equal(card.x_agenda_intelligence.counterparty_lookup, undefined);
+    const html = await (await handleRequest(new Request(origin + "/", { headers: { accept: "text/html" } }), env)).text();
+    assert.doesNotMatch(html, /id="counterparty-lookup-guide"/);
+  }
+});
