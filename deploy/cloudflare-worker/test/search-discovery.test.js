@@ -143,7 +143,7 @@ test('Agenda overview is unconditional HTML and duplicates the editorial home wi
   for (const headers of [{}, { accept: '*/*' }, { accept: 'application/json' }]) {
     const machineHome = await probe(root + '/', { headers });
     assert.match(machineHome.headers.get('content-type'), /^application\/json/);
-    assert.equal(machineHome.headers.get('vary'), 'Accept');
+    assert.equal(machineHome.headers.get('vary'), 'Accept, User-Agent, Sec-Fetch-Dest');
     const { checked_at: rootCheck, ...rootHealth } = await machineHome.json();
     const { checked_at: healthCheck, ...health } = await (await probe(root + '/health', { headers })).json();
     assert.ok(Number.isFinite(Date.parse(rootCheck)));
