@@ -247,6 +247,13 @@ const RPC_READ_TIMEOUT_MS = 10000;
 const RPC_USER_AGENT = "AgendaIntelligence/1.9 (+https://github.com/vassiliylakhonin/agenda-intelligence-md)";
 const RPC_LABELS = ["publicnode", "base", "1rpc", "blast"];
 const rpcFailure = (code) => Object.assign(new Error("chain_unavailable"), { rpcCode: code });
+// Cloudflare Workers with compatibility_date=2026-05-22 do not accept
+// redirect:"error" without the fetch_redirect_error flag. Use manual and
+// explicitly refuse every redirect; signed material must never reach Location.
+const isRedirect = (response) => response.status >= 300 && response.status < 400;
+async function discardRedirect(response) {
+  try { await response.body?.cancel(); } catch { /* refusal still applies */ }
+}
 function createBaseReader(env, onFailure = () => {}) {
   const endpoints = env.BASE_RPC_URL ? [env.BASE_RPC_URL] : [...X402_READ_RPC_URLS];
   const checked = new Set();
@@ -262,8 +269,12 @@ function createBaseReader(env, onFailure = () => {}) {
       headers: { "content-type": "application/json", "accept": "application/json", "user-agent": RPC_USER_AGENT },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
       signal: AbortSignal.timeout(RPC_READ_TIMEOUT_MS),
-      redirect: "error",
+      redirect: "manual",
     });
+    if (isRedirect(res)) {
+      await discardRedirect(res);
+      throw rpcFailure("redirect_refused");
+    }
     if (!res.ok) {
       const status = [401,403,404,429,500,502,503,504].includes(res.status) ? String(res.status) : "other";
       throw rpcFailure("http_" + status);
@@ -332,8 +343,12 @@ async function facilitator(path, payload, required, discovery = {}) {
       paymentRequirements: required.accepts[0],
     }),
     signal: AbortSignal.timeout(15000),
-    redirect: "error",
+    redirect: "manual",
   });
+  if (isRedirect(res)) {
+    await discardRedirect(res);
+    throw new Error("facilitator_redirect_refused");
+  }
   // A verification HTTP error is not a valid payment denial. Preserve the
   // status even if its response body is malformed, so retries stay bounded.
   let value;

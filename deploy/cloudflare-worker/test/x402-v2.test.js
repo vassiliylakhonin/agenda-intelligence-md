@@ -866,3 +866,67 @@ test("standard request identity and preferred public RPC restore signed route af
     assert.equal(repeat.status,200);assert.equal(repeat.headers.get("x-payment-replayed"),"1");assert.equal(mock.counts.settle,1);
   }finally{globalThis.fetch=prev;}
 });
+
+test("Worker-compatible manual redirect refuses RPC Location and fails over without sending payment material", async () => {
+  const env = environment(), prior = globalThis.fetch, mock = network({amount:"10000"}), calls = [];
+  globalThis.fetch = async (url, init) => {
+    assert.equal(init.redirect, "manual");
+    const dest = String(url);
+    calls.push(dest);
+    if (dest === X402_READ_RPC_URLS[0]) {
+      assert.equal(JSON.parse(init.body).method, "eth_chainId");
+      return new Response("untrusted redirect", {status:307, headers:{location:"https://untrusted.invalid/rpc"}});
+    }
+    assert.ok(X402_READ_RPC_URLS.includes(dest) || dest.startsWith(X402_FACILITATOR + "/"));
+    return mock.fetch(url, init);
+  };
+  try {
+    const res = await handleRequest(signedVetRequest(), env);
+    assert.equal(res.status,200);
+    assert.equal(mock.counts.settle,1);
+    assert.ok(calls.includes(X402_READ_RPC_URLS[1]));
+    assert.ok(!calls.includes("https://untrusted.invalid/rpc"));
+  } finally { globalThis.fetch = prior; }
+});
+
+test("facilitator redirect cannot verify a payment or send the signature to Location", async () => {
+  const env = environment(), prior = globalThis.fetch, mock = network({amount:"10000"}), calls = [];
+  globalThis.fetch = async (url, init) => {
+    assert.equal(init.redirect,"manual");
+    const dest = String(url);
+    calls.push(dest);
+    if (dest === X402_FACILITATOR + "/verify")
+      return Response.json({isValid:true}, {status:307, headers:{location:"https://untrusted.invalid/verify"}});
+    assert.ok(X402_READ_RPC_URLS.includes(dest), "no other facilitator or redirect destination");
+    return mock.fetch(url, init);
+  };
+  try {
+    const req = signedVetRequest();
+    const res = await executeX402(req,input,env,0.01,payload(req,0.01),()=>{throw Error("must not execute")});
+    assert.equal(res.status,503);
+    assert.equal(calls.filter(url=>url===X402_FACILITATOR+"/verify").length,2);
+    assert.equal(mock.counts.settle,0);
+    assert.equal((await env.PAYMENT_LEDGER.prepare("SELECT COUNT(*) AS n FROM payment_claims").first()).n,0);
+  } finally { globalThis.fetch = prior; }
+});
+
+test("settlement redirect is uncertain, not a successful transfer; no result or redirect replay", async () => {
+  const env = environment(), prior = globalThis.fetch, mock = network({pending:true,amount:"10000"}), calls = [];
+  globalThis.fetch = async (url, init) => {
+    assert.equal(init.redirect,"manual");
+    const dest = String(url);
+    calls.push(dest);
+    if (dest === X402_FACILITATOR + "/settle")
+      return Response.json({success:true,transaction:tx}, {status:307,headers:{location:"https://untrusted.invalid/settle"}});
+    assert.ok(X402_READ_RPC_URLS.includes(dest) || dest===X402_FACILITATOR+"/verify");
+    return mock.fetch(url, init);
+  };
+  try {
+    const req=signedVetRequest();
+    const res=await executeX402(req,input,env,0.01,payload(req,0.01),()=>Response.json({secret_synthetic_result:true}));
+    assert.equal(res.status,503);
+    assert.equal((await res.json()).code,"x402_settlement_pending");
+    assert.equal(calls.filter(url=>url===X402_FACILITATOR+"/settle").length,1);
+    assert.ok(!calls.includes("https://untrusted.invalid/settle"));
+  } finally { globalThis.fetch=prior; }
+});
