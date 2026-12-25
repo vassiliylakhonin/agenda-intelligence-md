@@ -204,6 +204,7 @@ function landingHtml(request, env, externalClient = false) {
     ${profile === 'critical_minerals_due_diligence' ? '<div id="mineral-workflow" hidden></div>' : ''}
     <div id="profile-summary" aria-live="polite"></div>
     ${freeTrial && profile === 'agent_output_verification' ? `<button id="profile-save-review" type="button" hidden onclick="saveOutputReview('structured_claims')">Save last completed claim check locally</button><p><small>The download contains the checked claims, supplied source text and result. Later edits are not included until checked. Saving uploads nothing.</small></p>` : ''}
+    ${freeTrial && profile === 'agent_output_verification' && trialTerms.paid_continuation ? `<aside id="profile-paid-continuation" hidden><h3>Continue with a revised evidence packet</h3><p>Keep your completed free result. Use another free attempt if available; for a separately admitted paid check on Base, review the current structured request and choose the ${trialTerms.paid_price_usdc} USDC paid evaluation yourself. It does not establish factual truth or permission to act.</p><button type="button" onclick="prepareOutputPaidReview()">Open structured request — no payment or submission</button> · <a href="/.well-known/x402">Current API payment terms</a></aside>` : ''}
     ${isKazakhstan ? '<div id="corridor-owner-actions" aria-live="polite"></div>' : ''}
     ${profile === 'cis_secondary_sanctions' ? '<div id="cis-review-view" aria-live="polite"></div>' : ''}
     ${profile === 'gulf_maritime_exposure' ? '<div id="gulf-review-view" aria-live="polite"></div>' : ''}
@@ -474,7 +475,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
     <p>Replace both request IDs for a new call. Use your own authorized evidence for a real review.</p>
   </details>` : ''}
   ${memoReview ? memoExampleHtml(isKazakhstan, escapeHtml) : ''}
-  ${citationFirst ? citationReviewHtml(trialTerms.attempts_per_network, allowancePanel, escapeHtml, showCitationOnArrival) : ''}
+  ${citationFirst ? citationReviewHtml(trialTerms.attempts_per_network, allowancePanel, escapeHtml, showCitationOnArrival, trialTerms.paid_continuation) : ''}
   ${!citationFirst && !agendaHome ? `<section aria-label="Your review workflow">
     <h2>${escapeHtml(workflow.task)}</h2>
     <p><strong>Bring.</strong> ${escapeHtml(workflow.bring)}</p>
@@ -733,6 +734,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
       ${agendaHome ? '<button id="profile-run-json" type="submit">Route this JSON free</button></details>' :
         `<button id="profile-run" type="submit">${routingTool ? 'Route question free' : freeTrial ? 'Run free evidence check' : 'Evaluate evidence'}</button>`}
       ${freeTrial ? `<button id="profile-paid" type="button" hidden onclick="runProfileExample(event, true)">${freeFinancialEvaluation ? 'Run standard free evaluation' : `Choose paid evaluation — ${trialTerms.paid_price_usdc} USDC`}</button>` : ''}
+      ${freeTrial && profile === 'agent_output_verification' && trialTerms.paid_continuation ? '<p id="output-paid-prepare-status" role="status" tabindex="-1" hidden>Your structured draft is unchanged. Replace any fictional example and review all claims, evidence IDs, source types, excerpts and support assessments. Only choose the paid evaluation when ready; opening this form sends nothing and does not pay.</p>' : ''}
       <p id="profile-status" role="status" tabindex="-1"></p>
       ${freeTrial ? `<div id="profile-recovery" hidden><h3>Continue without losing your work</h3><p id="profile-recovery-message">Your edited input stays here. You can inspect the saved synthetic example without another trial attempt.</p><button id="profile-validate-input" type="button" onclick="${profile === 'agent_output_verification' ? 'validateOutputRecoveryInput()' : 'agendaNextSteps.validateInput()'}">Validate this input free — no trial attempt</button> · <button type="button" onclick="showWorkedExample()">View saved example — no trial attempt</button><p id="profile-input-status" role="status"></p>${profile === 'agent_output_verification' ? `<p>Need to check your own answer offline? <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Use the local Python answer review</a>. It has a different input and result contract and does not reset this hosted allowance.</p>` : ''}<p><a href="#scoped-services">Need a finished review? Describe one assignment</a></p></div>` : ''}
     </form>
@@ -1079,6 +1081,8 @@ async function runProfileExample(event, paid, reviewFlow) {
       ${isKazakhstan && freeTrial ? "shipmentExampleResultShown = reviewFlow === 'shipment-example' && body.trial?.completion_recorded === true;" : ''}
       ${freeTrial && profile === 'agent_output_verification' ? `if (!paid && body.trial?.completion_recorded === true && body.trial?.attempt_consumed === true) {
         agendaLastCompletedTrialInput = JSON.stringify(payload);
+        var paidContinuation=document.getElementById('profile-paid-continuation');
+        if (paidContinuation) paidContinuation.hidden=!(body.trial.paid_continuation?.same_input_schema===true);
       }` : ''}
       ${freeTrial ? 'agendaNextSteps.completed();' : ''}
       agendaHasCompletedResult = true;
@@ -1104,6 +1108,7 @@ async function runProfileExample(event, paid, reviewFlow) {
       var progress = document.getElementById('profile-progress');
       if (progress) progress.innerHTML = ${profile === 'critical_minerals_due_diligence' ? "''" : freeTrial && profile === 'market_entry_readiness' ? "marketEntryProgressHtml(agendaLastMarketInput, agendaLastReview, payload, review.evaluation || review, safeHtml)" : "agendaLastReview ? reviewDeltaHtml(agendaLastReview, review, safeHtml) : ''"};
       ${freeTrial ? `if (paid) {
+        ${profile === 'agent_output_verification' ? "var continuation=document.getElementById('profile-paid-continuation'); if(continuation) continuation.hidden=true;" : ''}
         agendaFeedbackAttempt = null;
         var feedbackPanel = document.getElementById('profile-feedback-panel');
         if (feedbackPanel) feedbackPanel.hidden = true;

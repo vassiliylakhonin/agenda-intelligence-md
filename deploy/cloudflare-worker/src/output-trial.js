@@ -78,6 +78,17 @@ export function outputTrialTerms(profile = 'agent_output_verification', env = {}
       technical_refund_network_cap:2,technical_refund_fleet_daily_cap:100,
       scope:'Only technical evaluation or completion-storage failure can return an attempt, within the additional refund caps. Evidence gaps and adverse findings remain consumed. Keep the exact key private. Pending concurrent calls return 409; changed input returns 409. Expired keys return 410, never reexecute.'},daily_capacity_reset_policy:"next_utc_midnight",
     scope: `${trialAttemptLimit(profile)} attempts per network address per product for this trial campaign; shared networks share the allowance. Daily capacity is shared across all products.`,
+    ...(profile === 'agent_output_verification' && env.BILLING_MODE === 'pay_per_call' ? {paid_continuation:{
+      operation:'agent_output_verification',endpoint:evaluationEndpoint,method:'POST',transport:'rest',
+      price_usdc:evaluationAmount(profile,config.tool),network:'eip155:8453',
+      input_schema_url:'/.well-known/schemas/tools/agent_output_verification/input.schema.json',
+      example_url:'/.well-known/examples/tools/agent_output_verification.json',pricing_url:'/.well-known/x402',
+      input_preflight:{mcp_tool:'validate_input',endpoint:'/v1/validate-input',target_tool:'agent_output_verification',
+        input_format:'{tool: agent_output_verification, input: your structured claims/evidence object}',payment_required:false},
+      same_input_schema:true,explicit_payment_required:true,automatic_payment:false,automatic_retry:false,
+      scope:'Review caller-declared claims and supplied evidence, including evidence gaps and quote mismatches. Not independent fact-checking, semantic verification or authorization. Human review stays required.',
+      guidance:'You do not need to pay to view this completed result. Use another free attempt for a genuinely revised request if available. To choose a separate paid structured review, validate the canonical claims/evidence input free first (normalize any legacy aliases and supply source_type), then use the paid REST endpoint and its current payment requirements only after explicit payment approval. Do not send payment credentials to a trial. A valid REST request without payment or entitlement returns a payment challenge without evaluation.'
+    }} : {}),
     paid_endpoint: standardFree ? null : evaluationEndpoint,
     paid_transport: standardFree ? null : evaluationTransport,
     paid_price_usdc: standardFree ? 0 : evaluationAmount(profile,config.tool),

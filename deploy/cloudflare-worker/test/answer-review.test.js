@@ -261,3 +261,23 @@ test('advertised first evaluation runs a quota-aware synthetic result and logs i
     assert.equal(await count(env),1);
   }finally{console.log=original;}
 });
+
+test('MCP compact review describes the distinct paid claims/evidence contract without pretending the answer is compatible',async()=>{
+  const env=environment();
+  const body=await (await tool(env,'review_answer',input)).json();
+  const result=body.result.structuredContent;
+  const next=result.trial.paid_continuation;
+  assert.equal(result.trial.payment_required,false);
+  assert.equal(result.trial.paid_endpoint,undefined);
+  assert.equal(next.same_input_schema,false);
+  assert.equal(next.operation,'agent_output_verification');
+  assert.equal(next.price_usdc,0.01);
+  assert.equal(next.automatic_payment,false);
+  assert.match(next.guidance,/Never treat citation or numeric status as semantic support/);
+  const preflight=await (await tool(env,next.input_preflight.mcp_tool,{tool:next.input_preflight.target_tool,input})).json();
+  assert.equal(preflight.result.structuredContent.valid,false);
+  assert.equal(preflight.result.structuredContent.evaluation_performed,false);
+  assert.equal(await count(env),1);
+  assert.equal(result.evaluation.authorization_granted,false);
+  assert.equal(result.evaluation.human_review_required,true);
+});

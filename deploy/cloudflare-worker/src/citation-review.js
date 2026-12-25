@@ -183,8 +183,22 @@ async function runRawReview(event) {
     status.textContent='Completed: '+evaluation.findings.length+' citation/quote issues. One shared trial attempt used. Factuality and semantic support were not assessed. Source authenticity was not assessed. Human review is required.';
     rawLastInput=serialized;rawLastCount=evaluation.findings.length;
     rememberOutputReview('answer_citations',input,payload);
+    var continuation=document.getElementById('raw-paid-continuation');
+    if (continuation) continuation.hidden=!(payload.trial.completion_recorded===true && payload.trial.paid_continuation?.same_input_schema===false);
   } catch(error) { status.textContent='The result could not be received. An attempt may have been consumed; previous result is unchanged. No automatic retry.'; }
   finally {rawBusy=false;agendaOutputReviewPending=false;button.disabled=false;}
+}
+// Navigation only: leave the existing structured draft untouched. A separate
+// explicit paid button and wallet confirmation are still required.
+function prepareOutputPaidReview() {
+  var form=document.getElementById('profile-console');
+  var paid=document.getElementById('profile-paid');
+  var notice=document.getElementById('output-paid-prepare-status');
+  if (!paid || !notice) return;
+  paid.hidden=false;
+  notice.hidden=false;
+  form?.scrollIntoView?.({behavior:'smooth',block:'start'});
+  notice.focus?.();
 }
 function showCitationDemo(which) {
   document.getElementById('citation-demo-before').hidden=which!=='before';
@@ -234,7 +248,7 @@ async function runCitationReview(event) {
 }
 `;
 
-export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExample) {
+export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExample, paidContinuation) {
   const before=reviewAnswer({answer:'The report says "five warehouses" [s1]\nAnother claim [s2]',sources:[{source_id:'s1',text:'The report lists three warehouses.'}]});
   const after=reviewAnswer({answer:'The report says "three warehouses" [s1]\nAnother claim [s2]',sources:[{source_id:'s1',text:'The report lists three warehouses.'},{source_id:'s2',text:'Another claim.'}]});
   const request = {
@@ -303,6 +317,10 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExa
       <p id="raw-status" role="status" tabindex="-1"></p><pre id="raw-result" hidden tabindex="-1" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
       <button id="raw-save" type="button" hidden onclick="saveOutputReview('answer_citations')">Save last completed answer review locally</button>
       <p><small>The download contains the checked answer, supplied source text and result. Later edits are not included until checked. Nothing is uploaded by saving; keep the file private if the material is private.</small></p>
+      ${paidContinuation ? `<aside id="raw-paid-continuation" hidden><h3>Need a structured evidence review?</h3>
+        <p>This completed citation check is free. Correct the answer and use an available free attempt, or run the local answer review. There is no paid version accepting this same answer/source input.</p>
+        <p>For a separate claim-by-claim evidence review, prepare your own claim and evidence IDs, source types, excerpts and support assessments. Do not infer semantic support from citation or number matches. ${escapeHtml(String(paidContinuation.price_usdc))} USDC per paid evaluation on Base; human review still required.</p>
+        <button type="button" onclick="prepareOutputPaidReview()">Open structured request — no payment or submission</button> · <a href="/.well-known/x402">Current API payment terms</a></aside>` : ''}
     </form>
     <p><a href="#profile-console">Review several claims with the full request form</a>.</p>
     </details>
