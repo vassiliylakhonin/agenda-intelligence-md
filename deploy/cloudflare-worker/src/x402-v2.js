@@ -6,7 +6,7 @@ import {isMcpClientPath} from './mcp-client-path.js';
 import {
   BASE_USDC_CONTRACT,
   BASE_USDC_WALLET,
-  BASE_RPC_URL,
+  BASE_FALLBACK_RPC_URLS,
   ERC20_TRANSFER_TOPIC,
 } from "./profiles.js";
 import { keccak256, hexToBytes, recoverDigestAddress } from "./ethsig.js";
@@ -223,18 +223,55 @@ export function validateX402Payload(payload, required) {
     throw new Error("invalid_payment_signature");
   return a;
 }
-async function rpc(env, method, params) {
-  const res = await fetch(env.BASE_RPC_URL || BASE_RPC_URL, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    signal: AbortSignal.timeout(10000),
-    redirect: "error",
-  });
-  const value = await readBoundedJson(res);
-  if (!res.ok || value.error || !Object.hasOwn(value, "result"))
+// Only read-only chain queries fail over. Never send signed payment material
+// to RPC endpoints or automatically retry settlement via a new facilitator.
+// Explicit operator-configured RPC stays pinned; otherwise use the existing
+// public Base allowlist. Stick to a verified provider within this execution.
+const READ_RPC_METHODS = new Set(["eth_chainId", "eth_blockNumber", "eth_getLogs", "eth_getTransactionReceipt"]);
+const rpcHex = (value) => typeof value === "string" && /^0x[0-9a-fA-F]+$/.test(value);
+function validRpcResult(method, value) {
+  if (method === "eth_chainId" || method === "eth_blockNumber") return rpcHex(value);
+  if (method === "eth_getLogs") return Array.isArray(value);
+  return value === null || (typeof value === "object" && !Array.isArray(value));
+}
+function createBaseReader(env) {
+  const endpoints = env.BASE_RPC_URL ? [env.BASE_RPC_URL] : [...new Set(BASE_FALLBACK_RPC_URLS)];
+  const checked = new Set();
+  let preferred = endpoints[0];
+  async function read(endpoint, method, params) {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal: AbortSignal.timeout(4000),
+      redirect: "error",
+    });
+    if (!res.ok) throw new Error("rpc_http_failure");
+    const value = await readBoundedJson(res);
+    if (!value || value.error || !Object.hasOwn(value, "result") || !validRpcResult(method, value.result))
+      throw new Error("rpc_invalid_response");
+    return value.result;
+  }
+  return async (method, params) => {
+    if (!READ_RPC_METHODS.has(method)) throw new Error("rpc_method_not_allowed");
+    for (const endpoint of [preferred, ...endpoints.filter((value) => value !== preferred)]) {
+      try {
+        if (!checked.has(endpoint) || method === "eth_chainId") {
+          const chain = await read(endpoint, "eth_chainId", []);
+          if (BigInt(chain) !== 8453n) throw new Error("rpc_wrong_chain");
+          checked.add(endpoint);
+          if (method === "eth_chainId") { preferred = endpoint; return chain; }
+        }
+        const result = await read(endpoint, method, params);
+        preferred = endpoint;
+        // A valid null receipt or empty log list isn't a transport failure.
+        return result;
+      } catch {
+        checked.delete(endpoint);
+      }
+    }
     throw new Error("chain_unavailable");
-  return value.result;
+  };
 }
 async function facilitator(path, payload, required, discovery = {}) {
   const res = await fetch(X402_FACILITATOR + path, {
@@ -260,11 +297,30 @@ async function facilitator(path, payload, required, discovery = {}) {
     signal: AbortSignal.timeout(15000),
     redirect: "error",
   });
-  const value = await readBoundedJson(res);
-  return { ok: res.ok, value };
+  // A verification HTTP error is not a valid payment denial. Preserve the
+  // status even if its response body is malformed, so retries stay bounded.
+  let value;
+  try { value = await readBoundedJson(res); } catch (error) {
+    if (path !== "/verify" || res.ok) throw error;
+    value = {};
+  }
+  return { ok: res.ok, status: res.status, value };
 }
-async function confirmed(env, tx, a, fromBlock) {
-  const receipt = await rpc(env, "eth_getTransactionReceipt", [tx]);
+async function verifyWithRetry(payload, required) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await facilitator("/verify", payload, required);
+      if (result.status === 429 || result.status >= 500 ||
+          (result.ok && typeof result.value?.isValid !== "boolean"))
+        throw new Error("verification_unavailable");
+      return result; // An authoritative invalid authorization is never retried.
+    } catch {
+      if (attempt === 1) throw new Error("verification_unavailable");
+    }
+  }
+}
+async function confirmed(rpc, tx, a, fromBlock) {
+  const receipt = await rpc("eth_getTransactionReceipt", [tx]);
   if (
     !receipt ||
     receipt.status !== "0x1" ||
@@ -273,7 +329,7 @@ async function confirmed(env, tx, a, fromBlock) {
     BigInt(receipt.blockNumber) < BigInt(fromBlock)
   )
     return false;
-  const head = BigInt(await rpc(env, "eth_blockNumber", []));
+  const head = BigInt(await rpc("eth_blockNumber", []));
   if (head < BigInt(receipt.blockNumber) + confirmationDepth(a.value))
     return false;
   const logs = (receipt.logs || []).filter(
@@ -297,11 +353,11 @@ async function confirmed(env, tx, a, fromBlock) {
     )
   );
 }
-async function findSettlement(env, a, fromBlock) {
-  const latest = BigInt(await rpc(env, "eth_blockNumber", [])),
+async function findSettlement(rpc, a, fromBlock) {
+  const latest = BigInt(await rpc("eth_blockNumber", [])),
     start = BigInt(fromBlock),
     end = latest < start + 5000n ? latest : start + 5000n;
-  const logs = await rpc(env, "eth_getLogs", [
+  const logs = await rpc("eth_getLogs", [
     {
       address: BASE_USDC_CONTRACT,
       fromBlock: "0x" + start.toString(16),
@@ -363,6 +419,8 @@ export async function executeX402(
     );
   };
   let db, key, lease, details, row;
+  let failureStep = "ledger_open";
+  const rpc = createBaseReader(env);
   const required = x402Requirements(request, minimum);
   // PayAI catalogs POST offers only on settlement. Send locally generated,
   // public synthetic metadata; never echo client resource/extension objects.
@@ -398,6 +456,7 @@ export async function executeX402(
           a.nonce.toLowerCase(),
       ));
     const proofHash = await tokenHash(jcs({ authorization: a, signature }));
+    failureStep = "ledger_read";
     details = await readPayment(env, key);
     if (!details) {
       if (replayOnly) return fail(400,'payment_not_applicable');
@@ -412,10 +471,12 @@ export async function executeX402(
         return fail(400, "payment_window_invalid");
       // Anchor the scan window BEFORE the facilitator call: anyone who sees the
       // signature header can settle it first, and that block must stay in range.
-      if (BigInt(await rpc(env, "eth_chainId", [])) !== 8453n)
+      failureStep = "chain_anchor";
+      if (BigInt(await rpc("eth_chainId", [])) !== 8453n)
         return fail(503, "chain_unavailable");
-      const fromBlock = await rpc(env, "eth_blockNumber", []);
-      const verify = await facilitator("/verify", payload, required);
+      const fromBlock = await rpc("eth_blockNumber", []);
+      failureStep = "facilitator_verify";
+      const verify = await verifyWithRetry(payload, required);
       if (
         !verify.ok ||
         verify.value.isValid !== true ||
@@ -434,6 +495,7 @@ export async function executeX402(
         transaction: null,
         telemetry_execution_id: crypto.randomUUID(),
       };
+      failureStep = "ledger_claim";
       await claimPayment(env, key, details);
       details = await readPayment(env, key);
     }
@@ -443,6 +505,7 @@ export async function executeX402(
       details.proof_hash !== proofHash
     )
       return fail(409, "payment_request_mismatch");
+    failureStep = "ledger_execution";
     if (!replayOnly) await db
       .prepare(
         "INSERT OR IGNORE INTO paid_executions(tx_hash, request_hash, payer, state, created_ms) VALUES (?1, ?2, ?3, 'ready', ?4)",
@@ -468,6 +531,7 @@ export async function executeX402(
     }
     if (row.state === "completed") {
       emit("execution_replayed", null, 200, details.telemetry_execution_id);
+      failureStep = "saved_result";
       return await deliver(request, row, signature, details, true);
     }
     if (replayOnly) return fail(409,'paid_result_unavailable',{
@@ -499,6 +563,7 @@ export async function executeX402(
         if (BigInt(a.validBefore) <= now)
           return fail(400, "payment_expired_before_evaluation");
         emit("execution_started", null, null, details.telemetry_execution_id);
+        failureStep = "evaluation";
         const response = await withPaidContext(
           request,
           {
@@ -525,6 +590,7 @@ export async function executeX402(
             instruction:
               "No settlement requested. Retry the same authorization while valid.",
           });
+        failureStep = "result_store";
         const stored = await db
           .prepare(
             "UPDATE paid_executions SET response_ciphertext = ?1, response_expires_ms = ?2 WHERE tx_hash = ?3 AND lease_nonce = ?4 AND state = 'running'",
@@ -535,6 +601,7 @@ export async function executeX402(
         await phase("evaluated");
       }
     }
+    failureStep = "settlement";
     let settleCalled = false;
     if (details.phase === "evaluated") {
       settleCalled = true;
@@ -552,8 +619,9 @@ export async function executeX402(
       }
     }
     if (details.phase === "settling") await phase("pending");
+    failureStep = "chain_confirm";
     let tx = details.transaction;
-    if (!tx) tx = await findSettlement(env, a, details.from_block);
+    if (!tx) tx = await findSettlement(rpc, a, details.from_block);
     // An earlier /settle may have failed before broadcasting. The nonce is
     // single-use on chain, so re-asking while the authorization is still valid
     // cannot pay twice; the confirmation below is still independent.
@@ -567,19 +635,20 @@ export async function executeX402(
             await phase("pending", { transaction: tx });
           }
         } catch {}
-        if (!tx) tx = await findSettlement(env, a, details.from_block);
+        if (!tx) tx = await findSettlement(rpc, a, details.from_block);
       } else if (now > BigInt(a.validBefore) + 60n)
         return fail(503, "x402_authorization_expired_unsettled", {
           instruction:
             "The signed authorization expired and no settlement was found on chain, so no funds moved. Request a new challenge for the same request and sign again.",
         });
     }
-    if (!tx || !(await confirmed(env, tx, a, details.from_block)))
+    if (!tx || !(await confirmed(rpc, tx, a, details.from_block)))
       return fail(503, "x402_settlement_pending", {
         instruction:
           "Retry the identical request with the same payment authorization. Settlement is uncertain; do not sign or pay again.",
         transaction: tx || null,
       });
+    failureStep = "ledger_finalize";
     const txClaim = {
       settled_via: "x402_call",
       reservation: key,
@@ -609,8 +678,12 @@ export async function executeX402(
       .first();
     emit("payment_verified", null, null, details.telemetry_execution_id);
     emit("execution_completed", null, 200, details.telemetry_execution_id);
+    failureStep = "saved_result";
     return await deliver(request, row, signature, details, false);
   } catch {
+    // Content-free, fixed vocabulary. Keep the existing client error and
+    // identical-authorization recovery instruction; no upstream error text.
+    emit("payment_dependency_failure", `x402_${failureStep}`, 503);
     return fail(503, "x402_unavailable", {
       instruction:
         "Retry the identical request and authorization. Do not pay again automatically.",

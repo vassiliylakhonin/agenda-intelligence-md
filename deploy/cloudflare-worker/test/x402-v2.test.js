@@ -13,6 +13,7 @@ import {
   confirmationDepth,
 } from "../src/x402-v2.js";
 import {
+  BASE_FALLBACK_RPC_URLS,
   BASE_USDC_CONTRACT,
   BASE_USDC_WALLET,
   ERC20_TRANSFER_TOPIC,
@@ -672,4 +673,129 @@ test("two authorizations in one transaction keep separate claims, but a legacy r
     const blocked = await executeX402(request(), input, env2, 0.05, payload(request()), async () => Response.json({ ok: true }));
     assert.equal(blocked.status, 409);
   } finally { globalThis.fetch = original; }
+});
+
+// Reproduce the vet402 failure class at the actual public HTTP entry point,
+// with offline synthetic authorizations. No real wallet, RPC or facilitator.
+const vetRoute = "https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification";
+function signedVetRequest() {
+  const req = new Request(vetRoute, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
+  req.headers.set("PAYMENT-SIGNATURE", encodeX402(payload(req, 0.01)));
+  return req;
+}
+test("vet402 route survives unavailable primary and rejects a wrong-chain fallback; one result and one settlement", async () => {
+  const env = environment(), mock = network({amount:"10000"}), prior = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    const dest = String(url);
+    if (dest.startsWith(X402_FACILITATOR)) return mock.fetch(url, init);
+    const rpc = JSON.parse(init.body);
+    assert.ok(BASE_FALLBACK_RPC_URLS.includes(dest));
+    assert.ok(!init.body.includes(entryVector.signature), "signed payment never reaches a public RPC");
+    calls.push([dest, rpc.method]);
+    if (dest === BASE_FALLBACK_RPC_URLS[0]) return Response.json({error:{message:"rate limited"}}, {status:429});
+    if (dest === BASE_FALLBACK_RPC_URLS[1]) return Response.json({jsonrpc:"2.0",id:1,result:"0x1"});
+    return mock.fetch(url, init);
+  };
+  try {
+    const first = await handleRequest(signedVetRequest(), env);
+    assert.equal(first.status,200);
+    const response = await first.json();
+    assert.equal(response.authorization_granted,false);
+    assert.equal(mock.counts.verify,1);
+    assert.equal(mock.counts.settle,1);
+    assert.ok(calls.some(([url,method])=>url===BASE_FALLBACK_RPC_URLS[2]&&method==="eth_blockNumber"));
+    assert.deepEqual(calls.filter(([url])=>url===BASE_FALLBACK_RPC_URLS[1]), [[BASE_FALLBACK_RPC_URLS[1],"eth_chainId"]]);
+    const replay = await handleRequest(signedVetRequest(),env);
+    assert.equal(replay.status,200);
+    assert.equal(replay.headers.get("x-payment-replayed"),"1");
+    assert.equal(mock.counts.settle,1);
+  } finally { globalThis.fetch=prior; }
+});
+test("transient failure of read-only verify is retried, never issuing two settle calls", async () => {
+  const env=environment(),mock=network({amount:"10000"}),prior=globalThis.fetch;
+  let attempts=0;
+  globalThis.fetch=async (url,init)=>{
+    if(String(url)===X402_FACILITATOR+"/verify" && ++attempts===1) return new Response("temporarily unavailable",{status:503});
+    return mock.fetch(url,init);
+  };
+  try {
+    const res=await handleRequest(signedVetRequest(),env);
+    assert.equal(res.status,200);
+    assert.equal(attempts,2);
+    assert.equal(mock.counts.settle,1);
+  } finally {globalThis.fetch=prior;}
+});
+test("authoritative invalid verification is not retried; no execution and no settlement",async()=>{
+  const env=environment(),mock=network({invalid:true,amount:"10000"}),prior=globalThis.fetch;
+  globalThis.fetch=mock.fetch;
+  try {
+    const result=await handleRequest(signedVetRequest(),env);
+    assert.equal(result.status,402);
+    assert.equal(mock.counts.verify,1);
+    assert.equal(mock.counts.settle,0);
+  } finally {globalThis.fetch=prior;}
+});
+test("all reads unavailable fail closed with a fixed stage and no ledger claim or settlement",async()=>{
+  const env=environment(),prior=globalThis.fetch,steps=[],dests=[];
+  globalThis.fetch=async (url,init)=>{
+    assert.ok(BASE_FALLBACK_RPC_URLS.includes(String(url)));
+    dests.push(String(url));
+    throw new Error("private synthetic failure must not appear");
+  };
+  try {
+    const req=signedVetRequest();
+    const result=await executeX402(req,input,env,0.01,payload(req,0.01),()=>{throw Error("must not execute")},(...args)=>steps.push(args));
+    assert.equal(result.status,503);
+    assert.equal((await result.json()).code,"x402_unavailable");
+    assert.deepEqual(dests,BASE_FALLBACK_RPC_URLS);
+    assert.deepEqual(steps.map(x=>x.slice(0,3)),[["payment_dependency_failure","x402_chain_anchor",503],["payment_rejected","x402_unavailable",503]]);
+    assert.equal((await env.PAYMENT_LEDGER.prepare("SELECT COUNT(*) AS n FROM payment_claims").first()).n,0);
+  } finally {globalThis.fetch=prior;}
+});
+test("explicit operator RPC stays pinned when unavailable",async()=>{
+  const env={...environment(),BASE_RPC_URL:"https://pinned-rpc.invalid"},prior=globalThis.fetch,dests=[];
+  globalThis.fetch=async(url,init)=>{dests.push(String(url));return Response.json({error:{code:-1}},{status:503});};
+  try{
+    const req=signedVetRequest(),res=await executeX402(req,input,env,0.01,payload(req,0.01),()=>{throw Error("must not execute")});
+    assert.equal(res.status,503);
+    assert.deepEqual(dests,[env.BASE_RPC_URL]);
+  }finally{globalThis.fetch=prior;}
+});
+test("verify outage is bounded, diagnostic stage is precise, and real settlement remains untouched",async()=>{
+  const env=environment(),mock=network({amount:"10000"}),prior=globalThis.fetch,steps=[];
+  let attempts=0;
+  globalThis.fetch=async(url,init)=>{
+    if(String(url)===X402_FACILITATOR+"/verify"){attempts++;return new Response("private error body",{status:503});}
+    return mock.fetch(url,init);
+  };
+  try{
+    const req=signedVetRequest(),res=await executeX402(req,input,env,0.01,payload(req,0.01),()=>{throw Error("must not execute")},(...args)=>steps.push(args));
+    assert.equal(res.status,503);assert.equal(attempts,2);assert.equal(mock.counts.settle,0);
+    assert.deepEqual(steps.map(x=>x.slice(0,3)),[["payment_dependency_failure","x402_facilitator_verify",503],["payment_rejected","x402_unavailable",503]]);
+    assert.equal((await env.PAYMENT_LEDGER.prepare("SELECT COUNT(*) AS n FROM payment_claims").first()).n,0);
+    assert.ok(!(await res.text()).includes("private error body"));
+  }finally{globalThis.fetch=prior;}
+});
+
+test("a valid missing receipt remains pending without trying another RPC or releasing data",async()=>{
+  const env=environment(),mock=network({amount:"10000"}),prior=globalThis.fetch,dests=[];
+  mock.state.confirmed=false;
+  globalThis.fetch=async(url,init)=>{if(!String(url).startsWith(X402_FACILITATOR))dests.push(String(url));return mock.fetch(url,init);};
+  try {
+    const req=signedVetRequest(),res=await executeX402(req,input,env,0.01,payload(req,0.01),()=>Response.json({private:"not delivered"}));
+    assert.equal(res.status,503);
+    assert.equal((await res.json()).code,"x402_settlement_pending");
+    assert.deepEqual([...new Set(dests)],[BASE_FALLBACK_RPC_URLS[0]]);
+    assert.equal(mock.counts.settle,1);
+  } finally {globalThis.fetch=prior;}
+});
+test("missing ledger binding has a fixed diagnostic and cannot reach any external dependency",async()=>{
+  const env={...environment(),PAYMENT_LEDGER:undefined},prior=globalThis.fetch,steps=[];
+  globalThis.fetch=()=>{throw Error("must not access network");};
+  try {
+    const req=signedVetRequest(),res=await executeX402(req,input,env,0.01,payload(req,0.01),()=>{throw Error("must not execute")},(...args)=>steps.push(args));
+    assert.equal(res.status,503);
+    assert.deepEqual(steps.map(x=>x.slice(0,3)),[["payment_dependency_failure","x402_ledger_open",503],["payment_rejected","x402_unavailable",503]]);
+  } finally {globalThis.fetch=prior;}
 });
