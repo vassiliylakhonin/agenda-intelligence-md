@@ -401,6 +401,7 @@ test("Output strict config matches current domain, service, DB and cron and does
   const source = new URL("../wrangler.toml", import.meta.url);
   const original = await readFile(source,"utf8");
   const config = outputStrictDeployConfig(original);
+  assert.match(config,/\[env\.agent-output-verification\][\s\S]*?preview_urls = true/);
   assert.match(config,/\[env\.agent-output-verification\.triggers\][\s\S]*?crons = \["17 \* \* \* \*"\]/);
   assert.match(config,/\[\[env\.agent-output-verification\.routes\]\][\s\S]*?pattern = "output-verification\.agendamcp\.dpdns\.org"[\s\S]*?previews_enabled = false/);
   const section = config.split('[[env.agent-output-verification.d1_databases]]')[1].split('\n[')[0];
