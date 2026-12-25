@@ -148,3 +148,14 @@ test('a result pushed by the host is not bound to whichever text happens to be i
   await f.elements.review.onclick({preventDefault(){}});
   assert.equal(f.calls.length,2,'unbound host output must not be used to label the form as already checked');
 });
+
+test('MCP App shows the distinct optional paid path only for a completed free result, with no tool call',async()=>{
+  const f=fixture();await mountAnswerReview(f.app,f.document);f.app.ontoolinput({arguments:input});
+  f.setHandler(async()=>({structuredContent:{evaluation:reviewAnswer(input),trial:{attempt_consumed:true,completion_recorded:true,
+    paid_continuation:{same_input_schema:false,operation:'agent_output_verification',automatic_payment:false,explicit_payment_required:true,price_usdc:0.01}}}}));
+  await f.elements.review.onclick({preventDefault(){}});
+  assert.match(f.elements.result.textContent,/Optional separate structured evidence review: 0.01 USDC/);
+  assert.match(f.elements.result.textContent,/distinct claims\/evidence packet/);
+  assert.match(f.elements.result.textContent,/No payment or additional request was started here/);
+  assert.deepEqual(f.calls.map(c=>c.name),['review_answer']);
+});

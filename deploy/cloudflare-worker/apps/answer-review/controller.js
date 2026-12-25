@@ -62,6 +62,16 @@ export function mountAnswerReview(app, document) {
         `Next: ${evaluation.findings.length ? 'Line '+evaluation.findings[0].line+': '+evaluation.findings[0].next_action : evaluation.next_action}\n\n`+comparison+(evaluation.findings.length
         ? evaluation.findings.map(item=>`Line ${item.line}${item.source_id ? ' ['+item.source_id+']' : ''}: ${item.next_action}`).join('\n\n')
         : 'No issues found in the supported citation and quote structure. A human still needs to check whether each statement is supported by authentic, current sources.');
+      const continuation=body.trial?.paid_continuation;
+      if (body.trial?.completion_recorded===true && continuation?.same_input_schema===false &&
+          continuation.operation==='agent_output_verification' && continuation.automatic_payment===false &&
+          continuation.explicit_payment_required===true && Number.isFinite(continuation.price_usdc)) {
+        result.textContent+='\n\nOptional separate structured evidence review: '+continuation.price_usdc+
+          ' USDC on Base. This completed result is free. Correct the answer and use an available free attempt first if useful. '+
+          'The paid operation needs a distinct claims/evidence packet, including your own support assessment; '+
+          'citation and numeric matches do not establish semantic support. Validate that packet free with validate_input, '+
+          'then explicitly choose the paid REST operation. No payment or additional request was started here.';
+      }
       byId('raw-result').textContent=JSON.stringify(body,null,2);
       status.textContent=`${evaluation.findings.length} citation/quote issues. Human review is required; semantic support and truth were not assessed. This review consumed one shared campaign attempt.`;
       lastCompleted=submittedInput?{input:structuredClone(submittedInput),findingCount:evaluation.findings.length}:null;
@@ -95,7 +105,7 @@ export function mountAnswerReview(app, document) {
         quotaBlocked=exhausted(body.availability.status);
         status.textContent=quotaBlocked
           ? `${quotaMessage(body.availability)} No review was requested. You can check the allowance again; availability is advisory.`
-          : `${body.availability.remaining_attempts} shared campaign attempts remain (${body.availability.status}). Shared networks share 5 attempts; this check consumed none. Availability is advisory.`;
+          : `${body.availability.remaining_attempts} shared campaign attempts remain (${body.availability.status}). Shared networks share the campaign allowance; this check consumed none. Availability is advisory.`;
       }
     } catch {status.textContent='Could not read the allowance. No review was requested. Retry only when you choose.';}
     finally{busy=false;buttons();}

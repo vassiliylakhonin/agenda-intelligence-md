@@ -169,3 +169,38 @@ test('quota reservation cannot write to payment or Pro tables', async () => {
     assert.equal((await env.PAYMENT_LEDGER.prepare('SELECT COUNT(*) AS count FROM '+table).first()).count,0);
   }
 });
+
+test('paid continuation uses a distinct canonical REST challenge and free schema check, never automatic payment',async()=>quiet(async()=>{
+  const env=envFor();
+  const response=await post(env);
+  const {trial}=await response.json();
+  const next=trial.paid_continuation;
+  assert.equal(trial.payment_required,false);
+  assert.equal(next.same_input_schema,true);
+  assert.equal(next.automatic_payment,false);
+  assert.equal(next.automatic_retry,false);
+  assert.equal(next.explicit_payment_required,true);
+  assert.equal(next.price_usdc,0.01);
+  const schema=await handleRequest(new Request(origin+next.input_schema_url),env);
+  assert.equal(schema.status,200);
+  const example=await handleRequest(new Request(origin+next.example_url),env);
+  assert.equal(example.status,200);
+  const canonical={claims:evidence.claims,evidence:[{evidence_id:'own-source',source_type:'user_provided',content:'The supplied report lists three warehouses.'}]};
+  const validation=await post(env,{tool:next.input_preflight.target_tool,input:canonical},{},next.input_preflight.endpoint);
+  assert.equal(validation.status,200);
+  const validated=await validation.json();
+  assert.equal(validated.valid,true);
+  assert.equal(validated.payment_required,false);
+  assert.equal(validated.evaluation_performed,false);
+  assert.equal(validated.attempt_consumed,false);
+  const challenge=await post(env,canonical,{},next.endpoint);
+  assert.equal(challenge.status,402);
+  const challengeBody=await challenge.json();
+  assert.equal(challengeBody.x402?.amount_usdc ?? challengeBody.required_usdc,next.price_usdc);
+  assert.equal((await stored(env)).count,1);
+  for(const table of ['payment_claims','paid_executions','pro_tokens']) {
+    assert.equal((await env.PAYMENT_LEDGER.prepare('SELECT COUNT(*) AS count FROM '+table).first()).count,0);
+  }
+  const freeEnv={...envFor(),BILLING_MODE:'freemium'};
+  assert.ok(!(await(await post(freeEnv)).json()).trial?.paid_continuation);
+}));

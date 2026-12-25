@@ -18,7 +18,7 @@ const envFor=()=>({AGENT_PROFILE:'agent_output_verification',WORKER_FREE_TRIAL:'
 async function browser(env=envFor(), landingUrl=origin+'/?owner_test=1') {
   const html=await(await handleRequest(new Request(landingUrl,{headers:{accept:'text/html'}}),env)).text();
   const elements=Object.fromEntries(['citation-claim','citation-source','citation-quote','citation-support','citation-status','citation-run',
-    'raw-answer-details','raw-answer','raw-source','raw-status','raw-result','raw-run','raw-numeric','raw-save','profile-save-review','profile-input-status','profile-validate-input','citation-demo-before','citation-demo-after',
+    'raw-answer-details','raw-answer','raw-source','raw-status','raw-result','raw-run','raw-numeric','raw-save','raw-paid-continuation','profile-paid-continuation','profile-console','output-paid-prepare-status','profile-save-review','profile-input-status','profile-validate-input','citation-demo-before','citation-demo-after',
     'profile-run','profile-paid','profile-status','profile-result','profile-summary','profile-progress','profile-response','profile-request',
     'profile-feedback','profile-feedback-status','profile-helpful','profile-blocked','profile-feedback-panel','profile-intake','profile-recovery']
     .map(id=>[id,{value:'',textContent:'',innerHTML:'',hidden:true,disabled:false}]));
@@ -433,4 +433,42 @@ test('saved answer review describes checks actually reported for numeric context
     assert.equal(saved.scope.includes('occurrence only'),!enabled);
     assert.match(saved.scope,/factual truth and source authenticity are not assessed.*Human review is required/);
   }
+}));
+
+// The next action is navigation, never checkout, even after a real compact review.
+test('completed citation review exposes separate paid packet preparation without submitting or changing the draft',async()=>quiet(async()=>{
+  const ui=await browser();
+  assert.match(ui.html,/<aside id="raw-paid-continuation" hidden>/);
+  assert.match(ui.html,/There is no paid version accepting this same answer\/source input/);
+  ui.elements['raw-answer'].value='The report says "three warehouses" [s1]';
+  ui.elements['raw-source'].value='The report lists three warehouses.';
+  const draft='{"claims":[{"claim":"my draft"}]}';
+  ui.elements['profile-request'].value=draft;
+  await ui.context.runRawReview({preventDefault(){}});
+  assert.equal(ui.elements['raw-paid-continuation'].hidden,false);
+  assert.equal(ui.elements['profile-paid'].hidden,true);
+  assert.equal(ui.requests.length,1);
+  const lastResult=ui.elements['raw-result'].textContent;
+  ui.context.prepareOutputPaidReview();
+  assert.equal(ui.elements['profile-paid'].hidden,false);
+  assert.equal(ui.elements['output-paid-prepare-status'].hidden,false);
+  assert.equal(ui.elements['profile-request'].value,draft);
+  assert.equal(ui.elements['raw-result'].textContent,lastResult);
+  assert.equal(ui.requests.length,1,'opening the paid request preparation must make no fetch');
+}));
+
+test('one-claim trial shows the structured paid continuation without requesting payment',async()=>quiet(async()=>{
+  const ui=await browser();
+  assert.match(ui.html,/<aside id="profile-paid-continuation" hidden>/);
+  ui.elements['citation-claim'].value='The report lists three warehouses.';
+  ui.elements['citation-source'].value='The report lists three warehouses.';
+  ui.elements['citation-support'].value='direct';
+  await run(ui);
+  assert.equal(ui.elements['profile-paid-continuation'].hidden,false);
+  assert.equal(ui.requests.length,1);
+  const draft=ui.elements['profile-request'].value;
+  ui.context.prepareOutputPaidReview();
+  assert.equal(ui.requests.length,1);
+  assert.equal(ui.elements['profile-request'].value,draft);
+  assert.equal(ui.elements['profile-paid'].hidden,false);
 }));
