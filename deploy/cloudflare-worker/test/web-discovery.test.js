@@ -17,7 +17,17 @@ test('project directory has crawlable links and no interactions or scripts to di
   const html = await response.text();
   assert.ok(html.includes(`rel="canonical" href="${root}/project-directory"`));
   assert.ok(html.includes('href="/work-with-vassiliy#contact"'));
-  assert.doesNotMatch(html,/<(?:form|script)\b/i);
+  // Non-executable JSON-LD is descriptive only; the links stay in the HTML.
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  assert.equal(blocks.length, 1);
+  const collection = JSON.parse(blocks[0][1]);
+  assert.equal(collection['@type'], 'CollectionPage');
+  assert.equal(collection.url, root + '/project-directory');
+  assert.equal(collection.mainEntity['@type'], 'ItemList');
+  assert.deepEqual(collection.mainEntity.itemListElement, PUBLIC_RESEARCH_CASES.map(({path,title,description},index) => ({
+    '@type':'ListItem',position:index+1,item:{'@type':'WebPage',url:root+path,name:title,description},
+  })));
+  assert.doesNotMatch(html.replace(blocks[0][0], ''),/<(?:form|script)\b/i);
   assert.match(html, /<a class="skip" href="#main-content">Skip to content<\/a>[\s\S]*<main id="main-content">/);
   const paths = PUBLIC_PROJECT_GROUPS.flatMap(([,group]) => group.map(([,url]) => url));
   assert.equal(new Set(paths).size,paths.length);

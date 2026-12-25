@@ -1,3 +1,5 @@
+import { COPPER_CASE_PATH, COPPER_CASE_TITLE, COPPER_CASE_DESCRIPTION } from './copper-evidence-case.js';
+import { NORTH_SOUTH_CASE_PATH, NORTH_SOUTH_CASE_TITLE, NORTH_SOUTH_CASE_DESCRIPTION } from './north-south-rail-case.js';
 import { DATA_CENTER_POWER_PATH, DATA_CENTER_POWER_TITLE, DATA_CENTER_POWER_DESCRIPTION } from './data-center-power-case.js';
 import { KOUNRAD_PATH, KOUNRAD_TITLE, KOUNRAD_DESCRIPTION } from './kounrad-rights-case.js';
 import { MOINTY_CASE_PATH, MOINTY_CASE_TITLE, MOINTY_CASE_DESCRIPTION } from './mointy-rail-case.js';
@@ -43,6 +45,20 @@ export const PUBLIC_RESEARCH_CASES = Object.freeze([
     path: KURYK_DELAY_PATH,
     description: KURYK_DELAY_DESCRIPTION,
     queries: ['Kuryk Alat ferry departure delay evidence', 'booked versus actual ferry departure with operator notice'],
+  },
+  {
+    id: 'north-south-rail-evidence',
+    title: NORTH_SOUTH_CASE_TITLE,
+    path: NORTH_SOUTH_CASE_PATH,
+    description: NORTH_SOUTH_CASE_DESCRIPTION,
+    queries: ['Kazakhstan Turkmenistan Iran North South rail corridor evidence', 'North South corridor freight reported 2025 growth and infrastructure'],
+  },
+  {
+    id: 'copper-shipment-evidence',
+    title: COPPER_CASE_TITLE,
+    path: COPPER_CASE_PATH,
+    description: COPPER_CASE_DESCRIPTION,
+    queries: ['UNTP copper shipment evidence loading departure timestamp comparison', 'copper shipment traceability documentary evidence training example'],
   },
   {
     id: 'kounrad-copper-rights',

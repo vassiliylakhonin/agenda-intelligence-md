@@ -10,6 +10,8 @@ const cases = [
   '/research/aktau-port-financing',
   '/research/mointy-kyzylzhar-railway',
   '/research/data-center-power-readiness-kazakhstan-memphis',
+  '/research/north-south-rail-evidence',
+  '/research/copper-shipment-evidence',
 ];
 const dataPath = cases[0] + '.json';
 const manifest = '/.well-known/corridor-research.json';

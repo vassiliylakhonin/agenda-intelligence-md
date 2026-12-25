@@ -1,9 +1,8 @@
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
-import { COPPER_CASE_PATH } from './copper-evidence-case.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { EFFECT_ACCEPTANCE_CASE_PATH } from './agent-effect-case.js';
 import { AGENT_SECURITY_GATEWAY_CASE_PATH } from './agent-security-gateway-case.js';
-import { publishedCaseListHtml } from './public-research-cases.js';
+import { PUBLIC_RESEARCH_CASES, publishedCaseListHtml } from './public-research-cases.js';
 
 export const AGENDA_PUBLIC_ORIGIN = 'https://agendamcp.dpdns.org';
 export const AGENDA_OVERVIEW_PATH = '/overview';
@@ -46,6 +45,18 @@ export function projectDirectoryHtml({origin, escapeHtml, researchEnabled = fals
   const url = origin + PROJECT_DIRECTORY_PATH;
   const title = 'Kazakhstan logistics & Middle Corridor research | Agenda Intelligence';
   const description = 'Kazakhstan logistics and Middle Corridor research: border crossing data, eCMR XML checks, Aktau port financing and China–Europe freight quote comparisons.';
+  // The collection describes exactly the visible, read-only research case list.
+  // It does not turn those articles into callable tools or promise indexing.
+  const collection = {
+    '@context': 'https://schema.org', '@type': 'CollectionPage',
+    name: title, description, url, mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: PUBLIC_RESEARCH_CASES.map(({path,title,description}, index) => ({
+        '@type': 'ListItem', position: index + 1,
+        item: {'@type': 'WebPage', url: origin + path, name: title, description},
+      })),
+    },
+  };
   const groups = PUBLIC_PROJECT_GROUPS.map(([label, items, [context, sourceName, sourceUrl]]) => `
 <section><h2>${escapeHtml(label)}</h2><ul>${items.map(([name, href, note]) =>
   `<li><a href="${escapeHtml(href)}">${escapeHtml(name)}</a><p>${escapeHtml(note)}</p></li>`).join('')}</ul>
@@ -53,6 +64,7 @@ export function projectDirectoryHtml({origin, escapeHtml, researchEnabled = fals
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${webPageHead({title,description,url,escapeHtml})}
 <link rel="ai-catalog" href="/.well-known/ai-catalog.json">
+<script type="application/ld+json">${JSON.stringify(collection).replace(/</g, '\\u003c')}</script>
 <style>
 footer{box-sizing:border-box;max-width:var(--agenda-width);margin:auto;padding:1.25rem var(--agenda-gutter);border-top:1px solid var(--agenda-line)}
 nav{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap}a{color:#205a4c;text-underline-offset:.2em}a:focus-visible{outline:3px solid #205a4c;outline-offset:3px}
@@ -72,7 +84,7 @@ ${agendaNavCss}</style>
 <li><a href="/research/shipment-decision-card">Compare freight quotes from China to Kazakhstan</a><p><a href="/research/shipment-decision-card?lang=zh-Hans" hreflang="zh-Hans" lang="zh-Hans">中国到阿拉木图：货运报价对比（中文）</a></p><p>See how a terminal-only quote changes after delivery to the same Almaty warehouse is added. Includes a separate China–Europe example and an option to request a review.</p></li></ul></section>
 <section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2>${researchEnabled ? '<p><a href="/research">Explore the Central Asia Corridor Research Desk and its published case studies</a>.</p>' : ''}<ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}
-<details><summary>Other tools and experiments</summary><ul><li><a href="/corridor-bankability-screener">Corridor financing scenario demo</a><p>Illustrative inputs only. Not a lender assessment.</p></li><li><a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/">Free trade evidence routing</a><p>Find the specialist review that matches a question.</p></li></ul><p><a href="${COPPER_CASE_PATH}">Copper shipment evidence example</a> · <a href="/.well-known/ai-catalog.json">Full machine-readable service catalog</a></p></details>
+<details><summary>Other tools and experiments</summary><ul><li><a href="/corridor-bankability-screener">Corridor financing scenario demo</a><p>Illustrative inputs only. Not a lender assessment.</p></li><li><a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/">Free trade evidence routing</a><p>Find the specialist review that matches a question.</p></li></ul><p><a href="/.well-known/ai-catalog.json">Full machine-readable service catalog</a></p></details>
 <h2>Hire for a scoped review</h2><p><a href="${RESEARCH_PORTFOLIO_PATH}#freight-handoff-review">Discuss an eCMR exchange acceptance review</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#central-asia-research">Discuss a Central Asia research assignment</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#contact">General inquiries</a>. The public examples are independent. The organisations linked above are not clients or partners.</p>
 </main><footer><a href="/trust">Scope and limitations</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">Machine-readable guide</a></footer></body></html>`;
 }
