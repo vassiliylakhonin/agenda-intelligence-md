@@ -80,7 +80,18 @@ export function profilePaymentManifest(base,profile,origin,env,tools) {
     integration_status:standard?'x402 v2 exact Base native USDC implemented; official-client offline tests passed. Maintainer live settlement not exercised. Legacy request-signed payments remain supported.':base.integration_status,
     pricing_models:activeModels,pricing_models_scope:'Only tiers applicable to this host’s published offers. Use offers for operation-level prices and the exact endpoint challenge before paying.',
     additional_offerings:{scope:'Separate commercial catalog, not a quote or instructions to pay. For human-delivered services, agree scope and request an invoice.',pricing_models:base.pricing_models},
-    offers,...(canonicalResource ? {resources:[{resource:canonicalResource.resource.url,method:'POST',description:canonicalResource.resource.description,accepts:canonicalResource.accepts}]} : {}),payment_quote_policy:'Obtain the current 402 challenge from the exact evaluation endpoint before authorizing a payment. Cached discovery is not a payment instruction.',machine_contract_url:origin+'/.well-known/agent-contract.json',
+    offers,...(canonicalResource ? {resources:[{
+      // Keep the legacy string field while exposing the explicit URL alias
+      // used by public x402 resource catalogs. Both refer to one exact POST.
+      resource:canonicalResource.resource.url,url:canonicalResource.resource.url,
+      method:'POST',description:canonicalResource.resource.description,
+      mimeType:canonicalResource.resource.mimeType,
+      serviceName:canonicalResource.resource.serviceName,
+      tags:canonicalResource.resource.tags,
+      accepts:canonicalResource.accepts,
+      // The same public synthetic metadata as the live quote, never caller data.
+      extensions:canonicalResource.extensions,
+    }]} : {}),payment_quote_policy:'Obtain the current 402 challenge from the exact evaluation endpoint before authorizing a payment. Cached discovery is not a payment instruction.',machine_contract_url:origin+'/.well-known/agent-contract.json',
     payment_rails:[...(standard?[{method:'x402_v2',scheme:'exact',network:'eip155:8453',asset:'USDC',
       requirement_header:'PAYMENT-REQUIRED',signature_header:'PAYMENT-SIGNATURE',settlement_header:'PAYMENT-RESPONSE',
       mcp_request_meta:'x402/payment',mcp_response_meta:'x402/payment-response',

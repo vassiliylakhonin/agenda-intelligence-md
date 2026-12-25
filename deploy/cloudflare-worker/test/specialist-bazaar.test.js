@@ -73,7 +73,13 @@ for (const [profile, origin, path] of profiles) {
     if(profile==="m2m_escrow_arbiter")assert.equal(advisory.settlement_authorized,false);
     if(profile==="dual_use_technology_export")assert.equal(advisory.factual_verification_performed,false);
     const manifest=await (await handleRequest(new Request(origin+"/.well-known/x402"),quoteEnv)).json();
-    assert.deepEqual(manifest.resources,[{resource:endpoint,method:"POST",description:required.resource.description,accepts:required.accepts}]);
+    assert.deepEqual(manifest.resources,[{
+      resource:endpoint,url:endpoint,method:"POST",description:required.resource.description,
+      mimeType:required.resource.mimeType,serviceName:required.resource.serviceName,tags:required.resource.tags,
+      accepts:required.accepts,extensions:required.extensions,
+    }]);
+    assert.equal(new Ajv2020({strict:true}).compile(manifest.resources[0].extensions.bazaar.schema)(manifest.resources[0].extensions.bazaar.info),true);
+    assert.ok(!JSON.stringify(manifest.resources).includes("PRIVATE-EXAMPLE-MUST-NOT-LEAK"));
     assert.ok(manifest.offers.some(offer=>offer.tool===canonicalBazaarTool(profile) && offer.payment_required===true));
     const free=await handleRequest(new Request(origin+"/landing-examples.json"),quoteEnv);
     assert.equal(free.status,200);
@@ -125,5 +131,28 @@ test("existing Output Verification discovery remains identical, noncanonical con
   for(const url of ["https://agendamcp.dpdns.org/v1/corridor-bankability/screen","https://cis-secondary-sanctions.agendamcp.dpdns.org/v1/cis-secondary-sanctions/exposure/batch","https://dual-use-technology-export.agendamcp.dpdns.org/v1/dual-use/screen","https://output-verification.agendamcp.dpdns.org/v1/agent-output/pre-action-check"]){
     const q=req(url),base=x402Requirements(q,0.01);
     assert.equal(withCanonicalBazaar(q,base),base);
+  }
+});
+
+test("Output Verification manifest supports both resource URL fields and exact live quote metadata", async t=>{
+  t.mock.method(globalThis,"fetch",()=>{throw Error("Discovery must not use network");});
+  const origin="https://output-verification.agendamcp.dpdns.org";
+  const endpoint=origin+"/v1/agent-output/verification";
+  const env={...changes,AGENT_PROFILE:"agent_output_verification"};
+  const quote=await handleRequest(req(endpoint,"{}"),env);
+  assert.equal(quote.status,402);
+  const required=decodeX402(quote.headers.get("payment-required"));
+  const manifest=await(await handleRequest(new Request(origin+"/.well-known/x402"),env)).json();
+  assert.deepEqual(manifest.resources,[{
+    resource:endpoint,url:endpoint,method:"POST",description:required.resource.description,
+    mimeType:required.resource.mimeType,serviceName:required.resource.serviceName,tags:required.resource.tags,
+    accepts:required.accepts,extensions:required.extensions,
+  }]);
+  assert.equal(required.accepts[0].amount,"10000");
+  assert.equal(required.accepts[0].payTo,BASE_USDC_WALLET);
+  assert.equal(new Ajv2020({strict:true}).compile(manifest.resources[0].extensions.bazaar.schema)(manifest.resources[0].extensions.bazaar.info),true);
+  for(const config of [{...env,X402_STANDARD:"0"},{...env,BILLING_MODE:"freemium"}]){
+    const m=await(await handleRequest(new Request(origin+"/.well-known/x402"),config)).json();
+    assert.equal(m.resources,undefined);
   }
 });
