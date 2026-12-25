@@ -30,7 +30,7 @@ const trade = Object.freeze({
 const imports = [
   ['Technology equipment',999.9], ['Food',725.0], ['Chemicals',339.4],
   ['Metals and metal articles',319.1], ['Transport equipment and parts',278.7],
-  ['Pharmaceuticals',259.7], ['Electrical equipment',229.7], ['Other',712.5]
+  ['Pharmaceuticals',259.7], ['Electrical equipment',229.7]
 ];
 const exports = [
   ['Textiles',546.5],['Metals and metal articles',422.3],
@@ -92,7 +92,7 @@ th,td{border-bottom:1px solid #d7dfd8;padding:.55rem .35rem;text-align:left;vert
 <p>Source: Uzbekistan Ministry of Economy and Finance, ${link('budget','Budget Message 2027–2029, printed pages 114–115, charts 34, 36, 38 and 39')}; ${link('risk','printed page 116, economic risk assessment')}.</p>
 <h2 id="trade">Trade exposure: what the numbers actually measure</h2>
 <p>In 2025 the ministry reports $3.861bn of imports through Iran (9% of all imports) and $1.360bn of goods exports through Iran (10% of goods exports excluding gold). Technology equipment alone accounted for about $1bn, representing 14.8% of Uzbekistan’s technology equipment imports. The percentages have different denominators and cannot be added.</p>
-<div class="columns"><div class="panel"><table><caption>Imports through Iran · 2025</caption><thead><tr><th scope="col">Product group</th><th scope="col">US$m</th><th scope="col">Share of route</th></tr></thead><tbody>${rows(imports,trade.importsUsdMillion)}</tbody></table><p>Chart total: $3,861m. Rounded category values may not sum exactly.</p></div>
+<div class="columns"><div class="panel"><table><caption>Selected import categories · 2025</caption><thead><tr><th scope="col">Product group</th><th scope="col">US$m</th><th scope="col">Share of route</th></tr></thead><tbody>${rows(imports,trade.importsUsdMillion)}</tbody></table><p>Published chart total: $3,861m. Selected categories only; the total is reported separately, not reconstructed from these rows.</p></div>
 <div class="panel"><table><caption>Major export categories · 2025</caption><thead><tr><th scope="col">Product group</th><th scope="col">US$m</th><th scope="col">Share of route</th></tr></thead><tbody>${rows(exports,trade.exportsUsdMillion)}</tbody></table><p>Chart total: $1,360m. Remaining categories are not individually quantified in this summary.</p></div></div>
 <p class="note"><strong>Scope:</strong> $5.221bn means the value of Uzbekistan’s goods moving through Iran, not the revenue of carriers, the volume of China–Europe transit or the amount Kazakhstan would lose.</p>
 <h2 id="corridor-status">Current network versus proposed infrastructure</h2>
