@@ -234,45 +234,82 @@ function validRpcResult(method, value) {
   if (method === "eth_getLogs") return Array.isArray(value);
   return value === null || (typeof value === "object" && !Array.isArray(value));
 }
-function createBaseReader(env) {
-  const endpoints = env.BASE_RPC_URL ? [env.BASE_RPC_URL] : [...new Set(BASE_FALLBACK_RPC_URLS)];
+// Prefer the independently responding PublicNode and official Base endpoints.
+// The legacy receipt-validation order is unchanged. Only these pre-existing
+// allowlisted public endpoints are used, and a configured operator RPC remains pinned.
+export const X402_READ_RPC_URLS = Object.freeze([
+  "https://base-rpc.publicnode.com",
+  "https://mainnet.base.org",
+  "https://1rpc.io/base",
+  "https://base-mainnet.public.blastapi.io",
+].filter(url => BASE_FALLBACK_RPC_URLS.includes(url)));
+const RPC_READ_TIMEOUT_MS = 10000;
+const RPC_USER_AGENT = "AgendaIntelligence/1.9 (+https://github.com/vassiliylakhonin/agenda-intelligence-md)";
+const RPC_LABELS = ["publicnode", "base", "1rpc", "blast"];
+const rpcFailure = (code) => Object.assign(new Error("chain_unavailable"), { rpcCode: code });
+function createBaseReader(env, onFailure = () => {}) {
+  const endpoints = env.BASE_RPC_URL ? [env.BASE_RPC_URL] : [...X402_READ_RPC_URLS];
   const checked = new Set();
   let preferred = endpoints[0];
+  function report(endpoint, method, error) {
+    const label = env.BASE_RPC_URL ? "configured" : RPC_LABELS[X402_READ_RPC_URLS.indexOf(endpoint)] || "unknown";
+    const code = error?.rpcCode || (error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "transport");
+    onFailure(`rpc_${label}_${method === "eth_chainId" ? "chain_id" : method === "eth_blockNumber" ? "block_number" : method === "eth_getLogs" ? "logs" : "receipt"}_${code}`);
+  }
   async function read(endpoint, method, params) {
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "accept": "application/json", "user-agent": RPC_USER_AGENT },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(RPC_READ_TIMEOUT_MS),
       redirect: "error",
     });
-    if (!res.ok) throw new Error("rpc_http_failure");
-    const value = await readBoundedJson(res);
-    if (!value || value.error || !Object.hasOwn(value, "result") || !validRpcResult(method, value.result))
-      throw new Error("rpc_invalid_response");
+    if (!res.ok) {
+      const status = [401,403,404,429,500,502,503,504].includes(res.status) ? String(res.status) : "other";
+      throw rpcFailure("http_" + status);
+    }
+    let value;
+    try { value = await readBoundedJson(res); }
+    catch { throw rpcFailure("invalid_json"); }
+    if (value?.error) throw rpcFailure("rpc_error");
+    if (!value || !Object.hasOwn(value, "result") || !validRpcResult(method, value.result))
+      throw rpcFailure("invalid_result");
     return value.result;
   }
   return async (method, params) => {
     if (!READ_RPC_METHODS.has(method)) throw new Error("rpc_method_not_allowed");
     for (const endpoint of [preferred, ...endpoints.filter((value) => value !== preferred)]) {
+      let probeMethod = method;
       try {
         if (!checked.has(endpoint) || method === "eth_chainId") {
+          probeMethod = "eth_chainId";
           const chain = await read(endpoint, "eth_chainId", []);
-          if (BigInt(chain) !== 8453n) throw new Error("rpc_wrong_chain");
+          if (BigInt(chain) !== 8453n) throw rpcFailure("wrong_chain");
           checked.add(endpoint);
           if (method === "eth_chainId") { preferred = endpoint; return chain; }
         }
+        probeMethod = method;
         const result = await read(endpoint, method, params);
         preferred = endpoint;
         // A valid null receipt or empty log list isn't a transport failure.
         return result;
-      } catch {
+      } catch (error) {
         checked.delete(endpoint);
+        report(endpoint, probeMethod, error);
       }
     }
     throw new Error("chain_unavailable");
   };
 }
+// Operator-only diagnostic uses the very same chain reader and verifies both
+// chain identity and a current head without any payment authorization.
+export async function checkX402BaseChain(env, onFailure = () => {}) {
+  const rpc = createBaseReader(env, onFailure);
+  const chain = await rpc("eth_chainId", []);
+  const head = await rpc("eth_blockNumber", []);
+  return { network: "eip155:8453", chain_id: Number(BigInt(chain)), block_number: head };
+}
+
 async function facilitator(path, payload, required, discovery = {}) {
   const res = await fetch(X402_FACILITATOR + path, {
     method: "POST",
@@ -420,7 +457,7 @@ export async function executeX402(
   };
   let db, key, lease, details, row;
   let failureStep = "ledger_open";
-  const rpc = createBaseReader(env);
+  const rpc = createBaseReader(env, reason => emit("payment_rpc_failure", reason, null));
   const required = x402Requirements(request, minimum);
   // PayAI catalogs POST offers only on settlement. Send locally generated,
   // public synthetic metadata; never echo client resource/extension objects.

@@ -25,7 +25,7 @@ import {mcpCallRecovery, withMcpFirstShapeCheck} from './mcp-onboarding.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
 import {canonicalBazaarProfile,canonicalBazaarTool} from "./canonical-bazaar.js";
-import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse} from "./x402-v2.js";
+import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse, checkX402BaseChain} from "./x402-v2.js";
 import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI,
   a2aTrialExamplePath, a2aTrialEvaluationRequest} from "./a2a-trial.js";
 import { withEvaluationContract } from "./evaluation-contract.js";
@@ -14996,6 +14996,18 @@ async function handleStats(request, env) {
     );
   }
 
+  if (new URL(request.url).searchParams.get("payment_chain_check") === "1") {
+    if (env.AGENT_PROFILE !== "agent_output_verification" || !x402Enabled(env)) {
+      return jsonResponse({ error: "Payment chain check unavailable for this profile" }, 404, { "cache-control": "no-store" });
+    }
+    const failures = [];
+    try {
+      const result = await checkX402BaseChain(env, reason => failures.push(reason));
+      return jsonResponse({ ready: true, ...result, failures, paid_call_performed: false }, 200, { "cache-control": "no-store" });
+    } catch {
+      return jsonResponse({ ready: false, network: "eip155:8453", failures, paid_call_performed: false }, 503, { "cache-control": "no-store" });
+    }
+  }
   const date = dateKeyFromRequest(request);
   if (!date) {
     return jsonResponse(
