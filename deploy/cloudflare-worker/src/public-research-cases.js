@@ -1,3 +1,4 @@
+import { CORRIDOR_EXPOSURE_PATH, CORRIDOR_EXPOSURE_TITLE, CORRIDOR_EXPOSURE_DESCRIPTION } from './central-asia-corridor-exposure-case.js';
 import { COPPER_CASE_PATH, COPPER_CASE_TITLE, COPPER_CASE_DESCRIPTION } from './copper-evidence-case.js';
 import { NORTH_SOUTH_CASE_PATH, NORTH_SOUTH_CASE_TITLE, NORTH_SOUTH_CASE_DESCRIPTION } from './north-south-rail-case.js';
 import { DATA_CENTER_POWER_PATH, DATA_CENTER_POWER_TITLE, DATA_CENTER_POWER_DESCRIPTION } from './data-center-power-case.js';
@@ -10,6 +11,13 @@ import { SHIPMENT_CARD_PATH, SHIPMENT_CARD_TITLE, SHIPMENT_CARD_DESCRIPTION } fr
 
 // Published, read-only work samples. These are not callable A2A or MCP skills.
 export const PUBLIC_RESEARCH_CASES = Object.freeze([
+  {
+    id: 'central-asia-corridor-exposure-2027',
+    title: CORRIDOR_EXPOSURE_TITLE,
+    path: CORRIDOR_EXPOSURE_PATH,
+    description: CORRIDOR_EXPOSURE_DESCRIPTION,
+    queries: ['Uzbekistan Iran transit trade 2025 5.221 billion', 'China Kyrgyzstan Uzbekistan railway Kazakhstan transit competition 2027', 'Central Asia corridor exposure evidence review'],
+  },
   {
     id: 'data-center-power-readiness-kazakhstan-memphis',
     title: DATA_CENTER_POWER_TITLE,
