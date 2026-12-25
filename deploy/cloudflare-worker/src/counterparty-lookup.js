@@ -5,6 +5,33 @@ const description = "Check one counterparty name against the published OFAC, EU 
 const boundary = "Name comparison only. Zero candidates does not establish clearance. Verify identity and review current official records before acting.";
 const example = { name: "Example Corridor Logistics LLP" };
 
+function counterpartyLookupWorkedExample() {
+  // A fixed fictional fixture, run through the live response adapter. Discovery
+  // never queries the snapshot; the date, digest and list record are illustrative.
+  const result = counterpartyLookupResult({
+    status: "success",
+    snapshot_generated_at: "2026-12-01T00:00:00.000Z",
+    snapshot_digest: "synthetic-fixture-not-a-snapshot-digest",
+    matches: [{
+      name: "Example Corridor Logistics (fictional record)",
+      entity_type: "entity",
+      datasets: ["Synthetic list fixture (not an official record)"]
+    }]
+  });
+  return {
+    synthetic: true,
+    lookup_performed: false,
+    notice: "Saved fictional example only. No official source was queried; the record, date and digest are not evidence.",
+    input: { ...example }, result
+  };
+}
+
+const outcomeGuidance = {
+  possible_matches: "Review the candidate list, confirm the legal identity and check the current official records before acting.",
+  no_candidates: "The dated snapshot returned no candidate strings. This is not clearance; confirm identity and check current official records.",
+  source_unavailable: "The source could not support a search (HTTP 503 on A2A). Do not treat an unavailable search as a negative match; check current official records with a human reviewer."
+};
+
 export function counterpartyLookupEnabled(profile, env) {
   return profile === "kazakhstan" && Boolean(env.CORRIDOR_SANCTIONS_LOOKUP);
 }
@@ -25,7 +52,11 @@ export function counterpartyLookupTool(origin) {
       properties: { name: { type: "string", minLength: 2, maxLength: 160, description: "One counterparty name." } }
     },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
-    _meta: { "com.agenda/readiness": { example_arguments: example, access: "free", endpoint: origin + "/mcp/agent" } }
+    _meta: { "com.agenda/readiness": {
+      example_arguments: { ...example }, access: "free", endpoint: origin + "/mcp/agent",
+      worked_example_url: origin + "/#counterparty-lookup-guide",
+      worked_example: counterpartyLookupWorkedExample(), outcome_guidance: { ...outcomeGuidance }
+    } }
   };
 }
 
@@ -39,7 +70,16 @@ export function counterpartyLookupDiscovery(origin) {
         messageId: "replace-with-unique-id", role: "ROLE_USER", parts: [{ data: example }]
       } }
     },
-    mcp_tool: COUNTERPARTY_LOOKUP
+    mcp_tool: COUNTERPARTY_LOOKUP,
+    mcp_example: {
+      endpoint: origin + "/mcp/agent",
+      headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25" },
+      request: { jsonrpc: "2.0", id: "counterparty-lookup-example", method: "tools/call",
+        params: { name: COUNTERPARTY_LOOKUP, arguments: { ...example } } }
+    },
+    worked_example_url: origin + "/#counterparty-lookup-guide",
+    worked_example: counterpartyLookupWorkedExample(),
+    outcome_guidance: { ...outcomeGuidance }
   };
 }
 

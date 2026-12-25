@@ -451,13 +451,29 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
          <a class="primary-action${isKazakhstan && freeTrial ? '' : ' primary-action-main'}" href="#${consoleId}">${escapeHtml(ownInputLabel)}</a>
          ${memoReview ? '<a class="primary-action" href="#memo-example">Check a drafted shipment memo</a>' : ''}
          <a class="primary-action" href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">${escapeHtml(savedLabel)}</a>
-         ${counterpartyLookup ? '<a class="primary-action" href="#counterparty-lookup-guide">Check one name via MCP or A2A</a>' : ''}`}
+         ${counterpartyLookup ? '<a class="primary-action" href="#counterparty-lookup-guide">Check one name via MCP or A2A · see worked result</a>' : ''}`}
   </div>
   <p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>`}
   ${counterpartyLookup ? `<section class="card" id="counterparty-lookup-guide" aria-labelledby="counterparty-lookup-title">
     <h2 id="counterparty-lookup-title">Check one counterparty name</h2>
-    <p>Separate from the shipment dossier review. This free lookup uses a dated public-list snapshot and consumes no trial attempt. It returns possible name matches and the snapshot date when the source answers.</p>
-    <p>In an MCP client, connect to <code>${escapeHtml(origin)}/mcp/agent</code> and call <code>${escapeHtml(counterpartyLookup.mcp_tool)}</code> with one company name. For A2A, see the exact request under <code>counterparty_lookup</code> in the <a href="/.well-known/agent-card.json">agent card</a>.</p>
+    <p>Separate from the shipment dossier review. This free lookup uses a dated public-list snapshot when available and consumes no trial attempt. It returns possible name matches and the snapshot date when the source answers.</p>
+    <h3>Worked result: fictional example</h3>
+    <p><strong>${escapeHtml(counterpartyLookup.worked_example.notice)}</strong></p>
+    <dl>
+      <dt>Submitted name</dt><dd>${escapeHtml(counterpartyLookup.worked_example.input.name)}</dd>
+      <dt>Result</dt><dd><code>${escapeHtml(counterpartyLookup.worked_example.result.status)}</code> · ${counterpartyLookup.worked_example.result.candidates.length} candidate: ${escapeHtml(counterpartyLookup.worked_example.result.candidates[0].listed_name)}</dd>
+      <dt>Next decision</dt><dd>${escapeHtml(counterpartyLookup.outcome_guidance.possible_matches)}</dd>
+    </dl>
+    <details><summary>Saved example JSON (not a live result)</summary><pre>${escapeHtml(JSON.stringify(counterpartyLookup.worked_example, null, 2))}</pre></details>
+    <h3>Try one name in your client</h3>
+    <p>In an MCP client, connect to <code>${escapeHtml(counterpartyLookup.mcp_example.endpoint)}</code> and call <code>${escapeHtml(counterpartyLookup.mcp_tool)}</code> with <code>${escapeHtml(JSON.stringify(counterpartyLookup.worked_example.input))}</code>. Replace the fictional name with one you are authorized to check. The example below does not send a request.</p>
+    <details><summary>Copy MCP or A2A JSON-RPC request</summary>
+      <p>MCP <code>tools/call</code> after connecting to the endpoint with your MCP client; use the card’s <code>mcp_example.headers</code> for a raw stateless request:</p><pre>${escapeHtml(JSON.stringify(counterpartyLookup.mcp_example.request, null, 2))}</pre>
+      <p>A2A POST <code>${escapeHtml(counterpartyLookup.endpoint)}</code> with <code>Content-Type: application/json</code> and <code>A2A-Version: 1.0</code>. Replace the request ID and message ID for each new call:</p><pre>${escapeHtml(JSON.stringify(counterpartyLookup.request, null, 2))}</pre>
+      <p>The same examples are in the <a href="/.well-known/agent-card.json">agent card</a>. Respect the published hourly limit; do not send payment proof.</p>
+    </details>
+    <p><code>no_candidates</code>: ${escapeHtml(counterpartyLookup.outcome_guidance.no_candidates)}</p>
+    <p><code>source_unavailable</code>: ${escapeHtml(counterpartyLookup.outcome_guidance.source_unavailable)}</p>
     <p>A match does not prove identity. No match does not mean clearance. A person must verify identity and current official records before acting.</p>
   </section>` : ''}
   ${profile === 'cis_secondary_sanctions' ? cisTopHtml(env) : ''}
