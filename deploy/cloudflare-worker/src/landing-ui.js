@@ -1,3 +1,4 @@
+import { OUTPUT_BROWSER_CHECKOUT_SCRIPT, OUTPUT_CHECKOUT_ORIGIN } from './output-browser-checkout.js';
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
 import { AGENDA_PUBLIC_ORIGIN, AGENDA_OVERVIEW_PATH, PROJECT_DIRECTORY_PATH } from './web-discovery.js';
@@ -84,6 +85,7 @@ function landingHtml(request, env, externalClient = false) {
   const routingTool = routingToolForProfile(profile);
   const freeTrial = !routingTool && outputTrialEnabled(profile, env);
   const trialTerms = freeTrial ? outputTrialTerms(profile, env) : null;
+  const browserCheckout = profile === 'agent_output_verification' && freeTrial && env.X402_STANDARD === '1' && origin === OUTPUT_CHECKOUT_ORIGIN && Number(trialTerms.paid_price_usdc) === 0.01;
   const freeFinancialEvaluation = financialGuardFreePilot(profile, env);
   const humanReview = profileHumanReview(profile);
   const humanReviewLink = humanReview ? '<a href="#profile-human-next-step">Scope this kind of human review</a>' : '<a href="#scoped-services">Scope a human review</a>';
@@ -452,6 +454,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
          ${memoReview ? '<a class="primary-action" href="#memo-example">Check a drafted shipment memo</a>' : ''}
          <a class="primary-action" href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">${escapeHtml(savedLabel)}</a>
          ${counterpartyLookup ? '<a class="primary-action" href="#counterparty-lookup-guide">Check one name via MCP or A2A · see worked result</a>' : ''}`}
+    ${browserCheckout ? '<a class="primary-action" href="#profile-console">Check for $0.01 USDC with a wallet</a>' : ''}
   </div>
   <p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>`}
   ${counterpartyLookup ? `<section class="card" id="counterparty-lookup-guide" aria-labelledby="counterparty-lookup-title">
@@ -749,8 +752,9 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
       ${freeTrial ? '<button type="button" onclick="document.getElementById(\'profile-intake\').updateFromJson()">Update fields from JSON</button></details><p>Shared networks share the allowance; it does not reset daily. A check of availability is advisory; submission checks the current limits again. An invalid request does not reserve an attempt.</p>' : ''}
       ${agendaHome ? '<button id="profile-run-json" type="submit">Route this JSON free</button></details>' :
         `<button id="profile-run" type="submit">${routingTool ? 'Route question free' : freeTrial ? 'Run free evidence check' : 'Evaluate evidence'}</button>`}
-      ${freeTrial ? `<button id="profile-paid" type="button" hidden onclick="runProfileExample(event, true)">${freeFinancialEvaluation ? 'Run standard free evaluation' : `Choose paid evaluation — ${trialTerms.paid_price_usdc} USDC`}</button>` : ''}
+      ${freeTrial ? `<button id="profile-paid" type="button" ${browserCheckout ? '' : 'hidden'} onclick="runProfileExample(event, true)">${browserCheckout ? 'Check for $0.01 USDC' : freeFinancialEvaluation ? 'Run standard free evaluation' : `Choose paid evaluation — ${trialTerms.paid_price_usdc} USDC`}</button>` : ''}
       ${freeTrial && profile === 'agent_output_verification' && trialTerms.paid_continuation ? '<p id="output-paid-prepare-status" role="status" tabindex="-1" hidden>Your structured draft is unchanged. Replace any fictional example and review all claims, evidence IDs, source types, excerpts and support assessments. Only choose the paid evaluation when ready; opening this form sends nothing and does not pay.</p>' : ''}
+      ${browserCheckout ? '<p>Pay only for a structured evidence check you explicitly choose. Base mainnet USDC, $0.01; compatible browser wallet required. No private key or token approval required. If the paid result is delayed, recover it with the same authorization. Keep this tab open and save the private recovery file if needed; never share it.</p><label for="output-checkout-recovery">Restore a previously saved private recovery file (does not send a request)</label><input type="file" id="output-checkout-recovery" accept="application/json,.json" onchange="restoreOutputCheckout(event)"><p id="output-checkout-receipt" role="status" hidden></p>' : ''}
       <p id="profile-status" role="status" tabindex="-1"></p>
       ${freeTrial ? `<div id="profile-recovery" hidden><h3>Continue without losing your work</h3><p id="profile-recovery-message">Your edited input stays here. You can inspect the saved synthetic example without another trial attempt.</p><button id="profile-validate-input" type="button" onclick="${profile === 'agent_output_verification' ? 'validateOutputRecoveryInput()' : 'agendaNextSteps.validateInput()'}">Validate this input free — no trial attempt</button> · <button type="button" onclick="showWorkedExample()">View saved example — no trial attempt</button><p id="profile-input-status" role="status"></p>${profile === 'agent_output_verification' ? `<p>Need to check your own answer offline? <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Use the local Python answer review</a>. It has a different input and result contract and does not reset this hosted allowance.</p>` : ''}<p><a href="#scoped-services">Need a finished review? Describe one assignment</a></p></div>` : ''}
     </form>
@@ -837,6 +841,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
 </main>
 <script>
 ${PAYMENT_CLIENT_SCRIPT}
+${browserCheckout ? OUTPUT_BROWSER_CHECKOUT_SCRIPT : ''}
 ${reviewSummary.toString()}
 ${reviewSummaryHtml.toString()}
 ${agendaHome ? ecmrReviewHint.toString() : ''}
@@ -1061,7 +1066,7 @@ async function runProfileExample(event, paid, reviewFlow) {
       if (agendaNumericExampleTraceId) trialHeaders['x-example-trace-id'] = agendaNumericExampleTraceId;
     }
     if (agendaTrialTraceId) trialHeaders['x-payment-trace-id'] = agendaTrialTraceId;
-    var response = paid ? await ${freeFinancialEvaluation ? 'fetch' : 'agendaPaidFetch'}('${origin}${consoleEndpoint}', {
+    var response = paid ? await ${freeFinancialEvaluation ? 'fetch' : browserCheckout ? 'agendaOutputPaidFetch' : 'agendaPaidFetch'}('${origin}${consoleEndpoint}', {
       method:'POST', headers:trialHeaders, body:JSON.stringify(${useMcp ? `{jsonrpc:'2.0', id:traceId, method:'tools/call', params:{name:'${workedExample.tool}', arguments:payload}}` : 'payload'})
     }${freeFinancialEvaluation ? '' : ', ' + trialTerms.paid_price_usdc}) : await fetch('${origin}${trialTerms?.endpoint}', {
       method:'POST', headers:trialHeaders, body:JSON.stringify(payload)
