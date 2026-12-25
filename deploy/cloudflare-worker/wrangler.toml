@@ -214,6 +214,8 @@ migrations_dir = "migrations"
 name = "agent-output-verification-a2a"
 main = "src/index.js"
 workers_dev = true
+# Preserve the already-enabled workers.dev preview URLs (custom-domain previews remain off).
+preview_urls = true
 
 # Match the currently enabled production custom domain; previews stay disabled.
 [[env.agent-output-verification.routes]]
