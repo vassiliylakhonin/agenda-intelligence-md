@@ -930,3 +930,59 @@ test("settlement redirect is uncertain, not a successful transfer; no result or 
     assert.ok(!calls.includes("https://untrusted.invalid/settle"));
   } finally { globalThis.fetch=prior; }
 });
+
+test("fresh small payment waits for three independent confirmations with configured RPC; no second settlement", async () => {
+  const env = {...environment(), BASE_RPC_URL:"https://pinned-rpc.invalid"};
+  const mock = network(), prior = globalThis.fetch;
+  let reads = 0, headReads = 0, evaluated = 0;
+  globalThis.fetch = async (url, init) => {
+    const method = JSON.parse(init.body).method;
+    if (method === "eth_getTransactionReceipt" && ++reads === 1)
+      return Response.json({jsonrpc:"2.0",id:1,result:null});
+    if (method === "eth_blockNumber") {
+      const result = ["0x100","0x102","0x103"][Math.min(headReads++,2)];
+      return Response.json({jsonrpc:"2.0",id:1,result});
+    }
+    return mock.fetch(url,init);
+  };
+  try {
+    const run = ()=>executeX402(request(), input, env, 0.05, payload(request()), async()=>{
+      evaluated++; return Response.json({answer:"delivered"});
+    });
+    const res = await run();
+    assert.equal(res.status,200);
+    assert.equal((await res.json()).answer,"delivered");
+    assert.equal(decodeX402(res.headers.get("payment-response")).transaction,tx);
+    assert.equal(reads,3);
+    assert.equal(mock.counts.settle,1);
+    assert.equal(evaluated,1);
+    const replay=await run();
+    assert.equal(replay.status,200);
+    assert.equal(replay.headers.get("x-payment-replayed"),"1");
+    assert.equal(mock.counts.settle,1);
+    assert.equal(evaluated,1);
+  } finally {globalThis.fetch=prior;}
+});
+
+test("configured RPC confirmation outage preserves hash and never releases or re-settles", async () => {
+  const env = {...environment(), BASE_RPC_URL:"https://pinned-rpc.invalid"};
+  const mock = network(), prior=globalThis.fetch;
+  let reads=0;
+  globalThis.fetch=async (url,init)=>{
+    if(JSON.parse(init.body).method==="eth_getTransactionReceipt") {
+      if(++reads===1)return Response.json({jsonrpc:"2.0",id:1,result:null});
+      return new Response("provider unavailable",{status:503});
+    }
+    return mock.fetch(url,init);
+  };
+  try {
+    const res=await executeX402(request(),input,env,0.05,payload(request()),()=>Response.json({answer:"private"}));
+    assert.equal(res.status,503);
+    const body=await res.json();
+    assert.equal(body.code,"x402_settlement_pending");
+    assert.equal(body.transaction,tx);
+    assert.equal(mock.counts.settle,1);
+    assert.equal(reads,2);
+    assert.ok(!JSON.stringify(body).includes("private"));
+  }finally{globalThis.fetch=prior;}
+});
