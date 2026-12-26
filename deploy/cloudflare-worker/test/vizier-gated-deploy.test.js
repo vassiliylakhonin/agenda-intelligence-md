@@ -397,12 +397,13 @@ test('signing bootstrap refuses unsupported targets before contacting Vizier', a
 });
 
 
-test("Output strict config matches current domain, service, DB and cron and does not change source", async () => {
+test("Output strict config preserves existing domain, service and DB without writing cron or source", async () => {
   const source = new URL("../wrangler.toml", import.meta.url);
   const original = await readFile(source,"utf8");
   const config = outputStrictDeployConfig(original);
   assert.match(config,/\[env\.agent-output-verification\][\s\S]*?preview_urls = true/);
-  assert.match(config,/\[env\.agent-output-verification\.triggers\][\s\S]*?crons = \["17 \* \* \* \*"\]/);
+  assert.doesNotMatch(config,/\[env\.agent-output-verification\.triggers\]|^crons\s*=/m);
+  assert.match(original,/\[env\.agent-output-verification\.triggers\][\s\S]*?crons = \["17 \* \* \* \*"\]/);
   assert.match(config,/\[\[env\.agent-output-verification\.routes\]\][\s\S]*?pattern = "output-verification\.agendamcp\.dpdns\.org"[\s\S]*?previews_enabled = false/);
   const section = config.split('[[env.agent-output-verification.d1_databases]]')[1].split('\n[')[0];
   assert.match(section,/binding = "PAYMENT_LEDGER"/);
@@ -411,14 +412,37 @@ test("Output strict config matches current domain, service, DB and cron and does
   assert.match(config,/\[\[env\.agentic-interaction-trust\.d1_databases\]\][\s\S]*?database_name = "agenda-fleet-payments"/);
   assert.doesNotMatch(config,/\[env\.gulf-maritime-exposure\.triggers\]/);
   let checked = 0, path;
-  await withPreservedCronConfig(async p=>{path=p;assert.equal(await readFile(p,"utf8"),config);},"agent-output-verification",async()=>{checked++;});
-  assert.equal(checked,1);
+  await withPreservedCronConfig(async p=>{path=p;assert.equal(checked,1);assert.equal(await readFile(p,"utf8"),config);},"agent-output-verification",async()=>{checked++;});
+  assert.equal(checked,2);
   await assert.rejects(readFile(path,"utf8"),{code:"ENOENT"});
   assert.equal(await readFile(source,"utf8"),original);
   await assert.rejects(withPreservedCronConfig(()=>{throw new Error("must not deploy")},"agent-output-verification",async()=>{throw new Error("observed cron mismatch")}),/observed cron mismatch/);
 });
 
-test("Output cron preflight is an exact read-only check and stops on mismatch",async()=>{
+test("Output preserve checks cron after every attempted deployment and fails on post-deploy drift", async () => {
+  for (const exitCode of [0, 1]) {
+    const order = [];
+    assert.equal(await withPreservedCronConfig(async () => { order.push("deploy"); return exitCode; },
+      "agent-output-verification", async () => { order.push("check"); }), exitCode);
+    assert.deepEqual(order, ["check", "deploy", "check"]);
+  }
+  let checks = 0, path;
+  await assert.rejects(withPreservedCronConfig(async p => { path = p; return 0; },
+    "agent-output-verification", async () => {
+      if (++checks === 2) throw new Error("post-deploy cron disappeared");
+    }), /post-deploy cron disappeared/);
+  assert.equal(checks, 2);
+  await assert.rejects(readFile(path, "utf8"), { code: "ENOENT" });
+  checks = 0;
+  await assert.rejects(withPreservedCronConfig(async () => { throw new Error("Wrangler failed"); },
+    "agent-output-verification", async () => { checks++; }), /Wrangler failed/);
+  assert.equal(checks, 2);
+  checks = 0;
+  await withPreservedCronConfig(async () => 0, "gulf-maritime-exposure", async () => { checks++; });
+  assert.equal(checks, 0);
+});
+
+test("Output cron verification is an exact read-only check and stops on mismatch",async()=>{
   const env={CLOUDFLARE_ACCOUNT_ID:"a".repeat(32),CLOUDFLARE_API_TOKEN:"synthetic-token"};
   let calls=0;
   await assertOutputCronUnchanged(async(url,init)=>{calls++;assert.equal(url,`https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/agent-output-verification-a2a/schedules`);assert.equal(init.method,"GET");assert.equal(init.redirect,"error");return Response.json({success:true,result:{schedules:[{cron:"17 * * * *"}]}})},env);
