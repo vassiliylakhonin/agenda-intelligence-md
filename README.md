@@ -105,6 +105,22 @@ packet_complete
 
 **Next:** replace the fictional claim and excerpt with your own. Keep the original source text; rewriting it to agree with the answer defeats the check.
 
+## Agent Evidence Assurance (portable review skill)
+
+Review an AI agent's lost x402 response, a duplicate or mismatched action effect,
+or an LLM benchmark improvement claim without sending money, replaying requests,
+or running a new model evaluation. The [Agent Evidence Assurance skill](skills/agent-evidence-assurance/SKILL.md)
+extends the existing Agenda plugin rather than adding another service.
+[Claude Code, Codex, GitHub Copilot and Google Antigravity setup](skills/agent-evidence-assurance/references/client-setup.md)
+explains skill-only and compatible plugin installation.
+
+After the local Agenda package is installed, run
+`python skills/agent-evidence-assurance/scripts/replay.py` to replay 16 fixed
+synthetic checks: recovery review routing, the existing effect-acceptance checker,
+benchmark comparability, and the existing claim-evidence checker. This does not
+verify a live payment, authorize an action, assess a real model, or establish factual
+truth. Human review is required.
+
 ## Where it fits
 
 - **Think:** [Global Think Tank Analyst](https://github.com/vassiliylakhonin/global-think-tank-analyst/blob/main/SKILL.md) guides an AI agent in preparing a strategic-risk memo.
