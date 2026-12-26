@@ -1,7 +1,7 @@
 {
   "name": "agenda-intelligence",
   "version": "1.27.3",
-  "description": "Deterministic evidence-packet linter for claim-backed AI output, with compatibility skills and MCP tools.",
+  "description": "Evidence-packet linter and review skills for AI claim citations, x402 payment recovery evidence, action-to-outcome correlation and LLM benchmark comparability. Human review is required.",
   "author": {
     "name": "Vassiliy Lakhonin",
     "url": "https://github.com/vassiliylakhonin"
@@ -14,14 +14,19 @@
     "strategic-risk",
     "policy-analysis",
     "memo-validation",
-    "mcp"
+    "mcp",
+    "agent-evidence-assurance",
+    "x402",
+    "payment-recovery",
+    "agent-effect-acceptance",
+    "benchmark-comparability"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Agenda Intelligence",
     "shortDescription": "Lint claim-to-source evidence packets before review",
-    "longDescription": "Agenda Intelligence checks claim-to-source references, declared quotes, lexical support, and unmatched numbers in caller-supplied evidence packets. It reports packet completeness, not factual truth. No live source retrieval. Human review is required.",
+    "longDescription": "Agenda Intelligence checks claims against supplied excerpts and provides local review workflows for agent payment recovery evidence, action-to-outcome correlation and benchmark comparability. It neither pays or executes actions nor establishes factual truth. Human review is required.",
     "developerName": "Vassiliy Lakhonin",
     "category": "Engineering",
     "capabilities": [
@@ -33,7 +38,8 @@
     "defaultPrompt": [
       "Use agenda-intelligence to analyze this strategic-risk question with explicit evidence boundaries.",
       "Use source-ingest to normalize this document into a structured source record.",
-      "Use the Agenda Intelligence MCP tools to validate, audit, or score this memo."
+      "Use the Agenda Intelligence MCP tools to validate, audit, or score this memo.",
+      "Use agent-evidence-assurance to review an AI agent payment timeout, duplicate action evidence, or a benchmark improvement claim without external actions."
     ],
     "screenshots": []
   }
