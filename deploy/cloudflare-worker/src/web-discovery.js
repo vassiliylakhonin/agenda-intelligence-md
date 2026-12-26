@@ -18,6 +18,8 @@ export const PUBLIC_PROJECT_GROUPS = [
   ],
   ['AI output and approval checks', [
     ['Check citations and figures before publication', 'https://output-verification.agendamcp.dpdns.org/', 'Compare a draft with supplied sources. See which quotes, figures and references need a closer look.'],
+    ['AI Agent Evidence Lab (Hugging Face)', 'https://huggingface.co/spaces/Vassilbek/ai-agent-evidence-lab', 'Replay recorded results for 24 synthetic regression fixtures. No live evaluations or agent actions.'],
+    ['AI evidence evaluation fixture dataset', 'https://huggingface.co/datasets/Vassilbek/ai-evidence-evaluation-fixtures', 'Inspect the synthetic fixtures used by the replay. They are regression tests, not evidence of performance on real submissions.'],
     ['AI Agent Security Gateway benchmark', AGENT_SECURITY_GATEWAY_CASE_PATH, 'Explore 20 recorded synthetic comparisons: authorization, repeat use, and independently observed effects. No live actions.'],
     ['Verify what an AI agent actually did', EFFECT_ACCEPTANCE_CASE_PATH, 'Compare duplicate writes and altered receipts with the expected effect before accepting a workflow in CI.'],
     ['Test one agent approval before launch', 'https://vizier.agendamcp.dpdns.org/playground#missing-grant', 'See what happens when an action lacks signed approval. Your application still decides whether to execute it.']
