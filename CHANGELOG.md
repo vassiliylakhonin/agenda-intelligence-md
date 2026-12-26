@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Align x402 v2 payment guidance and OpenAPI recovery headers for seven canonical paid REST operations. Cross-origin clients without credentials can read the quote, pending status and replayed result. Existing transaction-hash recovery remains available.
+
 - Explain CIS snapshot failures in the MCP monitor and offline report. Show an age overrun alongside an EU coverage hold when both apply. The freshness gate and exit codes are unchanged.
 
 - Keep explicit registration-opening and launch dates attached to the corresponding event in the local evidence-packet checker. A date for a different event on the same system is not support. Hosted workers are unchanged.

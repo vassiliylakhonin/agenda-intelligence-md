@@ -29,7 +29,7 @@ function guidance(request,profile,env) {
   };
 }
 
-export async function firstCallResponse(request,response,profile,env) {
+export async function firstCallResponse(request,response,profile,env,publicRest=false) {
   if(request.method!=='POST')return response;
   const standardMcp=response.status===200 && response.headers.has('payment-required') &&
     isMcpClientPath(new URL(request.url).pathname);
@@ -42,17 +42,28 @@ export async function firstCallResponse(request,response,profile,env) {
   // retain their own recovery contracts; successful executions remain untouched.
   if(standardMcp ? admission?.admission_status!==402 :
     response.status!==402 && body.code!=='invalid_paid_request')return response;
+  if (publicRest && response.status === 402 && response.headers.has('payment-required')) {
+    body.x402Version = 2;
+    if (body.x402) {
+      body.x402.version = '2.0';
+      body.x402.how_to_pay = 'Read PAYMENT-REQUIRED for this exact POST. After explicit approval, retry the unchanged request with PAYMENT-SIGNATURE (x402 v2). Check PAYMENT-RESPONSE. Never automatically transfer funds or switch payment methods.';
+      body.x402.legacy_recovery = 'Existing transfers only: keep the original X-Payment-Tx, request and X-Payment-Signature. Do not transfer again.';
+    }
+  }
   const first_call=guidance(request,profile,env);
   const trace=normalizePaymentTrace(response.headers.get('x-payment-trace-id'));
   if (trace && (standardMcp || response.status===402)) {
-    const standard=response.headers.has('payment-required');
+    const refused = publicRest && response.headers.has('payment-response') && body.code === 'payment_not_verified';
+    const standard = refused || response.headers.has('payment-required');
     first_call.payment_continuation={
       endpoint:'same_endpoint',method:'POST',request_body:'unchanged',requires_payment_authorization:true,
       trace:{header:'X-Payment-Trace-Id',value:trace},
       proof:standard
         ? {scheme:'x402_v2',challenge_header:'PAYMENT-REQUIRED',submission_header:'PAYMENT-SIGNATURE'}
         : {scheme:'legacy_transaction',transaction_header:'X-Payment-Tx',challenge_status:401,submission_header:'X-Payment-Signature'},
-      instruction:'If the wallet owner authorizes this charge, follow the advertised payment scheme and keep the original endpoint, request body and trace header. Do not automatically pay, transfer again, or switch endpoints after funding.'
+      instruction: refused
+        ? 'The x402 v2 proof was rejected. Stop and review PAYMENT-RESPONSE. Do not transfer, sign again automatically or switch payment methods.'
+        : 'If the wallet owner authorizes this charge, follow the advertised payment scheme and keep the original endpoint, request body and trace header. Do not automatically pay, transfer again, or switch endpoints after funding.'
     };
   }
   if(standardMcp) {
