@@ -118,3 +118,34 @@ node scripts/agenda-catalogue-release-review.js --deploy  # expected exit 2
 
 All transport responses are synthetic, including the Vizier decision.
 No production payment, Cloudflare write, live credential or rollout is involved.
+
+## Read-only GA diagnostic preparation
+
+GitHub's existing production environment permits only the main branch but
+has no reviewer rule. Its Cloudflare deployment credential has write
+capability, and no distinct read-only credential was found in secret-name
+metadata. Do not repurpose the deployment token. No actual token value has
+been accessed.
+
+The additional offline diagnostic models exactly one GET to
+`/accounts/{account_id}/workers/workers/agenda-intelligence-a2a/versions/9a686f47-8e08-479a-9c6f-31cf409f4e43?include=modules,sourcemaps`
+on api.cloudflare.com, with redirects forbidden. This is the official
+[GA Get Worker Version](https://developers.cloudflare.com/api/workers/versions/methods/get/)
+endpoint. Only fixed redacted assertions leave the fixture, never the response
+body, account ID, plaintext bindings, secret values, source code, map contents,
+or exception details. Its fixture-shape PASS explicitly cannot prove live
+authorization, source-map semantic equivalence or readiness to deploy.
+
+The diagnostic has no network transport, credential reader, workflow_dispatch
+or production job. It remains disabled. A future separately approved protected
+main-only dispatch requires an independently verified, user-managed, distinct
+read-only Cloudflare credential (prefer Individual Workers Content Read-Only
+scoped to the Agenda root; no edit/write permissions), stored as a dedicated
+protected secret. Review actual token scope and owner authorization without
+copying any secret into chat or logs. Require explicit immutable reviewed source,
+one GET allowlist, no redirects, no raw response logging, no uploads/artifacts,
+bounded response and runtime, and a separate approval before running it. Do not
+treat the existing main-only environment rule as human approval or wire a
+write-capable token into this diagnostic. Even a real GA GET PASS would only
+verify the capability/shape; release-gate, nonversioned settings and concurrent
+deployment protection remain separate blockers.

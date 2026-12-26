@@ -185,3 +185,47 @@ test("actual CLI and review workflow cannot reach live transport",()=>{
   assert.match(output,/deploy\/cloudflare-worker\/src\/\*\*/);
   assert.doesNotMatch(output,/agenda-catalogue-release-review/);
 });
+
+test("GA probe fixture uses exactly one fixed official GET, emits only bounded assertions", async () => {
+  const {reviewGaReadCapability} = await import("../scripts/agenda-catalogue-release-review.js");
+  const sentinel = "PRIVATE-FIXTURE-SENTINEL";
+  const body = {success:true,errors:[],result:{...version(CURRENT_REVIEWED_VERSION),
+    author_email:sentinel,env:{VALUE:sentinel},modules:[...moduleSet.modules,
+      {name:"research-entry.js.map",content_type:"application/source-map",
+        content_base64:Buffer.from(JSON.stringify({version:3,sources:[sentinel],mappings:"AAAA"})).toString("base64")}]}};
+  const calls=[];
+  const result=await reviewGaReadCapability({accountId:account,fixtureTransport:async req=>{
+    calls.push(req); return {status:200,body};
+  }});
+  assert.deepEqual(calls,[{method:"GET",url:"https://api.cloudflare.com/client/v4/accounts/"+account+
+    "/workers/workers/"+AGENDA_WORKER+"/versions/"+CURRENT_REVIEWED_VERSION+"?include=modules%2Csourcemaps",redirect:"error"}]);
+  assert.deepEqual(result,{mode:"offline_fixture",status:"fixture_shape_pass",liveCapabilityVerified:false,
+    reviewedVersionMatches:true,bindingNameTypesMatch:true,bindingCount:19,
+    mainModuleShapeMatches:true,sourceMapShapeMatches:true,sourceMapSemanticsVerified:false,deploymentReady:false});
+  assert.equal(JSON.stringify(result).includes(sentinel),false);
+});
+test("GA probe fails closed on missing transport, path injections, error bodies and malformed source", async () => {
+  const {reviewGaReadCapability} = await import("../scripts/agenda-catalogue-release-review.js");
+  const blocked={mode:"offline_fixture",status:"blocked",liveCapabilityVerified:false};
+  assert.deepEqual(await reviewGaReadCapability({accountId:account}),blocked);
+  let called=false;
+  assert.deepEqual(await reviewGaReadCapability({accountId:"/evil",fixtureTransport:async()=>{called=true;}}),blocked);
+  assert.equal(called,false);
+  const clean = () => ({status:200,body:{success:true,errors:[],result:{...version(CURRENT_REVIEWED_VERSION),
+    modules:[...moduleSet.modules,{name:"research-entry.js.map",content_type:"application/source-map",
+      content_base64:Buffer.from(JSON.stringify({version:3,sources:["fixture"],mappings:"AAAA"})).toString("base64")}]}}});
+  for (const change of [
+    r=>{r.status=302;},r=>{r.status=403;},r=>{r.body.success=false;},
+    r=>{r.body.errors=[{message:"PRIVATE-FIXTURE-SENTINEL"}];},
+    r=>{r.body.result.id=newVersion;},r=>{r.body.result.bindings.pop();},
+    r=>{r.body.result.bindings.find(b=>b.type==="secret_text").text="PRIVATE-FIXTURE-SENTINEL";},
+    r=>{r.body.result.modules.pop();},r=>{r.body.result.modules.push(r.body.result.modules[1]);},
+    r=>{r.body.result.modules[1]={...r.body.result.modules[1],content_base64:"bad"};},
+    r=>{r.body.result.modules[1]={...r.body.result.modules[1],content_base64:Buffer.from("invalid").toString("base64")};},
+    r=>{r.body.result.compatibility_flags=["changed"];},
+  ]) {
+    const fixture=clean(); change(fixture);
+    assert.deepEqual(await reviewGaReadCapability({accountId:account,fixtureTransport:async()=>fixture}),blocked);
+  }
+  assert.deepEqual(await reviewGaReadCapability({accountId:account,fixtureTransport:async()=>{throw Error("PRIVATE-FIXTURE-SENTINEL");}}),blocked);
+});

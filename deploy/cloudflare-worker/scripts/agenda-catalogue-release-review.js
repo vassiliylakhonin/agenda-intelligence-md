@@ -176,3 +176,56 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   console.error("Agenda catalogue release is REVIEW_ONLY: no live transport or deployment is enabled.");
   process.exitCode=2;
 }
+
+/**
+ * GA capability diagnostic: fixture transport only. No HTTP implementation,
+ * credential access, stdout or workflow dispatch; deliberately cannot run live.
+ * Return only bounded assertions, never API strings, module bytes, names,
+ * account identifiers, binding values, response bodies or caught exceptions.
+ */
+export async function reviewGaReadCapability({accountId, fixtureTransport} = {}) {
+  const refused = () => ({mode:"offline_fixture",status:"blocked",liveCapabilityVerified:false});
+  try {
+    if (!/^[a-f0-9]{32}$/.test(accountId) || typeof fixtureTransport !== "function") return refused();
+    const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + accountId +
+      "/workers/workers/" + AGENDA_WORKER + "/versions/" + CURRENT_REVIEWED_VERSION +
+      "?include=modules%2Csourcemaps";
+    const response = await fixtureTransport(Object.freeze({method:"GET",url:endpoint,redirect:"error"}));
+    if (!record(response) || response.status !== 200 || !record(response.body) ||
+        response.body.success !== true || !Array.isArray(response.body.errors) ||
+        response.body.errors.length || !record(response.body.result)) return refused();
+    const version = response.body.result;
+    if (version.id !== CURRENT_REVIEWED_VERSION || version.compatibility_date !== "2026-05-22" ||
+        version.main_module !== "research-entry.js" ||
+        !Array.isArray(version.compatibility_flags ?? []) || (version.compatibility_flags ?? []).length)
+      return refused();
+    verifyBindingSet(version.bindings);
+    if (!Array.isArray(version.modules) || version.modules.length !== 2) return refused();
+    const seen = new Set();
+    let hasCode = false, hasSourceMap = false;
+    for (const module of version.modules) {
+      if (!record(module) || seen.has(module.name) ||
+          typeof module.content_base64 !== "string" || module.content_base64.length > 40_000_000)
+        return refused();
+      seen.add(module.name);
+      const bytes = Buffer.from(module.content_base64,"base64");
+      if (!bytes.length || bytes.toString("base64") !== module.content_base64) return refused();
+      if (module.name === version.main_module && module.content_type === "application/javascript+module") {
+        if (!bytes.includes("CorridorResearchWorkflow")) return refused();
+        hasCode = true;
+      } else if (module.name === version.main_module + ".map" && module.content_type === "application/source-map") {
+        const parsed = JSON.parse(bytes.toString("utf8"));
+        if (!record(parsed) || parsed.version !== 3 || !Array.isArray(parsed.sources) ||
+            !parsed.sources.length || typeof parsed.mappings !== "string" || !parsed.mappings.length)
+          return refused();
+        hasSourceMap = true;
+      } else return refused();
+    }
+    if (!hasCode || !hasSourceMap) return refused();
+    // Syntax/presence of returned source map is not semantic equivalence proof.
+    return {mode:"offline_fixture",status:"fixture_shape_pass",liveCapabilityVerified:false,
+      reviewedVersionMatches:true,bindingNameTypesMatch:true,bindingCount:19,
+      mainModuleShapeMatches:true,sourceMapShapeMatches:true,sourceMapSemanticsVerified:false,
+      deploymentReady:false};
+  } catch { return refused(); }
+}
