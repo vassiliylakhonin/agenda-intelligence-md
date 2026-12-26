@@ -4,6 +4,7 @@ import { EFFECT_ACCEPTANCE_CASE_PATH } from './agent-effect-case.js';
 import { AGENT_SECURITY_GATEWAY_CASE_PATH } from './agent-security-gateway-case.js';
 import { PUBLIC_RESEARCH_CASES, publishedCaseListHtml } from './public-research-cases.js';
 import { DONOR_EVIDENCE_PATH, DONOR_EVIDENCE_TITLE } from './donor-report-evidence-case.js';
+import { PAYMENT_RECOVERY_CASE_PATH, PAYMENT_RECOVERY_CASE_TITLE } from './payment-recovery-case.js';
 
 export const AGENDA_PUBLIC_ORIGIN = 'https://agendamcp.dpdns.org';
 export const AGENDA_OVERVIEW_PATH = '/overview';
@@ -18,6 +19,7 @@ export const PUBLIC_PROJECT_GROUPS = [
     ['The EU-backed Central Asia programme is developing a regional eCMR pilot.', 'Read the programme update', 'https://www.eeas.europa.eu/delegations/kazakhstan/central-asian-experts-advance-regional-pilot-digital-freight-transport_en']
   ],
   ['AI output and approval checks', [
+    [PAYMENT_RECOVERY_CASE_TITLE, PAYMENT_RECOVERY_CASE_PATH, 'Compare synthetic x402 pending/replay tests and a separate public paid delivery record; a receipt is not proof of completing or recovering an action.'],
     [DONOR_EVIDENCE_TITLE, DONOR_EVIDENCE_PATH, 'Compare the fictional 120-participant claim with the supplied excerpt of 102, see the recorded result and identify the review needed before a donor report is submitted.'],
     ['Check citations and figures before publication', 'https://output-verification.agendamcp.dpdns.org/', 'Compare a draft with supplied sources. See which quotes, figures and references need a closer look.'],
     ['AI Agent Evidence Lab (Hugging Face)', 'https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab', 'Replay recorded results for 24 synthetic regression fixtures. No live evaluations or agent actions.'],

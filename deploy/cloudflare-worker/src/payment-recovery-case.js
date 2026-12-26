@@ -1,0 +1,82 @@
+import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
+
+export const PAYMENT_RECOVERY_CASE_PATH = '/research/x402-payment-recovery-evidence';
+export const PAYMENT_RECOVERY_CASE_TITLE = 'x402 payment recovery evidence: paid result missing, should an agent retry?';
+const DESCRIPTION = 'Reproduce offline x402 payment and result recovery controls: exact request, pending settlement, duplicate-safe recovery and mismatched evidence. Independent paid delivery is separate from proof of recovery.';
+const REPO = 'https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/d60a8fcb0724327e90d08f215b239e9367362937/';
+const TEST = REPO + 'deploy/cloudflare-worker/test/x402-v2.test.js';
+const DOCS = REPO + 'docs/deployment/payment-execution.md';
+const ADR = REPO + 'docs/adr/0039-entry-pricing-and-paid-recovery.md';
+const SETTLED = 'https://settled.tools/e/14272471';
+const CHAIN = 'https://basescan.org/tx/0x4f169c4a66be114ba44353e8567f0278a8d6d5e1a48c6d34729c317d44bb2420';
+const CORE = 'https://automationworkflows.io/product/agent-payment-evidence-assurance-kit-core';
+const TEAM = 'https://automationworkflows.io/product/agent-payment-evidence-assurance-kit-team';
+
+const scenarios = [
+  {id:'completed-exact-request',test:'successful standard payment returns a recoverable result exactly once',http:'200 → 200 replay',evaluations:'1',facilitator_settle_calls:'1',finding:'Original result replayed with X-Payment-Replayed: 1; same synthetic request is evaluated once.'},
+  {id:'changed-request',test:'successful standard payment returns a recoverable result exactly once',http:'409',evaluations:'1 total',facilitator_settle_calls:'1 total',finding:'After the original completed test, changed input cannot recover that payment; no additional evaluation or settlement call.'},
+  {id:'pending-settlement',test:'pending settlement hides the evaluated output and retries settle only without a recorded tx and never evaluates twice',http:'503 → 503 → 200',evaluations:'1',facilitator_settle_calls:'2',finding:'Output is hidden while confirmation is pending. After simulated confirmation the original result is released. Two mocked settlement requests are not two verified transfers.'},
+  {id:'wrong-onchain-nonce',test:'a facilitator success without the correct onchain nonce never releases the result',http:'503',evaluations:'Not asserted',facilitator_settle_calls:'Not asserted',finding:'A mock facilitator success cannot release the result with the wrong on-chain nonce.'}
+];
+export function paymentRecoveryEvidence() {
+  return {
+    schema_version:'agenda.x402-payment-recovery-case.v1',
+    synthetic:{test_source:TEST,protocol_docs:DOCS,decision_record:ADR,
+      scenarios:scenarios.map(s=>({...s})),
+      limitations:'Offline test fixtures and simulated chain/facilitator/ledger. No live settlement, actual authorization material or independent recovery claim.'},
+    independent_paid_delivery:{date:'2026-12-26',service:'Agentic Interaction Trust',checker:SETTLED,transaction_explorer:CHAIN,
+      establishes:'Public independent paid delivery on a separate service; not proof of recovery after an error or duplicate-charge prevention in production.'},
+    operator_boundary:'Stop on uncertain payment or delivery; preserve the original authorized request and evidence privately; reconcile receipt and independent outcome before any separately approved action. No automatic retry, signing or new payment.',
+    public_proof_of_independent_503_recovery:'not_established',
+  };
+}
+
+export function paymentRecoveryCaseHtml(origin,escapeHtml) {
+  const e=escapeHtml,url=origin+PAYMENT_RECOVERY_CASE_PATH;
+  const rows=scenarios.map(s=>'<tr><th scope="row">'+e(s.id)+'</th><td>'+e(s.http)+'</td><td>'+e(s.evaluations)+'</td><td>'+e(s.facilitator_settle_calls)+'</td><td>'+e(s.finding)+'</td></tr>').join('');
+  const article={'@context':'https://schema.org','@type':'Article',headline:PAYMENT_RECOVERY_CASE_TITLE,description:DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',datePublished:'2026-12-26'};
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${e(PAYMENT_RECOVERY_CASE_TITLE)} | Agenda Intelligence</title><meta name="description" content="${e(DESCRIPTION)}"><link rel="canonical" href="${e(url)}"><meta property="og:type" content="article"><meta property="og:title" content="${e(PAYMENT_RECOVERY_CASE_TITLE)}"><meta property="og:description" content="${e(DESCRIPTION)}"><meta property="og:url" content="${e(url)}"><script type="application/ld+json">${JSON.stringify(article).replace(/</g,'\\u003c')}</script>
+<style>${agendaEditorialCss}${agendaNavCss}article{max-width:78ch}section{border-top:1px solid #cbd1c7;padding-top:1.1rem;margin-block:1.4rem}h2{font-family:var(--agenda-serif)}a{color:#185743;text-underline-offset:.2em}.table-wrap{overflow-x:auto}table{border-collapse:collapse;text-align:left;width:100%}th,td{border:1px solid #cbd1c7;padding:.5rem;vertical-align:top}code{overflow-wrap:anywhere}.fine{color:#45544c}</style></head>
+<body class="agenda-editorial">${agendaNavHtml('projects')}<main><article><p class="agenda-kicker">Agenda Intelligence · Payment and delivery evidence</p>
+<h1>${e(PAYMENT_RECOVERY_CASE_TITLE)}</h1>
+<p>A payment may have settled even if an agent receives HTTP 503, a timeout or no saved result. HTTP status, a settlement receipt and delivery of the requested result are different facts. Do not infer that another payment is needed or that an operation completed. First reconcile the exact authorized request, payment evidence and the observed result.</p>
+<section id="replay"><h2>Offline synthetic test evidence</h2>
+<p>The existing x402 test suite exercises the deployed payment/recovery implementation with a simulated chain, facilitator and ledger. These outcomes are tests, not real transactions or a promise of zero duplicate charges.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Case</th><th scope="col">HTTP sequence</th><th scope="col">Evaluations</th><th scope="col">Mock settlement requests</th><th scope="col">Observed test finding</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p>The last two rows represent uncertainty and incorrect confirmation evidence. An unsettled authorization and an already settled transfer are not interchangeable. The number of mock settlement requests does not establish on-chain transfers. Public independent recovery after HTTP 503 is not established.</p>
+<p><a href="${PAYMENT_RECOVERY_CASE_PATH}.json">Read the sanitized test summary (JSON)</a> · <a href="${TEST}">Inspect the pinned tests</a> · <a href="${ADR}">Read the recovery decision record</a>.</p>
+<p>To reproduce locally, use the pinned repository code and its existing test command. The following selects the specific synthetic tests, without real signing or sending payments:</p>
+<pre><code>cd deploy/cloudflare-worker
+node --test --test-name-pattern="successful standard payment returns|pending settlement hides|a facilitator success without" test/x402-v2.test.js</code></pre></section>
+<section id="independent-delivery"><h2>Separate public evidence: independent paid delivery</h2>
+<p>On 26 December 2026, a public <a href="${SETTLED}">Settled checker record</a> for Agentic Interaction Trust and its <a href="${CHAIN}">public transaction explorer record</a> provide evidence of an independently paid delivery on that separate service. This is not a demonstrated 503 recovery, a production repeat-payment test, a customer order trend or a claim of factual assessment. The linked records are public; no private authorization or payer identity is reproduced here.</p></section>
+<section id="reconciliation"><h2>Distinguish evidence before taking the next action</h2>
+<ol><li>Keep the original authorized request, payment evidence and response status privately; do not provide signatures, credentials or private logs.</li><li>Reconcile the receipt/authorization, independently observed outcome and exact requested effect; payment confirmation alone does not establish delivery.</li><li>If evidence is uncertain, stop for a human decision. Use the serving provider's documented recovery path within its applicable window only when authorized. Do not automatically retry, obtain a new signature, or transfer funds.</li></ol>
+<p><a href="${DOCS}">Existing payment and recovery documentation</a> · <a href="/research/agent-effect-acceptance">Action-to-outcome evidence: verify the recorded effect</a> · <a href="/research/ai-agent-security-gateway">Authorization and effect benchmark (synthetic)</a> · <a href="https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab">Recorded AI evidence lab fixtures</a>.</p></section>
+<section id="kits"><h2>Choose a redacted evidence review workflow</h2>
+<p>Use the free public examples first. If the team needs a supplied-record review workflow, the existing Agent Payment Evidence Assurance Kit is offered in two alternatives:</p>
+<ul><li><a href="${CORE}">Core kit (individual cases)</a>: six synthetic scenarios and local workflow examples.</li><li><a href="${TEAM}">Team kit (portfolio review)</a>: includes Core and a 1–100-case portfolio workflow. Choose Team instead of buying both.</li></ul>
+<p class="fine">These products organize supplied redacted evidence; they do not independently authenticate signatures, establish settlement or factual accuracy, guarantee recovery or authorize an agent action. No automatic signing, payment, retry or dispatch. Product links open the merchant's browser-rendered listings; review current terms there. No payment is initiated by this case.</p>
+<p><a href="/work-with-vassiliy#contact">Discuss one scoped payment/effect review with Vassiliy Lakhonin</a>. Start with a non-confidential description of the case and desired deliverable, no raw keys, signatures, customer records or logs.</p></section></article></main></body></html>`;
+}
+export function paymentRecoveryCaseGuide(origin) {
+  return '\n\n## Agent payment recovery and delivery evidence\n'
+   + `- [x402 payment recovery offline replay](${origin}${PAYMENT_RECOVERY_CASE_PATH}) and [sanitized case summary](${origin}${PAYMENT_RECOVERY_CASE_PATH}.json) — read-only synthetic evidence; independent paid delivery is a separate observation, not proof of error recovery.\n`
+   + `- [Existing recovery protocol documentation](${DOCS}) — retain original authorization/request privately; review before action. No automatic payment, signing or replay.\n`
+   + `- Existing supplied-evidence workflows: [Core](${CORE}) or [Team, includes Core](${TEAM}) (browser-rendered merchant listings; human purchase decision). Not independent settlement verification.\n`;
+}
+export function paymentRecoveryCaseCatalog(origin,host) {
+  return [['','text/html',PAYMENT_RECOVERY_CASE_TITLE],['.json','application/json','x402 payment recovery evidence summary']].map(([suffix,type,displayName])=>{
+    return {identifier:'urn:air:'+host+':artifact:x402-payment-recovery-evidence'+suffix,displayName,type,url:origin+PAYMENT_RECOVERY_CASE_PATH+suffix,
+      description:'Read-only sample and synthetic offline test outcomes; not a payment tool or an independent production recovery proof.',
+      capabilities:['read-public-case'],tags:['x402','payment-recovery','outcome-evidence','read-only'],representativeQueries:['x402 payment confirmed but API response missing','prevent duplicate payment when agent receives HTTP 503','agent payment delivery evidence recovery']};
+  });
+}
+export function paymentRecoveryCaseEntity(origin) {
+  return {id:origin+'/entitymap.json#payment-recovery-evidence',slug:'payment-recovery-evidence',name:'Agent payment recovery evidence',type:'public_work_sample',
+    url:origin+PAYMENT_RECOVERY_CASE_PATH,description:'Offline x402 tests for uncertain payment and the original result; independent paid delivery is distinct from recovery.',
+    relatedEntities:['human-review-packet','evidence-pack'],
+    evidence:[origin+PAYMENT_RECOVERY_CASE_PATH+'.json',TEST,DOCS,SETTLED],
+    boundaries:['Not a payment, automatic retry, factual verification, independent production recovery or custody service.']};
+}

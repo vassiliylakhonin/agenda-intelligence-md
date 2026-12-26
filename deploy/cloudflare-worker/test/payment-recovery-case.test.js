@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {handleRequest} from '../src/index.js';
+import {PAYMENT_RECOVERY_CASE_PATH,paymentRecoveryEvidence} from '../src/payment-recovery-case.js';
+
+const origin='https://agendamcp.dpdns.org', profile={AGENT_PROFILE:'agenda'};
+const req=(path,method='GET',env=profile,base=origin)=>handleRequest(new Request(base+path,{method}),env);
+test('payment recovery summary references the actual local synthetic test names and separates the external receipt',()=>{
+  const data=paymentRecoveryEvidence();
+  const source=readFileSync(new URL('./x402-v2.test.js',import.meta.url),'utf8');
+  for(const item of data.synthetic.scenarios) assert.ok(source.includes(item.test),item.test);
+  assert.deepEqual(data.synthetic.scenarios.map(r=>r.http),['200 → 200 replay','409','503 → 503 → 200','503']);
+  assert.deepEqual(data.synthetic.scenarios.map(r=>r.facilitator_settle_calls),['1','1 total','2','Not asserted']);
+  assert.equal(data.independent_paid_delivery.date,'2026-12-26');
+  assert.equal(data.independent_paid_delivery.service,'Agentic Interaction Trust');
+  assert.equal(data.public_proof_of_independent_503_recovery,'not_established');
+  assert.ok(!JSON.stringify(data).includes('biq-vercel'));
+});
+test('payment recovery page and JSON are canonical read-only and preserve the two separate product options', async()=>{
+  const response=await req(PAYMENT_RECOVERY_CASE_PATH);assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^text\/html/);
+  const html=await response.text();
+  for(const text of ['<link rel="canonical" href="'+origin+PAYMENT_RECOVERY_CASE_PATH+'"','Offline synthetic test evidence','Two mocked settlement requests are not two verified transfers','Public independent recovery after HTTP 503 is not established','not a demonstrated 503 recovery','https://settled.tools/e/14272471','https://basescan.org/tx/0x4f169c4a66be114ba44353e8567f0278a8d6d5e1a48c6d34729c317d44bb2420','https://automationworkflows.io/product/agent-payment-evidence-assurance-kit-core','https://automationworkflows.io/product/agent-payment-evidence-assurance-kit-team','Choose Team instead of buying both','No automatic signing, payment, retry or dispatch','/research/agent-effect-acceptance','/research/ai-agent-security-gateway','https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab','x402-v2.test.js']) assert.ok(html.includes(text),text);
+  assert.doesNotMatch(html,/<(form|input|button)\b/);
+  const json=await req(PAYMENT_RECOVERY_CASE_PATH+'.json');assert.deepEqual(await json.json(),paymentRecoveryEvidence());
+  for(const suffix of ['','.json']) {
+    const head=await req(PAYMENT_RECOVERY_CASE_PATH+suffix,'HEAD');assert.equal(head.status,200);assert.equal(await head.text(),'');
+    const post=await req(PAYMENT_RECOVERY_CASE_PATH+suffix,'POST');assert.equal(post.status,405);
+    for(const p of ['agent_output_verification','agentic_interaction_trust']) {
+      const other=await req(PAYMENT_RECOVERY_CASE_PATH+suffix,'GET',{AGENT_PROFILE:p},'https://output-verification.agendamcp.dpdns.org');
+      assert.equal(other.status,404);
+    }
+  }
+});
+test('payment case discovery provides one read-only route, not a new payment tool',async()=>{
+  for (const path of ['/project-directory','/sitemap.xml','/llms.txt']) {
+    const response=await req(path);assert.equal(response.status,200);const html=await response.text();assert.ok(html.includes(PAYMENT_RECOVERY_CASE_PATH),path);
+  }
+  const catalog=await(await req('/.well-known/ai-catalog.json')).json();
+  const entries=catalog.entries.filter(x=>x.url.startsWith(origin+PAYMENT_RECOVERY_CASE_PATH));
+  assert.deepEqual(entries.map(e=>e.type),['text/html','application/json']);
+  for(const entry of entries) assert.deepEqual(entry.capabilities,['read-public-case']);
+  const map=await(await req('/entitymap.json')).json();
+  assert.equal(map.entities.find(x=>x.slug==='payment-recovery-evidence').url,origin+PAYMENT_RECOVERY_CASE_PATH);
+});
