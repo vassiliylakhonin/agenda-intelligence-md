@@ -77,7 +77,7 @@ export function dataCenterPowerCaseHtml({origin, escapeHtml}) {
   const article = {
     '@context': 'https://schema.org', '@type': 'Article',
     headline: DATA_CENTER_POWER_TITLE, description: DATA_CENTER_POWER_DESCRIPTION,
-    mainEntityOfPage: url, dateModified: '2026-12-26', citation: 'https://doi.org/10.5281/zenodo.25662601',
+    mainEntityOfPage: url, dateModified: '2026-12-22', citation: 'https://doi.org/10.5281/zenodo.25662601',
     author: {'@type':'Person', name:'Vassiliy Lakhonin', url:origin+'/work-with-vassiliy'},
   };
   const link = (key, label) => `<a href="${escapeHtml(sources[key])}">${escapeHtml(label)}</a>`;

@@ -71,7 +71,7 @@ ${group.guarded ? `<p class="finding">Observed finding: <strong>${e(finding)}</s
 export function agentSecurityGatewayCaseHtml(origin, escapeHtml) {
   const url=origin + AGENT_SECURITY_GATEWAY_CASE_PATH;
   const canonical=escapeHtml(url);
-  const article={'@context':'https://schema.org','@type':'Article',headline:HEADLINE,description:DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',dateModified:'2026-12-26',citation:'https://doi.org/10.5281/zenodo.25662451',author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}};
+  const article={'@context':'https://schema.org','@type':'Article',headline:HEADLINE,description:DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',dateModified:'2026-12-22',citation:'https://doi.org/10.5281/zenodo.25662451',author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}};
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${TITLE}</title><meta name="description" content="${DESCRIPTION}">
@@ -122,7 +122,7 @@ ${agendaNavCss}
 </style></head><body class="agenda-editorial">
 ${agendaNavHtml('projects', true)}
 <main class="gateway-case">
-<p class="agenda-kicker"><a rel="author" href="/work-with-vassiliy">Vassiliy Lakhonin</a> · 20 recorded synthetic tests · Page updated <time datetime="2026-12-26">26 December 2026</time></p>
+<p class="agenda-kicker"><a rel="author" href="/work-with-vassiliy">Vassiliy Lakhonin</a> · 20 recorded synthetic tests · Page updated <time datetime="2026-12-22">22 December 2026</time></p>
 <h1>${HEADLINE}</h1>
 <p class="lede">Can an AI agent change a record without permission? And can its “success” message be trusted? A local benchmark connects Interaction Trust, Vizier signed authorization, and Agenda output and effect verification on one fictional application-status workflow.</p>
 <p class="status-note"><strong>Recorded test replay, not a live gateway.</strong> 20 of 20 predefined scenarios passed in the local harness. No government system, customer data, external tool action, model-inference experiment or deployment was involved. The comparison is against an intentionally permissive mock, not a competing product.</p>
