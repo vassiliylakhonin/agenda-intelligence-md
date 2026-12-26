@@ -1,0 +1,38 @@
+name: Agenda GA capability review (offline)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/agenda-ga-readonly.yml
+      - .github/workflows/agenda-ga-readonly-review.yml
+      - scripts/agenda_ga_readonly.py
+      - tests/test_agenda_ga_readonly.py
+      - docs/deployment/agenda-ga-readonly.md
+
+permissions:
+  contents: read
+
+jobs:
+  fixture-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # No protected environment, secrets, production action or network probe.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Confirm exact script digest
+        shell: bash
+        run: |
+          printf '%s  %s\n' '3ab68af52562b65718df07ef0bcf9cd14fcfac50c28cf7bddc23cd7274ee4fe4' scripts/agenda_ga_readonly.py | sha256sum --check --status
+      - name: Check isolated workflow structure
+        run: python3 -B -m unittest discover -s tests -p test_agenda_ga_readonly.py -v
+      - name: Confirm non-dispatch invocation refuses to use credentials
+        shell: bash
+        run: |
+          set +e
+          python3 -I -B scripts/agenda_ga_readonly.py
+          status=$?
+          set -e
+          test "$status" -eq 2

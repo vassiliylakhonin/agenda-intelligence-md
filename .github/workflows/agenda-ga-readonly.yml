@@ -1,0 +1,72 @@
+name: Agenda GA read-only capability (manual only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed main commit SHA (40 characters)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agenda-ga-readonly
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify immutable diagnostic without secrets
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout reviewed main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify owner-reviewed SHA and exact probe digest
+        shell: bash
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          printf '%s  %s\n' '3ab68af52562b65718df07ef0bcf9cd14fcfac50c28cf7bddc23cd7274ee4fe4' scripts/agenda_ga_readonly.py | sha256sum --check --status
+      - name: Test only offline fixtures
+        run: python3 -B -m unittest discover -s tests -p test_agenda_ga_readonly.py -v
+
+  read:
+    name: One redacted official GET after owner approval
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment:
+      name: agenda-ga-readonly
+    steps:
+      - name: Fresh immutable main checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Reverify reviewed SHA and digest before credential use
+        shell: bash
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          printf '%s  %s\n' '3ab68af52562b65718df07ef0bcf9cd14fcfac50c28cf7bddc23cd7274ee4fe4' scripts/agenda_ga_readonly.py | sha256sum --check --status
+      - name: Read exact Agenda version; output only redacted assertions
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          CLOUDFLARE_AGENDA_READ_TOKEN: ${{ secrets.CLOUDFLARE_AGENDA_READ_TOKEN }}
+          CLOUDFLARE_AGENDA_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_AGENDA_ACCOUNT_ID }}
+        run: python3 -I -B scripts/agenda_ga_readonly.py
