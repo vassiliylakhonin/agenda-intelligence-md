@@ -202,9 +202,12 @@ class Tests(unittest.TestCase):
                     self.assertEqual(rc, 2)
                     run.assert_not_called()
                     self.assertIn("protected_main_dispatch_required", output.getvalue())
-            with patch.object(
-                probe, "run_historical", return_value={"status": "GA_HISTORICAL_MATCH", "deployment_ready": False}
-            ) as run, patch.object(probe, "read_historical_config", return_value={"fixture": True}):
+            with (
+                patch.object(
+                    probe, "run_historical", return_value={"status": "GA_HISTORICAL_MATCH", "deployment_ready": False}
+                ) as run,
+                patch.object(probe, "read_historical_config", return_value={"fixture": True}),
+            ):
                 with contextlib.redirect_stdout(io.StringIO()) as output:
                     rc = probe.main()
                 self.assertEqual(rc, 0)
@@ -359,9 +362,11 @@ class Tests(unittest.TestCase):
                 self.calls.append((req, timeout))
                 return Response(json.dumps(fixtures[req.full_url]).encode(), url=req.full_url)
 
-        with patch.object(probe, "HISTORICAL_CODE_SHA", hashlib.sha256(code).hexdigest()), patch.object(
-            probe, "HISTORICAL_CODE_BYTES", len(code)
-        ), patch.object(probe, "HISTORICAL_MAP", probe.map_projection(map_bytes)):
+        with (
+            patch.object(probe, "HISTORICAL_CODE_SHA", hashlib.sha256(code).hexdigest()),
+            patch.object(probe, "HISTORICAL_CODE_BYTES", len(code)),
+            patch.object(probe, "HISTORICAL_MAP", probe.map_projection(map_bytes)),
+        ):
             op = MultiMock()
             out = probe.run_historical(FAKE, ACCOUNT, config, op)
             self.assertEqual([q.full_url for q, _ in op.calls], endpoints)
