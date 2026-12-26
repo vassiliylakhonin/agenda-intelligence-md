@@ -14,7 +14,7 @@ test("portfolio HTML is readable without scripts, including default and explicit
     assert.match(response.headers.get("content-type"), /^text\/html/);
     assert.doesNotMatch(response.headers.get("x-robots-tag") ?? "", /noindex/i);
     const html = await response.text();
-    for (const needle of [`rel="canonical" href="${portfolio}"`, "<h1>Work with Vassiliy Lakhonin</h1>", "Independent research by Vassiliy Lakhonin",
+    for (const needle of [`rel="canonical" href="${portfolio}"`, "<h1>Vassiliy Lakhonin — Central Asia Research &amp; Programme Management</h1>", "Independent research by Vassiliy Lakhonin",
       "AI citation checks and evidence review", "AI agent authorization and human oversight",
       "Middle Corridor and Central Asia research", 'href="mailto:', "/.well-known/mcp/server-card.json"]) {
       assert.ok(html.includes(needle), needle);
@@ -22,6 +22,8 @@ test("portfolio HTML is readable without scripts, including default and explicit
     const json = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
     assert.equal(json["@type"], "ProfilePage");
     assert.equal(json.mainEntity.name, "Vassiliy Lakhonin");
+    assert.equal(json.mainEntity["@id"], portfolio + "#person");
+    assert.match(json.description, /donor report evidence review/);
     assert.ok(json.mainEntity.sameAs.includes("https://orcid.org/0000-0002-7967-8150"));
     assert.match(html, /href="https:\/\/orcid\.org\/0000-0002-7967-8150" rel="me"[^>]*>ORCID<\/a>/);
   }
@@ -35,11 +37,11 @@ test("research identity, dated background and source links are present in crawla
   const response = await request(portfolio, { accept: "text/html", "user-agent": "Googlebot" });
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /<title>Vassiliy Lakhonin \| International Development &amp; Central Asia Research<\/title>/);
+  assert.match(html, /<title>Vassiliy Lakhonin \| Central Asia Research &amp; Programme Management<\/title>/);
   const section = html.match(/<section[^>]*aria-labelledby="research-background">[\s\S]*?<\/section>/)?.[0];
   assert.ok(section);
   for (const needle of [
-    "2023–2025", "2019–2021", "2015–2016", "Making Cents International, a DAI subcontractor",
+    "2023–2025", "Project Management Specialist (April 2023)", "Regional Monitoring and Evaluation Manager (title change dated 29 May 2024)", "2019–2021", "2015–2016", "Making Cents International, a DAI subcontractor",
     "https://doi.org/10.1353/jda.2016.0153", "https://www.jstor.org/stable/26415516",
     "https://www.nupi.no/admin/publikasjoner/cristin-pub/listening-to-aid-recipients",
     "https://doi.org/10.15722/jds.17.03.201903.41", "historical author affiliations",
@@ -101,7 +103,7 @@ test("human portfolio leads with a contact path and keeps inbound anchors and te
   assert.equal(firstAction, "email_research");
   assert.ok(main.indexOf("Request an eCMR review") < main.indexOf("Email about a research project"));
   assert.ok(main.indexOf('id="freight-handoff-review"') < main.indexOf('id="central-asia-research"'));
-  assert.match(main, /Work with Vassiliy Lakhonin/);
+  assert.match(main, /Vassiliy Lakhonin — Central Asia Research &amp; Programme Management/);
   assert.ok(main.indexOf('id="contact"') < main.indexOf('id="agent-developers"'));
   for (const id of ["programme-mel", "central-asia-research", "freight-handoff-review", "corridor", "evidence", "agents", "contact"]) {
     assert.equal([...main.matchAll(new RegExp(`id="${id}"`, "g"))].length, 1, id);
@@ -154,6 +156,21 @@ test("scoped engagement packages show quote-only offers and safe contact routes"
   assert.match(html,/Do not send credentials, secret keys, private logs or production data/);
 });
 
+
+test("donor report review shows a clear fictional example and protects first-contact privacy", async () => {
+  const html = await (await request(portfolio)).text();
+  const section = html.match(/<section[^>]*aria-labelledby="donor-report-qa">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  for (const phrase of ['draft 120 participants, source 102', 'same workshop, period and definition',
+    'not an actual client record', 'selected draft passages', 'source table or extracts',
+    'indicator definition and counting rules', 'non-confidential summary', 'personal data in the first email',
+    'secure way to share redacted records', 'no introductory call is required', 'Non-confidential%20summary',
+    'https://output-verification.agendamcp.dpdns.org/#one-claim-review', 'Pricing on request']) {
+    assert.ok(section.includes(phrase), phrase);
+  }
+  assert.doesNotMatch(section, /<(form|input|script)\b/i);
+  assert.ok(section.includes('id="donor-report-sample"'));
+});
 
 test("bank case explains authorization and evidence separately with reproducible synthetic outcomes", async () => {
   const html = await (await request(portfolio)).text();

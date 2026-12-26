@@ -11,8 +11,8 @@ export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
 
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
-  const title = "Vassiliy Lakhonin | International Development & Central Asia Research";
-  const description = "Independent researcher and programme management specialist in Almaty. International development, monitoring and evaluation, Central Asia trade and transport research, and open-source AI evidence verification.";
+  const title = "Vassiliy Lakhonin | Central Asia Research & Programme Management";
+  const description = "Vassiliy Lakhonin, independent Central Asia researcher and programme management specialist in Almaty, Kazakhstan. Trade and logistics research, donor report evidence review, and monitoring, evaluation and learning.";
   const identity = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -21,6 +21,7 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
     description,
     mainEntity: {
       "@type": "Person",
+      "@id": url + "#person",
       name: "Vassiliy Lakhonin",
       jobTitle: "Independent researcher and programme management specialist",
       knowsAbout: ["International development", "Central Asia programme delivery", "Monitoring, evaluation and learning (MEL)", "Central Asia trade and transport research", "eCMR freight data exchange", "AI evidence verification"],
@@ -103,8 +104,8 @@ ${agendaNavHtml('services')}
 <main id="main-content">
   <div class="hero">
     <p class="agenda-kicker">Independent research by Vassiliy Lakhonin · <a href="https://orcid.org/0000-0002-7967-8150" rel="me" aria-label="Vassiliy Lakhonin on ORCID">ORCID</a></p>
-    <h1>Work with Vassiliy Lakhonin</h1>
-    <p class="lead">I manage and monitor development programmes across Central Asia. I also independently review freight handoffs, evidence in draft reports, and agent integration contracts before teams rely on them.</p>
+    <h1>Vassiliy Lakhonin — Central Asia Research &amp; Programme Management</h1>
+    <p class="lead">I work with development programmes and research teams across Central Asia. My focus is Kazakhstan trade and logistics research, programme delivery and monitoring, and evidence review of donor reports, freight handoffs and AI outputs.</p>
     <p class="location">Based in Almaty, Kazakhstan · Open to remote roles and contracts</p>
     <div class="links">
       <a class="cta" href="#programme-mel">Hire for programme delivery or MEL</a>
@@ -121,7 +122,7 @@ ${agendaNavHtml('services')}
     <h2 id="programme-mel">Central Asia programme management &amp; MEL</h2>
     <div>
       <p>I’m open to remote roles and contracts in programme management, implementation and monitoring, evaluation and learning (MEL). I work from Almaty, Kazakhstan.</p>
-      <p>On the USAID Competitiveness, Trade and Jobs project, I coordinated programme delivery across five Central Asian countries through Making Cents International, a DAI subcontractor. I later led regional monitoring and evaluation across four countries for DAI on USAID’s Resilient Communities Activity. I trained more than 15 local NGO partners on reporting and evidence quality, served on a grant selection committee, and conducted site checks.</p>
+      <p>On USAID’s Competitiveness, Trade and Jobs project, I coordinated training and project activities with Making Cents International, a DAI subcontractor. At DAI on USAID’s Resilient Communities Activity (2023–2025), I coordinated project delivery across five Central Asian countries as Project Management Specialist, then led regional monitoring and evaluation across four countries as Regional Monitoring and Evaluation Manager. I trained more than 15 local NGO partners on reporting and evidence quality, served on a grant selection committee, and conducted site checks.</p>
       <p>I can help a donor-funded team align workplans and indicators, check what partners have delivered, and resolve gaps before reporting.</p>
       <div class="links"><a data-portfolio-action="email_programme_mel" href="mailto:${escapeHtml(contactEmail)}?subject=Programme%20management%20or%20MEL%20opportunity&amp;body=Role%20or%20contract%3A%0AProgramme%20and%20geography%3A%0AExpected%20start%3A%0A">Email about a role or MEL contract</a><a href="https://www.linkedin.com/in/vassiliy-lakhonin/">Professional profile on LinkedIn</a></div>
     </div>
@@ -133,7 +134,7 @@ ${agendaNavHtml('services')}
       <p>Vassiliy Lakhonin is an independent researcher and programme management specialist based in Almaty, Kazakhstan. His work connects development programme delivery and evaluation with Central Asian trade, transport and evidence verification.</p>
       <ul>
         <li><strong>2026:</strong> Independent Central Asia transport research and open-source AI evidence verification and agent authorization tools.</li>
-        <li><strong>2023–2025:</strong> Monitoring and evaluation manager, later regional M&amp;E manager, at DAI on USAID’s Resilient Communities Activity.</li>
+        <li><strong>2023–2025:</strong> Project Management Specialist (April 2023), then Regional Monitoring and Evaluation Manager (title change dated 29 May 2024), at DAI on USAID’s Resilient Communities Activity; the contract ended in April 2025.</li>
         <li><strong>2021–2023:</strong> Independent technical assistance and research assignments.</li>
         <li><strong>2019–2021:</strong> Training coordination and project management on USAID’s <a href="https://makingcents.com/project/competitiveness-trade-and-jobs-ctj/">Competitiveness, Trade and Jobs project</a> with Making Cents International, a DAI subcontractor.</li>
         <li><strong>2015–2016:</strong> Visiting Research Fellow (2015), then research consultant (2016), at the Norwegian Institute of International Affairs (NUPI).</li>
@@ -181,15 +182,20 @@ ${agendaNavHtml('services')}
   <section class="section split" aria-labelledby="${DONOR_REPORT_QA_ANCHOR}">
     <h2 id="${DONOR_REPORT_QA_ANCHOR}">Evidence review for one donor report</h2>
     <div>
-      <p>For monitoring, evaluation and programme teams checking a draft before submission. I review one draft of a quarterly report, comparing 10–20 agreed figures or claims with the redacted source material and indicator definitions you can share.</p>
+      <p>For monitoring, evaluation and programme teams checking a draft before submission. I review one draft of a quarterly report, comparing 10–20 agreed figures or claims with the redacted source material and indicator definitions you can share. Once the scope and secure transfer method are agreed, provide the selected draft passages, source table or extracts, and the reporting period, indicator definition and counting rules.</p>
       <p><strong>You receive a discrepancy table:</strong> claim in the draft, exact source reference, what differs or is missing, and the next question for your team. This is a human review of supplied records, not automated fact-checking or source certification. Your team owns the final report.</p>
+      <div class="row" id="donor-report-fictional-example">
+        <h3>Fictional example: draft 120 participants, source 102</h3>
+        <p>A draft reports <strong>120 participants</strong>, but the supplied source excerpt says <strong>102</strong>. If both refer to the same workshop, period and definition, revise the draft to 102; otherwise hold the claim and request the dated source supporting 120. This is an illustrative demonstration, not an actual client record.</p>
+        <p><a href="https://output-verification.agendamcp.dpdns.org/#one-claim-review">See the saved fictional example in Output Verification</a> (no payment or trial needed to read the example).</p>
+      </div>
       <div class="row" id="donor-report-sample">
         <h3>Sample finding: two published values, one indicator</h3>
         <p>The <a href="https://assets.mcc.gov/content/uploads/mongolia-water-compact-kpi-q12.pdf#page=1">MCC quarterly PDF</a> lists <strong>2,058 people</strong> in cumulative temporary employment. The <a href="https://catalog.data.gov/dataset/mcc-program-data-fy24q2">MCC results CSV</a> lists <strong>1,763</strong>. These are two publications from the same donor, not independent confirmation or proof of a revision.</p>
         <p><strong>Before submission:</strong> hold the figure until the approved March 2024 indicator row is matched to the export version and any approved revision is checked. This is a public-data example, not a client audit.</p>
       </div>
-      <p><strong>Pricing on request.</strong> Send the report type, deadline and figures you want checked. No upload or attachments in the first email. We agree on scope and a way to share redacted records before you send them.</p>
-      <div class="links"><a data-portfolio-action="email_donor_review" href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0AFigures%20or%20passages%20to%20check%3A%0A">Request a quote for one donor report</a></div>
+      <p><strong>Pricing on request.</strong> In the first email, send only the report type, deadline, and a non-confidential summary of the claims you want checked. No upload or attachments, confidential records, or personal data in the first email. Email is sufficient to agree scope, fee, timing and a secure way to share redacted records; no introductory call is required.</p>
+      <div class="links"><a data-portfolio-action="email_donor_review" href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0ANon-confidential%20summary%20of%20claims%20to%20check%3A%0A">Request a quote for one donor report</a></div>
     </div>
   </section>
 

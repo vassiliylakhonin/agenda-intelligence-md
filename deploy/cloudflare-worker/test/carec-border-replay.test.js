@@ -32,6 +32,10 @@ test('public page, reusable data and canonical URLs are consistent', async () =>
   assert.ok(html.includes('<link rel="canonical" href="' + origin + CAREC_REPLAY_PATH + '">'));
   for (const expected of ['Vassiliy Lakhonin', '76.9', '76.4', '2022', 'GitHub', 'No CAREC Institute or ADB affiliation', 'CAREC Corridor 1 (1a and 1b)', 'Kazakhstan (inbound)', 'China (outbound)', 'not the same shipments']) assert.ok(html.includes(expected), expected);
   for (const expected of ['76.9 hours for 2023 and 59.9 for 2024', '147 observations for 2023', '150 for 2024', '22.1%', 'differ by 30 minutes', 'does not treat it as a typo', 'CPMM-Annual-Report-2024.pdf#page=35', 'CPMM-Annual-Report-2024.pdf#page=52', '"dateModified":"2026-12-09"']) assert.ok(html.includes(expected), expected);
+  const article = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
+  assert.equal(article.maintainer['@id'], origin + '/work-with-vassiliy#person');
+  assert.equal(article.author, undefined);
+  assert.match(html, /Research inquiries: <a href="\/work-with-vassiliy">Vassiliy Lakhonin<\/a>/);
   const data = await request(CAREC_REPLAY_PATH + '.json');
   assert.equal(data.status, 200);
   assert.deepEqual(await data.json(), replayResult());
@@ -56,9 +60,13 @@ test('Route Brief keeps the two rail sides separate and links the decision from 
   const html = await page.text();
   const brief = html.match(/<section class="route-brief" id="route-brief"[\s\S]*?<\/section>/)?.[0];
   assert.ok(brief);
-  for (const expected of ['Dostyk / Alashankou', 'Altynkol / Horgos', '61.0', '19.2', '59.9', '22.6', '#page=11', '#page=12', 'do not add them', 'confirmed departure', 'all-in rate']) {
+  for (const expected of ['Dostyk / Alashankou', 'Altynkol / Horgos', '61.0', '19.2', '59.9', '22.6', '#page=11', '#page=12', 'do not add them', 'confirmed departure', 'all-in rate', 'compare terminal-only and Almaty warehouse-delivered freight quotes', 'not historical CAREC rates or live quotes']) {
     assert.ok(brief.includes(expected), expected);
   }
+  assert.ok(brief.includes('href="/research/shipment-decision-card"'));
+  const quotes = await request('/research/shipment-decision-card');
+  assert.equal(quotes.status, 200);
+  assert.match(await quotes.text(), /Synthetic shipment/i);
   const data = await (await request(CAREC_REPLAY_PATH + '.json')).json();
   assert.deepEqual(data.railBrief.railGateways.map(g => [g.kazakhstanHours, g.chinaHours]), [[61, 19.2], [59.9, 22.6]]);
   const portfolio = await (await request('/work-with-vassiliy')).text();
