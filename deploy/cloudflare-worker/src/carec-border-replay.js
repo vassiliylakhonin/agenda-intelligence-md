@@ -91,7 +91,7 @@ export function carecReplayHtml(origin, escapeHtml) {
 <meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(url)}">
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article',headline,description,url,
-author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'},datePublished:'2026-12-08',dateModified:'2026-12-09'}).replace(/</g,'\\u003c')}</script>
+maintainer:{'@type':'Person','@id':origin+'/work-with-vassiliy#person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'},datePublished:'2026-12-08',dateModified:'2026-12-09'}).replace(/</g,'\\u003c')}</script>
 <style>
 :root{color-scheme:light;color:#18282e;background:#eef4f2;font:100%/1.6 system-ui,sans-serif}*{box-sizing:border-box}
 body{margin:0}header,main,footer{max-width:58rem;margin:auto;padding:1rem clamp(1rem,5vw,3rem)}
@@ -112,7 +112,7 @@ th,td{padding:.44rem .6rem;border-bottom:1px solid #d8e6e1}thead th{background:#
 ${agendaNavCss}</style></head><body>${agendaNavHtml('projects', true)}
 <main><article><p class="eyebrow">Independent research · CAREC Corridor 1 (1a and 1b)</p>
 <h1>${escapeHtml(headline)}</h1>
-<p class="byline">Vassiliy Lakhonin · 8 December 2026 · Updated 9 December 2026 · Observations from 2022–2024</p>
+<p class="byline">Agenda Intelligence research · Research inquiries: <a href="/work-with-vassiliy">Vassiliy Lakhonin</a> · 8 December 2026 · Updated 9 December 2026 · Observations from 2022–2024</p>
 <p class="lead">Published CAREC data put the 2024 road crossing time at 22.0 hours at Nur Zholy and 44.8 hours at Horgos. On the inbound Kazakhstan side, the 2024 rail figures were 61.0 hours at Dostyk and 59.9 hours at Altynkol. These are historical checkpoint averages, not live waits or an end-to-end freight estimate.</p>
 <section class="route-brief" id="route-brief" aria-labelledby="route-brief-heading">
 <p class="eyebrow">Route Brief 01 · Rail freight</p>
@@ -128,6 +128,7 @@ ${agendaNavCss}</style></head><body>${agendaNavHtml('projects', true)}
 <ul><li>A confirmed departure and transshipment slot for the same shipment and departure window.</li>
 <li>Recent median and 90th-percentile border dwell, if available, for the same direction.</li>
 <li>An all-in rate, including terminal charges and storage terms, and a quoted delivery window.</li></ul>
+<p>For an actual delivery decision, <a href="/research/shipment-decision-card">compare terminal-only and Almaty warehouse-delivered freight quotes</a> using the same destination. The linked example uses illustrative costs, not historical CAREC rates or live quotes.</p>
 <p><a href="/work-with-vassiliy#contact">Request a route or source review</a></p>
 </section>
 <h2>Underlying research: CAREC’s historical data</h2>
