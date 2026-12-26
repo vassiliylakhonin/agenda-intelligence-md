@@ -1,5 +1,6 @@
 """Fixed synthetic examples only. No provider, payment, network, or model calls."""
 
+import argparse
 import json
 from copy import deepcopy
 
@@ -151,6 +152,7 @@ def replay():
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     try:
         result = replay()
     except ImportError:
