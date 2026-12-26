@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "For the published research case and reproducibility archive, cite the report below. This citation metadata applies to this example, not the entire Agenda Intelligence repository."
+title: "Agenda Intelligence data center power readiness evidence screen"
+type: software
+authors:
+  - given-names: Vassiliy
+    family-names: Lakhonin
+    orcid: https://orcid.org/0000-0002-7967-8150
+repository-code: https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/8c5f46d1561304642e8c1f84759c0c79eec36c5f/examples/data-center-power-readiness
+license: MIT
+preferred-citation:
+  type: report
+  title: "Data Center Power Readiness: A Reproducible Public-Evidence Comparison of Kazakhstan JMOT04 and Memphis Colossus I"
+  authors:
+    - given-names: Vassiliy
+      family-names: Lakhonin
+      orcid: https://orcid.org/0000-0002-7967-8150
+  doi: 10.5281/zenodo.25662601
+  version: "1.0"
+  year: 2026
+  institution:
+    name: Zenodo
