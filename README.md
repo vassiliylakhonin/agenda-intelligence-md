@@ -12,6 +12,10 @@ Give it claims and the source excerpts behind them. It flags unresolved referenc
 
 **Core checks run locally. No model API key, account, or network needed after installation.**
 
+[**Replay the AI Agent Evidence Lab**](https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab) · [**Get the evaluation fixtures**](https://huggingface.co/datasets/vassiliylakhonin/ai-evidence-evaluation-fixtures)
+
+Browse recorded results for 24 synthetic regression fixtures. The Space is a replay, not a live evaluation or authorization service.
+
 ### Independently paid and delivered on Base
 
 Two independent evaluators each paid 0.01 USDC for the hosted [Output Verification REST endpoint](https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification). Both received HTTP 200 (26 December 2026, Almaty time).
