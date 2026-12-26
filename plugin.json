@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agenda-intelligence",
   "version": "1.4.0",
-  "description": "Deterministic evidence-packet linter for claim-backed AI output, with compatibility agenda-analysis skills and MCP tools. Reports packet completeness, not factual truth.",
+  "description": "Evidence-packet linter and review skills for AI claim citations, x402 payment recovery evidence, action-to-outcome correlation and LLM benchmark comparability. Human review is required.",
   "author": {
     "name": "Vassiliy Lakhonin",
     "url": "https://github.com/vassiliylakhonin"
@@ -15,6 +15,11 @@
     "strategic-risk",
     "policy-analysis",
     "memo-validation",
-    "mcp"
+    "mcp",
+    "agent-evidence-assurance",
+    "x402",
+    "payment-recovery",
+    "agent-effect-acceptance",
+    "benchmark-comparability"
   ]
 }
