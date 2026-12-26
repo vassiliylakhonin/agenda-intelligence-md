@@ -440,6 +440,13 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
     </article>
   </section>
   <p class="home-help" id="access-summary">Saved examples use no trial attempts. Question routing is free. Human review required.</p>
+  ${agendaPublicPage ? `<section class="card" id="independent-api-tests" aria-labelledby="independent-api-tests-title">
+    <h2 id="independent-api-tests-title">Independent paid API tests</h2>
+    <p>Independent evaluators paid 0.01 USDC per tested REST call on Base and received a result. See the public test records and on-chain receipts for the exact tested endpoints.</p>
+    <ul><li><a href="https://output-verification.agendamcp.dpdns.org/#independent-paid-verification">Output Verification: ResolveBots and Vet402</a></li>
+    <li><a href="https://interaction-trust.agendamcp.dpdns.org/#independent-paid-interaction-trust">Interaction Trust: Settled</a></li></ul>
+    <p>Historical verification tests, not organic sales, endorsements, or a guarantee of service. They do not test browser checkout, free A2A evaluation or other Agenda APIs. Human review remains required.</p>
+  </section>` : ''}
   <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/?source=agenda-home&amp;example=1#worked-example">See the Aktau–Baku shipment example</a></p>
   <section class="home-research" aria-labelledby="published-research">
     <h2 id="published-research">Published research cases</h2>
@@ -490,6 +497,12 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
   ${relatedReview ? `<p>${relatedReview}</p>` : ''}
   ${isKazakhstan ? '<p>Independent research, not an agent result: <a href="https://agendamcp.dpdns.org/research/aktau-port-financing">read the Aktau port financing case</a> · <a href="https://agendamcp.dpdns.org/work-with-vassiliy#contact">discuss a project with Vassiliy</a>.</p>' : ''}
   ${profile === 'corridor_sanctions_assistant' ? corridorAssistantTopHtml() : ''}
+  ${profile === 'agentic_interaction_trust' && origin === 'https://interaction-trust.agendamcp.dpdns.org' ? `<section class="card" id="independent-paid-interaction-trust" aria-labelledby="independent-paid-interaction-trust-title">
+    <h2 id="independent-paid-interaction-trust-title">Independently paid and delivered on Base</h2>
+    <p>Settled's independent scout paid 0.01 USDC for the Interaction Trust REST endpoint on 26 December 2026 at 05:34 UTC. It reported 13,470 bytes of usable JSON delivered, as advertised.</p>
+    <p><a href="https://settled.tools/e/14272471">Settled: delivered, as advertised</a> · <a href="https://basescan.org/tx/0x4f169c4a66be114ba44353e8567f0278a8d6d5e1a48c6d34729c317d44bb2420">On-chain receipt</a></p>
+    <p>This is one historical independent paid test, not an endorsement, certification, organic demand or guarantee of service. It applies only to the named REST endpoint, not free A2A evaluation, browser checkout or any other Agenda API. Human review remains required.</p>
+  </section>` : ''}
   ${profile === 'agentic_interaction_trust' ? interactionTrustTopHtml(env) : ''}
   ${firstResult ? `<section class="card" aria-label="Example result"><h2>First result · fictional example</h2>${firstResult}</section>` : ''}
   ${profileHumanReviewHtml(profile, escapeHtml)}

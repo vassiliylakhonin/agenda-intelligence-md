@@ -17,11 +17,28 @@ export const CARD_DESCRIPTIONS = Object.freeze({
   "m2m_escrow_arbiter": "Start with the saved delivery example. Compare reported delivery evidence with agreed acceptance criteria using the expected and reported artifact hash, supported schema and timing records. The reviewer gets discrepancies and, when appropriate, a recommendation to hold. No arbitration, settlement or movement of funds."
 });
 
+// Bounded, historical observations for the named independent paid REST test, not
+// free A2A/MCP admission, an endorsement or a promise of future delivery.
+const PAID_REST_TEST_COPY = Object.freeze({
+  "agent_output_verification": {
+    origin: "https://output-verification.agendamcp.dpdns.org",
+    text: "Independent paid REST test (0.01 USDC on Base; not A2A): https://resolvebots.com/x402-trust-index/resources/paid-vassiliy-lakhonin-agent-output-verification"
+  },
+  "agentic_interaction_trust": {
+    origin: "https://interaction-trust.agendamcp.dpdns.org",
+    text: "Independent paid REST test (0.01 USDC on Base; not A2A): https://settled.tools/e/14272471"
+  }
+});
+
 // Describe the task and its result before trial instructions. Output
 // Verification already leads with the result and has its own two-tool guide.
 export function cardDescription(profile, access, fallback = '') {
-  const base = CARD_DESCRIPTIONS[profile];
-  if (!base) return fallback;
+  const taskCopy = CARD_DESCRIPTIONS[profile];
+  if (!taskCopy) return fallback;
+  const proof = PAID_REST_TEST_COPY[profile];
+  // Place the link before long setup guidance so a short marketplace preview
+  // preserves it, while keeping the original task and admission text intact.
+  const base = proof && access?.pricing_url === `${proof.origin}/.well-known/x402` ? `${taskCopy} ${proof.text} (historical test, not endorsement).` : taskCopy;
   const firstRequest = `A2A setup: send "${CATALOG_INPUT_PROMPT}" alone as one text part to see inputs and access without evaluating or using a trial attempt.`;
   const browserStart = profile === 'kazakhstan' && access?.free_trial
     ? ' In a browser, open Docs to reach the free sample run. The link itself uses no attempt.' : '';
