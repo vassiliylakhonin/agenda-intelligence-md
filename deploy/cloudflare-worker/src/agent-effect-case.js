@@ -48,6 +48,7 @@ ${agendaNavHtml('projects', true)}
 <tr><th scope="row"><a href="${AGENDA_REPO}/examples/git-effect-acceptance">Git release receipt</a></th><td>One committed receipt for version v7.</td><td>Git recorded v8. Fixing the working tree to v7 did not change the committed receipt. Both observations require review.</td></tr>
 <tr><th scope="row"><a href="https://github.com/vassiliylakhonin/vizier/pull/195">Vizier → Agenda CI</a></th><td>One ledger row with the agreed values.</td><td>Vizier exported an actual row from a synthetic SQLite ledger. The separate Agenda action matched it against the correct expectation and failed the same observation when given a deliberately wrong expected value.</td></tr>
 </tbody></table></div>
+<p><strong>Archived publication:</strong> Vassiliy Lakhonin (<a href="https://orcid.org/0000-0002-7967-8150">ORCID</a>), <a href="https://doi.org/10.5281/zenodo.25661816">Agenda Effect Acceptance v1.0.0: deterministic synthetic regression and reproducibility package (Zenodo DOI)</a>. This AI-assisted synthetic evidence artifact is not a production audit or certification.</p>
 <h2>Run an after-action check in CI</h2>
 <ol>
 <li>Specify the operation, target, effect type, expected record count (zero or one), and fingerprint of the agreed values when a record is expected.</li>

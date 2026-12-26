@@ -77,7 +77,7 @@ export function dataCenterPowerCaseHtml({origin, escapeHtml}) {
   const article = {
     '@context': 'https://schema.org', '@type': 'Article',
     headline: DATA_CENTER_POWER_TITLE, description: DATA_CENTER_POWER_DESCRIPTION,
-    mainEntityOfPage: url, dateModified: '2026-12-22',
+    mainEntityOfPage: url, dateModified: '2026-12-22', citation: 'https://doi.org/10.5281/zenodo.25662601',
     author: {'@type':'Person', name:'Vassiliy Lakhonin', url:origin+'/work-with-vassiliy'},
   };
   const link = (key, label) => `<a href="${escapeHtml(sources[key])}">${escapeHtml(label)}</a>`;
@@ -136,6 +136,7 @@ ${agendaNavCss}</style></head>
 <section aria-labelledby="reproduce"><h2 id="reproduce">Reproduce the evidence screen</h2>
 <p>Run both public-source packets with the installed Agenda package:</p><p><code>python examples/data-center-power-readiness/compare.py</code></p>
 <p><a href="${EXAMPLE}">Open the pinned GitHub fixtures, instructions and comparison script</a> (free, offline; no paid agent call).</p>
+<p><strong>Archived report:</strong> Vassiliy Lakhonin (<a href="https://orcid.org/0000-0002-7967-8150">ORCID</a>), <a href="https://doi.org/10.5281/zenodo.25662601">Data Center Power Readiness: A Reproducible Public-Evidence Comparison of Kazakhstan JMOT04 and Memphis Colossus I, v1.0 (Zenodo DOI)</a>. The AI-assisted report includes 11 source-ledger records and 18 regression tests, comparing Kazakhstan JMOT04 with Memphis Colossus I.</p>
 <p>Both return <code>review_required</code>. Memphis supports nine narrowly dated, attributed historical statements in the ordinary verifier; Kazakhstan supports one historical memorandum statement (and a non-verifiable design prediction). These counts are not readiness or maturity scores. The profile requires exact site identity, jurisdiction, two independent evidence groups, criterion-specific documents and independent review, plus a 30-day retrieval horizon. Retrieval date is not document validity or issue date. Caller-supplied evidence classifications are screened, not independently authenticated.</p>
 </section>
 <section aria-labelledby="sources"><h2 id="sources">Primary-source ledger</h2><ul class="source-list">

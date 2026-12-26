@@ -71,7 +71,7 @@ ${group.guarded ? `<p class="finding">Observed finding: <strong>${e(finding)}</s
 export function agentSecurityGatewayCaseHtml(origin, escapeHtml) {
   const url=origin + AGENT_SECURITY_GATEWAY_CASE_PATH;
   const canonical=escapeHtml(url);
-  const article={'@context':'https://schema.org','@type':'Article',headline:HEADLINE,description:DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',dateModified:'2026-12-22',author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}};
+  const article={'@context':'https://schema.org','@type':'Article',headline:HEADLINE,description:DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',dateModified:'2026-12-22',citation:'https://doi.org/10.5281/zenodo.25662451',author:{'@type':'Person',name:'Vassiliy Lakhonin',url:origin+'/work-with-vassiliy'}};
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${TITLE}</title><meta name="description" content="${DESCRIPTION}">
@@ -153,6 +153,7 @@ ${scenarioGroups(escapeHtml)}
 <li><a href="https://csrc.nist.gov/glossary/term/least_privilege">NIST least privilege</a> (SP 800-53 Rev. 5 AC-6): minimally scoped action-target grants on one trusted path; not a comprehensive access-control audit.</li></ul>
 <p>The <a href="https://www.akorda.kz/ru/o-prinyatii-bezotlagatelnyh-mer-po-usileniyu-kiberbezopasnosti-v-usloviyah-razvitiya-iskusstvennogo-intellekta-1911548">Kazakhstan Presidential Decree No. 1607</a> of 18 December 2026, paragraphs 2.7, 2.8 and 2.13, describes relevant testing, expert evaluation and independent review measures. This harness is an example of reproducible synthetic test material, not certification, proof of legal compliance, a government deployment, or a confirmed tender.</p>
 <h2>Source and reproduction</h2>
+<p><strong>Related archived publication:</strong> Vassiliy Lakhonin (<a href="https://orcid.org/0000-0002-7967-8150">ORCID</a>), <a href="https://doi.org/10.5281/zenodo.25662451">Vizier Signed Agent Authorization: synthetic pre-action regression and reproducibility package (Zenodo DOI)</a>. The AI-assisted artifact records 12 of 12 synthetic cases using the actual SDK v0.5.18. It is distinct from this page’s 20-case benchmark and does not certify a live system.</p>
 <ul class="source-links">
 <li><a href="https://github.com/vassiliylakhonin/vizier/pull/203">Vizier PR #203 (merged)</a> and <a href="${VIZIER_TEST}">exact benchmark source</a>.</li>
 <li><a href="${VIZIER_TREE}/tests/fixtures/ai-agent-security-gateway">Pinned README, limitations and test command</a>.</li>
