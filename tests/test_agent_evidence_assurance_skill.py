@@ -29,6 +29,8 @@ def test_portable_skill_frontmatter_and_references():
     codex = json.loads((ROOT / ".codex-plugin/plugin.json").read_text())
     assert codex["skills"] == "./skills/"
     assert codex["mcpServers"] == "./.mcp.json"
+    prompts = codex["interface"]["defaultPrompt"]
+    assert len(prompts) <= 3 and all(len(prompt) <= 128 for prompt in prompts)
 
 
 def test_fixture_replay_returns_all_of_the_expected_bounded_results():
