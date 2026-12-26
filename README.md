@@ -12,6 +12,18 @@ Give it claims and the source excerpts behind them. It flags unresolved referenc
 
 **Core checks run locally. No model API key, account, or network needed after installation.**
 
+### Independently paid and delivered on Base
+
+Two independent evaluators each paid 0.01 USDC for the hosted [Output Verification REST endpoint](https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification). Both received HTTP 200 (26 December 2026, Almaty time).
+
+| Independent evaluator | Observed result | On-chain receipt |
+| --- | --- | --- |
+| [ResolveBots](https://resolvebots.com/x402-trust-index/resources/paid-vassiliy-lakhonin-agent-output-verification) | 86/100, paid output observed, 25 Dec 22:07 UTC | [Base receipt](https://basescan.org/tx/0xb65484032cb00183d3bbb87d52751affe857647d8313c99d28e6b785ae111f2d) |
+| [Vet402](https://vet402.com/observatory/e/71bbb032-07ee-455b-8846-f46a6127d603) | Latest test delivered, HTTP 200, 26 Dec 00:01 UTC | [Base receipt](https://basescan.org/tx/0x663466923aa26e2642a1aeda3c71ba5ebe21fd7ee3b8e9d7066809e25e49a4fe) |
+
+These are independently funded tests, not endorsements or proof of organic demand. Vet402's public history also records two earlier failed attempts. This evidence applies only to the hosted REST endpoint tested, not the browser-wallet checkout, the local package or other Agenda APIs. Other paid APIs share payment infrastructure but await their own independent paid tests. Human review is required. [Try the hosted check](https://output-verification.agendamcp.dpdns.org/#one-claim-review).
+
+
 **Agent effect acceptance for CI/CD.** Check an agent's expected action result against a separately exported system-of-record observation; fail on missing, duplicate or mismatched evidence. [GitHub Action](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/.github/actions/effect-acceptance) · [Two-file contract](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/effect-acceptance-input) · [Reproducible Git case](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/git-effect-acceptance) · [Read the action verification case](https://agendamcp.dpdns.org/research/agent-effect-acceptance) · [Request an integration review](https://agendamcp.dpdns.org/work-with-vassiliy#mcp-a2a-review). This is evidence correlation, not execution or authorization.
 
 **Agent control assurance (offline reference).** Reconcile a declared operation manifest, SDK-verified synthetic authorization records and an independently exported SQLite effect window; review gaps and mismatches. [Run the example](examples/agent-control-assurance/). A bounded match is not a production completeness or safety certificate.
