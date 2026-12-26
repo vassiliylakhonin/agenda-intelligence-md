@@ -2,7 +2,7 @@
 // CLI, or deployment workflow. Activation requires a separate reviewed change.
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { canonicalize, runGatedDeploy, workerTargetFor } from "./vizier-gated-deploy.js";
+import { canonicalize, createDeployRequest, validateVizierResponse, runGatedDeploy, workerTargetFor } from "./vizier-gated-deploy.js";
 
 export const CATALOGUE_BASE = "8c5f46d1561304642e8c1f84759c0c79eec36c5f";
 export const CATALOGUE_HEAD = "d14f4c40e59d6ea274330b3c6c16b86071b23516";
@@ -228,4 +228,171 @@ export async function reviewGaReadCapability({accountId, fixtureTransport} = {})
       mainModuleShapeMatches:true,sourceMapShapeMatches:true,sourceMapSemanticsVerified:false,
       deploymentReady:false};
   } catch { return refused(); }
+}
+
+/*
+ * Upload-only review model. This intentionally cannot activate production.
+ * The GA GET diagnostic proved response shape, not actual POST behavior.
+ */
+const SOURCE_MAP_LIMIT = 60 * 1024 * 1024;
+const VLQ_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function decodeSegment(text) {
+  const values=[]; let value=0, multiplier=1, pending=false;
+  for (const char of text) {
+    const digit=VLQ_DIGITS.indexOf(char);
+    if(digit<0) fail();
+    pending=true; value+=(digit%32)*multiplier;
+    if(!Number.isSafeInteger(value)||value>2**32) fail();
+    if(digit>=32){multiplier*=32;if(multiplier>2**35) fail();continue;}
+    const magnitude=Math.floor(value/2);
+    values.push(value%2===1?-magnitude:magnitude);
+    value=0;multiplier=1;pending=false;
+  }
+  if(pending||![1,4,5].includes(values.length)) fail();
+  return values;
+}
+
+// Compare the exact stack-trace mapping projection (not the JSON bytes).
+// This accepts only regular v3 maps. It does not guess sourceRoot/path
+// rewrites, indexed maps, extensions, or undisclosed Cloudflare transforms.
+export function sourceMapSemanticDigest(bytes) {
+  if(!Buffer.isBuffer(bytes)||bytes.length===0||bytes.length>SOURCE_MAP_LIMIT) fail();
+  const map=JSON.parse(bytes.toString("utf8"));
+  const allowed=["version","file","sourceRoot","sources","sourcesContent","names","mappings"];
+  if(!record(map)||map.version!==3||Object.keys(map).some(k=>!allowed.includes(k))||
+      !Array.isArray(map.sources)||!map.sources.length||map.sources.length>100000||
+      !Array.isArray(map.names)||map.names.length>100000||
+      [...map.sources,...map.names].some(v=>typeof v!=="string")||
+      typeof map.mappings!=="string"||!map.mappings.length||
+      (map.sourceRoot!==undefined&&typeof map.sourceRoot!=="string")||
+      (map.file!==undefined&&map.file!=="research-entry.js")) fail();
+  if(map.sourcesContent!==undefined&&(!Array.isArray(map.sourcesContent)||
+      map.sourcesContent.length!==map.sources.length||
+      map.sourcesContent.some(v=>v!==null&&typeof v!=="string"))) fail();
+  const digest=createHash("sha256");
+  digest.update(JSON.stringify(["sourceRoot",map.sourceRoot??""])+"\n");
+  let source=0,originalLine=0,originalColumn=0,name=0,line=0;
+  for(const row of map.mappings.split(";")){
+    let generated=0;
+    digest.update(JSON.stringify(["line",line++])+"\n");
+    if(!row) continue;
+    for(const raw of row.split(",")){
+      const v=decodeSegment(raw);
+      if(v[0]<0) fail();
+      generated+=v[0];if(!Number.isSafeInteger(generated)) fail();
+      if(v.length===1){digest.update(JSON.stringify([generated,null])+"\n");continue;}
+      source+=v[1];originalLine+=v[2];originalColumn+=v[3];
+      if(source<0||source>=map.sources.length||originalLine<0||originalColumn<0||
+        !Number.isSafeInteger(originalLine)||!Number.isSafeInteger(originalColumn)) fail();
+      let symbol=null;
+      if(v.length===5){name+=v[4];if(name<0||name>=map.names.length) fail();symbol=map.names[name];}
+      digest.update(JSON.stringify([generated,map.sources[source],originalLine,originalColumn,symbol])+"\n");
+    }
+  }
+  return digest.digest("hex");
+}
+function uploadModules(modules) {
+  if(!Array.isArray(modules)||modules.length!==2) fail();
+  const names=["research-entry.js","research-entry.js.map"];
+  const types=["application/javascript+module","application/source-map"];
+  const decoded=names.map((name,i)=>{
+    const entry=modules.find(m=>record(m)&&m.name===name);
+    if(!entry||entry.content_type!==types[i]||
+        Object.keys(entry).sort().join(",")!=="content_base64,content_type,name"||
+        typeof entry.content_base64!=="string"||entry.content_base64.length>84*1024*1024) fail();
+    const bytes=Buffer.from(entry.content_base64,"base64");
+    if(!bytes.length||bytes.toString("base64")!==entry.content_base64||
+        bytes.length>(i===0?16*1024*1024:SOURCE_MAP_LIMIT)) fail();
+    return {entry,bytes,sha:createHash("sha256").update(bytes).digest("hex")};
+  });
+  if(!decoded[0].bytes.includes("CorridorResearchWorkflow")||
+      !decoded[0].bytes.includes("/workflow-catalogue")) fail();
+  return {modules:structuredClone(decoded.map(d=>d.entry)),codeSha256:decoded[0].sha,
+    mapSha256:decoded[1].sha,mapSemanticSha256:sourceMapSemanticDigest(decoded[1].bytes)};
+}
+function uploadSnapshot(snapshot) {
+  if(!record(snapshot)||!record(snapshot.nonversioned)||
+      Object.keys(snapshot.nonversioned).sort().join(",")!=="domains,schedules,script_settings,subdomain,workflow"||
+      Object.values(snapshot.nonversioned).some(empty)) fail();
+  const nv=snapshot.nonversioned;
+  // Production currently has preview URLs enabled. Unpromoted does NOT mean
+  // inaccessible. Do not change that setting to satisfy this fixture.
+  if(nv.subdomain.previews_enabled!==false||nv.subdomain.enabled!==true) fail();
+  if(!Array.isArray(nv.domains)||nv.domains.length!==1||
+      nv.domains[0]?.hostname!=="agendamcp.dpdns.org"||nv.domains[0]?.enabled!==true||
+      nv.domains[0]?.custom_domain!==true||nv.domains[0]?.previews_enabled===true||
+      !equal(nv.schedules,[{cron:"17 * * * *"}])||
+      !equal(nv.workflow,{name:"agenda-corridor-research",className:"CorridorResearchWorkflow",
+        worker:AGENDA_WORKER,successRetentionSeconds:86400,errorRetentionSeconds:86400,scheduledTriggers:[]})) fail();
+  checkDeployment(snapshot.deployment,CURRENT_REVIEWED_VERSION);
+  const version=reviewedVersion(snapshot.version);
+  if(version.id!==CURRENT_REVIEWED_VERSION||version.main_module!=="research-entry.js"||
+      !version.bindings.some(b=>b.name==="VIZIER"&&b.service==="vizier"&&b.environment==="production")||
+      !version.bindings.some(b=>b.name==="RESEARCH_WORKFLOW"&&b.workflow_name==="agenda-corridor-research"&&
+        b.class_name==="CorridorResearchWorkflow")) fail();
+  return {version,nonversionedSha256:hash(nv),deploymentSha256:hash(snapshot.deployment),
+    versionSha256:hash(version)};
+}
+export function prepareOfflineUploadPlan({metadata,sourceChanges,before,modules}) {
+  if(metadata?.commit!==CATALOGUE_HEAD||metadata.dirty!==false||
+      !equal(sourceChanges,REVIEWED_CHANGES)||workerTargetFor("")!=="worker:"+AGENDA_WORKER) fail();
+  const snapshot=uploadSnapshot(before), bundle=uploadModules(modules);
+  // Exact source, code bytes, raw uploaded map bytes and semantic map proof
+  // are independently bound, along with reviewed active config and deployment.
+  const plan={operation:"upload_version_only_no_promotion",target:"worker:"+AGENDA_WORKER,
+    reviewed_candidate_commit:metadata.commit,source_changes_sha256:hash(sourceChanges),
+    active_version:CURRENT_REVIEWED_VERSION,active_version_sha256:snapshot.versionSha256,
+    nonversioned_sha256:snapshot.nonversionedSha256,active_deployment_sha256:snapshot.deploymentSha256,
+    code_sha256:bundle.codeSha256,source_map_sha256:bundle.mapSha256,
+    source_map_semantic_sha256:bundle.mapSemanticSha256,deploy:false};
+  return {plan,planSha256:hash(plan),production_enabled:false};
+}
+
+// Only fixture objects are accepted; no HTTP transport or signing credential
+// reader exists. The actual existing Vizier receipt validator checks the
+// complete extended request hash and owner-signed provenance. This does not
+// claim the live Vizier service has accepted these new action parameters.
+export async function runOfflineUploadOnlyReview({metadata,sourceChanges,before,modules,accountId,
+  approval,grant,vizierFixture,transport}) {
+  const ref=prepareOfflineUploadPlan({metadata,sourceChanges,before,modules});
+  if(!equal(approval,{mode:"offline_fixture",operation:"upload_version_only_no_promotion",
+      planSha256:ref.planSha256})||typeof grant!=="string"||!grant.length||grant.length>32768||
+      typeof vizierFixture!=="function"||typeof transport!=="function"||
+      !/^[a-f0-9]{32}$/.test(accountId??"")) fail();
+  const fixedBefore=structuredClone(before);
+  const active=uploadSnapshot(fixedBefore).version;
+  const bundle=uploadModules(modules);
+  const request=createDeployRequest(metadata,"",grant,false);
+  request.action.parameters={...request.action.parameters,...ref.plan,upload_plan_sha256:ref.planSha256};
+  const receipt=validateVizierResponse(await vizierFixture(structuredClone(request)),request);
+  if(!/^[a-zA-Z0-9_-]{1,128}$/.test(receipt.receipt.id)) fail();
+  if(receipt.decision!=="ALLOW") return {status:"blocked",production_enabled:false,promotion_enabled:false};
+  const path="/accounts/"+accountId+"/workers/workers/"+AGENDA_WORKER+"/versions";
+  const sameSnapshot=async()=>{
+    const current=await transport({kind:"read_snapshot",worker:AGENDA_WORKER});
+    const reviewed=uploadSnapshot(current);
+    if(reviewed.versionSha256!==ref.plan.active_version_sha256||
+      reviewed.nonversionedSha256!==ref.plan.nonversioned_sha256||
+      reviewed.deploymentSha256!==ref.plan.active_deployment_sha256) fail();
+  };
+  await sameSnapshot();
+  if(Date.parse(receipt.receipt.grant.expires_at)<=Date.now()) fail();
+  const uploaded=await transport({kind:"create_version_fixture",method:"POST",path:path+"?deploy=false",
+    body:{annotations:{"workers/message":"Vizier ALLOW upload-only "+receipt.receipt.id+" plan "+ref.planSha256},
+      main_module:"research-entry.js",modules:bundle.modules,
+      compatibility_date:active.compatibility_date,compatibility_flags:active.compatibility_flags,
+      bindings:active.bindings.map(({name})=>({name,type:"inherit",version_id:CURRENT_REVIEWED_VERSION}))}});
+  if(!record(uploaded)||!UUID.test(uploaded.id)||uploaded.id===CURRENT_REVIEWED_VERSION) fail();
+  const candidate=await transport({kind:"read_candidate_fixture",method:"GET",
+    path:path+"/"+uploaded.id+"?include=modules%2Csourcemaps"});
+  const candidateConfig=reviewedVersion(candidate);
+  if(candidateConfig.id!==uploaded.id||!equal({...candidateConfig,id:active.id},active)||
+      !Array.isArray(candidate.urls)||candidate.urls.length!==0) fail();
+  const actual=uploadModules(candidate.modules);
+  if(actual.codeSha256!==bundle.codeSha256||actual.mapSemanticSha256!==bundle.mapSemanticSha256) fail();
+  await sameSnapshot();
+  // Deliberately no deployment endpoint, force, retry, cleanup, promotion,
+  // live URL invocation or rollback. Even fixture success is not production approval.
+  return {status:"simulated_upload_verified",production_enabled:false,promotion_enabled:false,
+    active_version_preserved:true,source_map_semantic_fixture_verified:true};
 }

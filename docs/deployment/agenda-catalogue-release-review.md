@@ -149,3 +149,81 @@ treat the existing main-only environment rule as human approval or wire a
 write-capable token into this diagnostic. Even a real GA GET PASS would only
 verify the capability/shape; release-gate, nonversioned settings and concurrent
 deployment protection remain separate blockers.
+
+## GA read capability proven; upload-only fixture (26 December 2026)
+
+The separately approved, manually reviewed GET in #740, run 51925236193,
+returned HTTP 200 / GA_READ_SHAPE_PASS for the exact active Agenda version.
+It confirmed all 19 binding names and types, compatibility date/flags, the
+main module and a source map with valid basic shape. It explicitly reported
+source_map_semantics_verified=false and deployment_ready=false.
+
+A second strict Wrangler 4.153.0 dry-run from exact #738 candidate
+d14f4c40e59d6ea274330b3c6c16b86071b23516, empty HOME, no credential, reproduced
+11,835,544-byte JavaScript SHA256
+7f6a50c4ebec2703e182699eef137bd2251012e377d4db9f6f8b61687d304b07.
+The generated map (15,620,278 bytes) had 169 sources, 893 names, 127,584
+generated lines and 799,134 segments. A local TraceMap comparison passed
+8/8 synthetic equivalent/altered variants. The map byte size differed from
+the earlier build; do not assume map bytes reproducible across workspaces.
+Bind the actual final reviewed artifact's raw and semantic digests.
+
+The new upload-only fixture strictly models one GA version creation request
+(`POST /accounts/{account_id}/workers/workers/agenda-intelligence-a2a/versions?deploy=false`),
+with exact code and map modules and all 19 bindings inherited from the exact
+active version, never latest. The query parameter is explicit; no config or
+deployment request is part of this model. It binds candidate commit, exact
+source diff, active version, full normalized reviewed snapshot and
+deployment IDs/digests, code bytes, raw uploaded map and semantic map digests
+to the extended Vizier request. The unchanged existing response validator
+must validate its complete request hash and owner-signed ALLOW provenance;
+a separate exact upload-plan approval is required. Fixtures do not establish
+that the live Vizier service accepts these extended action parameters.
+
+Stack-trace semantic comparison decodes regular v3 base64 VLQ mappings into
+each generated line and column, mapped source string, original line/column
+and optional symbol; sourceRoot is compared exactly. JSON formatting,
+equivalent source/name table reordering, and omitted sourcesContent are
+accepted. Unexpected map extensions, indexed maps, altered mappings, paths
+or symbols are refused. This is a deliberately conservative comparison:
+Cloudflare documents equivalent rather than byte-identical returned maps,
+not every permitted normalization. No provider map round-trip has been
+performed.
+
+The upload-only fixture rejects unknown config, exact snapshot/receipt
+drift, dirty or changed source, missing approval, preview-enabled settings,
+unexpected preview URL or post-upload changes. It re-reads full reviewed
+version/deployment and nonversioned snapshots immediately before and after
+fixture upload; the workflow snapshot must also include name, class, bound
+worker, retention and scheduled triggers. Only the explicit fixture
+transport can run; no live client, credential lookup, workflow dispatch,
+production upload, promotion, retry, cleanup or rollback exists in this
+model. The older two-write model above is retained as an offline protocol
+illustration, not an actionable path.
+
+**Actual production still blocked:** Agenda has workers.dev and preview URLs
+enabled. A version with deploy=false may still be routable through a
+version preview and bound to real resources. Do not disable existing preview
+settings or infer that no active traffic means no access. The model refuses
+this real configuration before any upload. We have not proved a way to
+suppress preview access for just the candidate without mutating existing
+settings. The complete authoritative normalized root version, all binding
+values/identities (secret values never read), nonversioned settings and
+workflow snapshot are not yet independently compared through the new API.
+The old source classifier remains tied to the originally reviewed main
+parent; #740 changed main. Final source review, exact new main identity and
+one-time catalogue-only auto-deploy exclusion are separate steps. A staging
+worker would not prove the production bindings or race; it is not required
+for this review and has not been created.
+
+Do not merge or activate #738 on the basis of a fixture pass. If a safe
+preview isolation method and exact existing invariants are proven, review
+the final immutable main/artifact and one exact upload-only operation,
+request owner approval for the new write and separately verify the actual
+unpromoted version before considering any promotion. Promotion remains a
+different authorization and still needs an exclusive change window or
+documented conditional deployment guard. No current live writes.
+
+The new fixture comparator was independently cross-checked on the actual
+15.6 MB dry-run map using cached TraceMap-decoded mutations: 8/8 checks
+passed (127,584 generated lines). This remains local evidence only.

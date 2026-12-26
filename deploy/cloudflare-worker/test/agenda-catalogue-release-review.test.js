@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { requestHash } from "../scripts/vizier-gated-deploy.js";
 import {
   AGENDA_WORKER, CATALOGUE_BASE, CATALOGUE_HEAD, CURRENT_REVIEWED_VERSION, REVIEWED_CHANGES,
-  classifyCatalogueSource, reviewSnapshotDigest, reviewVersionDigest, runOfflineCatalogueReview
+  classifyCatalogueSource, reviewSnapshotDigest, reviewVersionDigest, runOfflineCatalogueReview,
+  prepareOfflineUploadPlan, runOfflineUploadOnlyReview, sourceMapSemanticDigest
 } from "../scripts/agenda-catalogue-release-review.js";
 
 const newVersion = "11111111-1111-4111-8111-111111111111";
@@ -228,4 +229,123 @@ test("GA probe fails closed on missing transport, path injections, error bodies 
     assert.deepEqual(await reviewGaReadCapability({accountId:account,fixtureTransport:async()=>fixture}),blocked);
   }
   assert.deepEqual(await reviewGaReadCapability({accountId:account,fixtureTransport:async()=>{throw Error("PRIVATE-FIXTURE-SENTINEL");}}),blocked);
+});
+
+const uploadFixtureMap={version:3,sourceRoot:"",sources:["a.js","b.js"],names:["symbol","other"],
+  sourcesContent:["fixture a","fixture b"],mappings:"AAAAA,CCAAC;ADAA"};
+const uploadFixtureCode=Buffer.from("export class CorridorResearchWorkflow {}\nexport default {fetch(){return new Response('/workflow-catalogue')}}");
+function fixtureUploadModules(map=uploadFixtureMap,js=uploadFixtureCode){
+  return [{name:"research-entry.js",content_type:"application/javascript+module",content_base64:js.toString("base64")},
+    {name:"research-entry.js.map",content_type:"application/source-map",content_base64:Buffer.from(JSON.stringify(map)).toString("base64")}];
+}
+function uploadFixtureScenario({decision="ALLOW",mutate=()=>{},modifyInput=()=>{},receiptMismatch=false}={}){
+  const before={version:version(CURRENT_REVIEWED_VERSION),deployment:deployment(oldDeployment,CURRENT_REVIEWED_VERSION),
+    nonversioned:{...structuredClone(nonversioned),subdomain:{enabled:true,previews_enabled:false},
+    workflow:{name:"agenda-corridor-research",className:"CorridorResearchWorkflow",worker:AGENDA_WORKER,
+      successRetentionSeconds:86400,errorRetentionSeconds:86400,scheduledTriggers:[]}}};
+  before.version.bindings.find(b=>b.name==="RESEARCH_WORKFLOW").workflow_name="agenda-corridor-research";
+  const calls=[];
+  const args={metadata:{commit:CATALOGUE_HEAD,dirty:false},sourceChanges:structuredClone(REVIEWED_CHANGES),
+    before:structuredClone(before),modules:fixtureUploadModules(),accountId:account,grant:fakeGrant,
+    vizierFixture:async request=>{
+      calls.push({kind:"vizier",request:structuredClone(request)});
+      return {decision,risk_score:0,reason_codes:[],explanation:"Synthetic upload review",
+        policy_results:[{rule_id:"fixture.policy",result:decision==="ALLOW"?"PASS":"REVIEW",reason_code:null,details:{}}],
+        receipt:{id:"vrf_fixture",created_at:new Date().toISOString(),request_hash:receiptMismatch?"f".repeat(64):requestHash(request),
+          decision,risk_score:0,policy_rule_ids:["fixture.policy"],reason_codes:[],authority_provenance:"principal_signed",
+          grant:{issuer:request.principal.id,subject:request.agent.id,expires_at:new Date(Date.now()+600_000).toISOString()}}};
+    },
+    transport:async req=>{
+      calls.push(structuredClone(req));
+      let response;
+      if(req.kind==="read_snapshot") response=structuredClone(before);
+      else if(req.kind==="create_version_fixture")response={id:newVersion};
+      else if(req.kind==="read_candidate_fixture"){
+        const returnedMap={...uploadFixtureMap};delete returnedMap.sourcesContent;
+        response={...structuredClone(before.version),id:newVersion,urls:[],modules:fixtureUploadModules(returnedMap)};
+      } else throw new Error("Unexpected call");
+      return mutate(req,response,calls)??response;
+    }};
+  args.approval={mode:"offline_fixture",operation:"upload_version_only_no_promotion",
+    planSha256:prepareOfflineUploadPlan(args).planSha256};
+  modifyInput(args);
+  return {calls,args,run:()=>runOfflineUploadOnlyReview(args)};
+}
+
+test("upload-only fixture binds exact owner review, target, commit, code and both map digests to Vizier receipt",async()=>{
+  const s=uploadFixtureScenario();const r=await s.run();
+  assert.deepEqual(r,{status:"simulated_upload_verified",production_enabled:false,promotion_enabled:false,
+    active_version_preserved:true,source_map_semantic_fixture_verified:true});
+  assert.deepEqual(writes(s.calls),["create_version_fixture"]);
+  const q=s.calls.find(c=>c.kind==="vizier").request;
+  const p=q.action.parameters,plan=prepareOfflineUploadPlan(s.args);
+  assert.equal(q.action.target,"worker:"+AGENDA_WORKER);
+  assert.equal(p.git_commit,CATALOGUE_HEAD);
+  for(const key of ["code_sha256","source_map_sha256","source_map_semantic_sha256","active_version_sha256","nonversioned_sha256","active_deployment_sha256","source_changes_sha256"])
+    assert.equal(p[key],plan.plan[key]);
+  assert.equal(p.upload_plan_sha256,plan.planSha256);
+  assert.equal(p.operation,"upload_version_only_no_promotion");assert.equal(p.deploy,false);
+  const upload=s.calls.find(c=>c.kind==="create_version_fixture");
+  assert.equal(upload.path,"/accounts/"+account+"/workers/workers/"+AGENDA_WORKER+"/versions?deploy=false");
+  assert.equal(upload.body.deploy,undefined);assert.equal(upload.body.bindings.length,19);
+  for(const b of upload.body.bindings)assert.deepEqual(b,{name:b.name,type:"inherit",version_id:CURRENT_REVIEWED_VERSION});
+  assert.deepEqual(Object.keys(upload.body).sort(),["annotations","bindings","compatibility_date","compatibility_flags","main_module","modules"]);
+  assert.ok(s.calls.every(c=>!c.path?.includes("/deployments")&&![ "PUT","PATCH","DELETE"].includes(c.method)));
+});
+test("upload-only fixture rejects actual preview mode, missing approval and source or binding drift before any write",async()=>{
+  for(const modifyInput of [
+    a=>a.before.nonversioned.subdomain.previews_enabled=true,
+    a=>delete a.before.nonversioned.workflow,
+    a=>a.before.nonversioned.workflow.errorRetentionSeconds=7,
+    a=>a.metadata.dirty=true, a=>a.metadata.commit="a".repeat(40),
+    a=>a.approval=null, a=>a.approval.operation="promote",
+    a=>a.approval.planSha256="f".repeat(64),
+    a=>a.modules[0].content_base64=Buffer.from("changed").toString("base64"),
+    a=>a.modules[1].content_base64=Buffer.from(JSON.stringify({...uploadFixtureMap,mappings:"AAAA"})).toString("base64"),
+    a=>a.before.version.bindings[0].namespace_id="wrong",
+    a=>a.grant=""
+  ]){
+    const s=uploadFixtureScenario({modifyInput});await assert.rejects(s.run());assert.deepEqual(writes(s.calls),[]);
+  }
+  const drift=uploadFixtureScenario({mutate:(req,r)=>{if(req.kind==="read_snapshot")r.nonversioned.subdomain.previews_enabled=true;return r;}});
+  await assert.rejects(drift.run());assert.deepEqual(writes(drift.calls),[]);
+});
+test("upload-only fixture rejects wrong receipt / REVIEW / BLOCK before any write",async()=>{
+  const mismatch=uploadFixtureScenario({receiptMismatch:true});await assert.rejects(mismatch.run());assert.deepEqual(writes(mismatch.calls),[]);
+  for(const decision of ["REVIEW","BLOCK"]){
+    const s=uploadFixtureScenario({decision});assert.equal((await s.run()).status,"blocked");assert.deepEqual(writes(s.calls),[]);
+  }
+});
+test("upload-only never promotes even when returned candidate or post-state differs",async()=>{
+  for(const mutate of [
+    (req,r)=>req.kind==="create_version_fixture"?{id:CURRENT_REVIEWED_VERSION}:r,
+    (req,r)=>{if(req.kind==="read_candidate_fixture")r.urls=["https://preview.invalid"];return r;},
+    (req,r)=>{if(req.kind==="read_candidate_fixture")r.modules=fixtureUploadModules({...uploadFixtureMap,mappings:"AAAA"});return r;},
+    (req,r)=>{if(req.kind==="read_candidate_fixture")r.modules=fixtureUploadModules(uploadFixtureMap,Buffer.from(uploadFixtureCode+" changed"));return r;},
+    (req,r)=>{if(req.kind==="read_candidate_fixture")r.bindings[0].namespace_id="wrong";return r;},
+    (req,r,calls)=>{if(req.kind==="read_snapshot"&&calls.filter(c=>c.kind==="read_snapshot").length===2)r.deployment.id=newDeployment;return r;},
+    (req,r,calls)=>{if(req.kind==="read_snapshot"&&calls.filter(c=>c.kind==="read_snapshot").length===2)r.nonversioned.workflow.successRetentionSeconds=1;return r;}
+  ]){
+    const s=uploadFixtureScenario({mutate});await assert.rejects(s.run());
+    assert.deepEqual(writes(s.calls),["create_version_fixture"]);
+    assert.ok(s.calls.every(c=>!c.path?.includes("/deployments")));
+  }
+});
+test("source map semantic digest ignores JSON formatting and sourcesContent, detects mapping and path changes",()=>{
+  const digest=m=>sourceMapSemanticDigest(Buffer.from(JSON.stringify(m)));
+  const plain={...uploadFixtureMap};delete plain.sourcesContent;
+  assert.equal(digest(plain),digest(uploadFixtureMap));
+  assert.equal(sourceMapSemanticDigest(Buffer.from(JSON.stringify(plain,null,2))),digest(uploadFixtureMap));
+  // Both source and name tables reordered; relative encoded indexes adjusted.
+  // Test an independently selected single-segment mapping where reindexing is unambiguous.
+  const simple={...plain,mappings:"AAAAA"};
+  assert.equal(digest(simple),digest({...simple,sources:[...simple.sources].reverse(),names:[...simple.names].reverse(),mappings:"AC AAC".replace(/ /g,"")}));
+  for(const changed of [
+    {...plain,mappings:"AACA"}, {...plain,sources:["renamed.js","b.js"]},
+    {...plain,names:["changed","other"]},{...plain,sourceRoot:"new-root/"}
+  ])assert.notEqual(digest(changed),digest(plain));
+  for(const invalid of [{...plain,mappings:"!"},{...plain,mappings:"g"},{...plain,mappings:"AA"},
+    {...plain,sections:[]},{...plain,sourcesContent:["one"]}]){
+    assert.throws(()=>digest(invalid));
+  }
 });
