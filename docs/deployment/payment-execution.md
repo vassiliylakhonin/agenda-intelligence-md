@@ -1,6 +1,39 @@
 # Hosted payment execution v2
 
-## One payment, one exact request
+## Start with the x402 v2 quote
+
+For Output Verification, Interaction Trust, Gulf Maritime Exposure, Kazakhstan
+Market Entry, Critical Minerals, Dual Use and Escrow, select the exact public
+POST URL from `resources[].url` in that host's `/.well-known/x402`. The OpenAPI
+operations in `/api/openapi.json` describe the headers and recovery responses.
+Use the offer on the serving host to determine whether payment is enabled.
+
+1. Send the original JSON input without payment. On HTTP 402, decode the
+   base64 JSON `PAYMENT-REQUIRED` header. Check version 2, exact resource URL,
+   scheme, network, asset, recipient, amount and timeout against your policy.
+   An empty discovery quote does not validate your input. Stop if the quote is
+   missing or unexpected. A rejected proof may return 402
+   `payment_not_verified` with `PAYMENT-RESPONSE` instead of a fresh quote.
+   Stop and review the refusal. Never fall back to a token transfer automatically.
+2. Only with explicit approval, use a compatible x402 client to send the same
+   POST with `PAYMENT-SIGNATURE`. Preserve the original request, authorization
+   and `X-Payment-Trace-Id` privately. Each attempt has its own
+   `X-Payment-Attempt-Id`. Neither trace header grants payment access.
+3. On HTTP 200 verify the result and the base64 JSON `PAYMENT-RESPONSE`
+   receipt. `X-Payment-Replayed: 1` identifies a cached delivery.
+4. On HTTP 503 inspect the error code and any `PAYMENT-RESPONSE`. For pending
+   or uncertain settlement, or a lost response, recover only with the same
+   URL, body, context and original authorization. Never sign or pay again
+   automatically. If the server explicitly confirms expiration without
+   settlement, stop and obtain separate approval before any new quote.
+   A changed input requires separate admission.
+
+Cross-origin browser clients use `credentials: "omit"` and JSON content type.
+The public CORS policy covers these exact URLs on their canonical paid hosts
+with standard x402 enabled and no production authentication. It grants no
+cookie or Bearer access. Never expose payment proofs to an unrelated origin.
+
+## Pricing and access
 
 Check `/.well-known/x402` and its `x_agenda_access` on the serving host. Deployed
 evaluation uses `pay_per_call`; discovery and text-only specialist routing are free.
@@ -12,6 +45,13 @@ Pass `tier: "tier_2_pro"` explicitly: the 49 USDC dossier is a different product
 Existing tokens retain their original quota and expiry. Historical omitted-tier
 activation keeps its original amount routing; it is not a current price quote. Fees purchase evaluation, not
 a favourable verdict, factual guarantee, transaction authorization or payout.
+
+## Legacy transaction-hash recovery
+
+Use the following protocol only for an existing legacy integration or a
+transfer already started. Never combine it with a v2 authorization or use it
+as an automatic fallback. For an existing transfer, resume at step 2 with the
+original hash and keep the original signature if already obtained.
 
 1. Validate your input and serving URL before transferring. Transfer the native
    USDC amount on Base (chain 8453) to the published recipient. The server verifies
@@ -56,7 +96,7 @@ x402 authorization must match the current challenge; a stale quote returns
 `payment_terms_changed` without settlement. Now-free routing accepts old proof
 only for cached recovery, never a new payment or paid execution.
 
-## Errors and recovery
+## Legacy errors and recovery
 
 | HTTP | Code | Action |
 |---|---|---|
@@ -70,7 +110,7 @@ only for cached recovery, never a new payment or paid execution.
 | 410 | paid_result_expired | Contact support; do not automatically send another transfer. |
 | 503 | paid_execution_unavailable | Retry the original payment/request/signature; no second transfer. |
 
-Browser checkout asks for explicit payment confirmation and wallet approval. A
+Legacy browser checkout asks for explicit payment confirmation and wallet approval. A
 pending checkout retains the original input, hash and signature in page memory;
 keep them before closing or refreshing. It will reuse that pending request even
 if the form is edited. Closing the page does not schedule automatic recovery.

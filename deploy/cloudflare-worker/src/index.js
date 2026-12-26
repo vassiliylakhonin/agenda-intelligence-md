@@ -27,6 +27,7 @@ import {buildRemediation,inputRemediation,unknownInputFindings,REMEDIATION_PROFI
 import {mcpCallRecovery, withMcpFirstShapeCheck} from './mcp-onboarding.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES,validationTool,validatePublishedInput} from './input-validation.js';
 import {machineContract,machineOffers,profilePaymentManifest,publicToolSchema,toolSchemaUrl,evaluationAmount} from './machine-contracts.js';
+import {describePayment, isPublicPaidRest, paidRestCors} from "./paid-rest.js";
 import {canonicalBazaarProfile,canonicalBazaarTool} from "./canonical-bazaar.js";
 import {x402Enabled, decodeX402, executeX402, x402RequiredResponse, x402ExecutionResponse, checkX402BaseChain} from "./x402-v2.js";
 import {isA2ATrial, a2aTrialInput, a2aTrialDiscovery, a2aTrialStatusRequest, A2A_TRIAL_URI,
@@ -2133,6 +2134,7 @@ function directV1OpenApiPaths() {
         }
       }
     };
+    describePayment(paths[endpoint].post, endpoint);
   }
   return paths;
 }
@@ -16844,7 +16846,11 @@ export async function handleRequest(request, env = {}, ctx = {}) {
   const snapshot = await snapshotAssetResponse(request, env);
   if (snapshot) return snapshot;
   const response = await handleRequestWithBilling(request, env, ctx);
-  return mcpAgentAdmissionResponse(request, await firstCallResponse(request, response, agentProfile(request, env), env));
+  const profile = agentProfile(request, env);
+  const publicRest = isPublicPaidRest(request, profile, env);
+  const guided = await firstCallResponse(request, response, profile, env, publicRest);
+  const result = await mcpAgentAdmissionResponse(request, guided);
+  return publicRest ? paidRestCors(request, result) : result;
 }
 
 async function handleRequestWithBilling(request, env = {}, ctx = {}) {

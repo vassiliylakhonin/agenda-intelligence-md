@@ -986,3 +986,163 @@ test("configured RPC confirmation outage preserves hash and never releases or re
     assert.ok(!JSON.stringify(body).includes("private"));
   }finally{globalThis.fetch=prior;}
 });
+
+const paidRoutes = [
+  ["agent_output_verification", "output-verification", "/v1/agent-output/verification"],
+  ["agentic_interaction_trust", "interaction-trust", "/v1/agentic-interaction/trust"],
+  ["gulf_maritime_exposure", "gulf-maritime-exposure", "/v1/gulf-maritime/exposure"],
+  ["market_entry_readiness", "kazakhstan-market-entry-readiness", "/v1/market-entry/readiness"],
+  ["critical_minerals_due_diligence", "critical-minerals-due-diligence", "/v1/critical-minerals/due-diligence"],
+  ["dual_use_technology_export", "dual-use-technology-export", "/v1/dual-use/technology-export"],
+  ["m2m_escrow_arbiter", "m2m-escrow-arbiter", "/v1/m2m-escrow/evaluate-dispute"],
+];
+const buyer = "https://buyer.example";
+const preflight = {
+  method: "OPTIONS",
+  headers: { Origin: buyer, "Access-Control-Request-Method": "POST",
+    "Access-Control-Request-Headers": "content-type,payment-signature,x-payment-trace-id" },
+};
+function checkCors(response, status, ...names) {
+  assert.equal(response.status, status);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.equal(response.headers.has("access-control-allow-credentials"), false);
+  const exposed = response.headers.get("access-control-expose-headers")?.toLowerCase().split(/,\s*/);
+  for (const name of names) {
+    assert.ok(response.headers.has(name), name);
+    assert.ok(exposed.includes(name), name);
+  }
+}
+
+for (const [profile, host, path] of paidRoutes) {
+  test(profile + " canonical browser POST covers preflight, quote, pending, delivery and replay", async t => {
+    const env = { ...environment(), AGENT_PROFILE: profile };
+    const origin = "https://" + host + ".agendamcp.dpdns.org";
+    const endpoint = origin + path;
+    const amount = profile === "m2m_escrow_arbiter" ? 0.05 : 0.01;
+    const refusal = network({ invalid: true });
+    const mock = network({ amount: String(amount * 1e6), pending: true });
+    const transport = t.mock.method(globalThis, "fetch", refusal.fetch);
+    const call = (init, target = endpoint) => handleRequest(new Request(target, init), env);
+    const pre = await call(preflight);
+    checkCors(pre, 204);
+    assert.match(pre.headers.get("access-control-allow-methods"), /POST/);
+    const allowed = pre.headers.get("access-control-allow-headers").toLowerCase().split(/,\s*/);
+    for (const h of ["payment-signature", "content-type", "x-payment-trace-id"]) assert.ok(allowed.includes(h));
+    assert.doesNotMatch(allowed.join(), /authorization|cookie|production-key|stats-token/);
+
+    const manifest = await (await call({}, origin + "/.well-known/x402")).json();
+    const resource = manifest.resources.find(r => r.url === endpoint);
+    const body = JSON.stringify(resource.extensions.bazaar.info.input.body);
+    const headers = { origin: buyer, "content-type": "application/json" };
+    const post = () => call({ method: "POST", headers, body });
+    const quote = await post();
+    const trace = ["x-payment-trace-id", "x-payment-attempt-id"];
+    checkCors(quote, 402, "payment-required", ...trace);
+    const challenge = decodeX402(quote.headers.get("payment-required"));
+    assert.deepEqual(challenge.accepts, resource.accepts);
+    const data = await quote.json();
+    assert.equal(data.x402Version, challenge.x402Version);
+    assert.equal(data.x402.version, "2.0");
+    assert.equal(data.x402.amount_raw, challenge.accepts[0].amount);
+    assert.match(data.x402.how_to_pay, /PAYMENT-REQUIRED.*PAYMENT-SIGNATURE.*PAYMENT-RESPONSE/);
+    assert.doesNotMatch(data.x402.how_to_pay, /Send transfer|X-Payment-Tx|personal_sign/);
+    assert.match(data.x402.legacy_recovery, /X-Payment-Tx.*X-Payment-Signature/);
+    assert.equal(data.first_call.automatic_payment, false);
+    assert.equal(refusal.counts.verify, 0);
+
+    headers["x-payment-trace-id"] = quote.headers.get("x-payment-trace-id");
+    headers["payment-signature"] = encodeX402(payload(new Request(endpoint, { method: "POST" }), amount));
+    const refused = await post();
+    checkCors(refused, 402, "payment-response", ...trace);
+    const rejection = await refused.json();
+    assert.equal(rejection.code, "payment_not_verified");
+    assert.equal(rejection.first_call.payment_continuation.proof.scheme, "x402_v2");
+    assert.match(rejection.first_call.payment_continuation.instruction, /Stop and review/);
+    assert.equal(refused.headers.has("payment-required"), false);
+    assert.deepEqual(refusal.counts, { verify: 1, settle: 0 });
+    // Use a fresh simulated chain for the independent pending-settlement case.
+    transport.mock.mockImplementation(mock.fetch);
+    const pending = await post();
+    checkCors(pending, 503, "payment-response", ...trace);
+    assert.equal((await pending.json()).code, "x402_settlement_pending");
+    assert.equal(decodeX402(pending.headers.get("payment-response")).success, false);
+    assert.equal(pending.headers.has("payment-required"), false);
+    mock.state.confirmed = true;
+    const result = await post(), replay = await post();
+    for (const res of [result, replay]) {
+      checkCors(res, 200, "payment-response", "x-payment-replayed", ...trace);
+      assert.equal(res.headers.get(trace[0]), headers[trace[0]]);
+      assert.equal(decodeX402(res.headers.get("payment-response")).transaction, tx);
+    }
+    assert.equal(result.headers.get("x-payment-replayed"), "0");
+    assert.equal(replay.headers.get("x-payment-replayed"), "1");
+    assert.deepEqual(await replay.json(), await result.json());
+    assert.deepEqual(mock.counts, { verify: 1, settle: 1 });
+  });
+}
+
+test("OpenAPI describes paid recovery only for the seven canonical REST paths", async () => {
+  const api = await (await handleRequest(new Request("https://example.test/api/openapi.json"), environment())).json();
+  const described = Object.keys(api.paths).filter(p => api.paths[p].post?.responses?.[402]?.headers?.["PAYMENT-REQUIRED"]);
+  assert.deepEqual(described.sort(), paidRoutes.map(r => r[2]).sort());
+  for (const path of described) {
+    const {parameters, responses} = api.paths[path].post;
+    assert.ok(parameters.some(p => p.name === "PAYMENT-SIGNATURE" && p.in === "header" && !p.required));
+    assert.ok(responses[200].headers["X-Payment-Replayed"]);
+    assert.ok(responses[402].headers["PAYMENT-RESPONSE"]);
+    assert.match(responses[503].description, /identical URL, body and authorization/);
+    for (const status of [200, 402, 503]) {
+      assert.ok(responses[status].headers["X-Payment-Trace-Id"]);
+      if (status !== 402) assert.ok(responses[status].headers["PAYMENT-RESPONSE"]);
+    }
+  }
+});
+
+test("new CORS and payment instructions exclude aliases, CIS, credentials and legacy deployments", async () => {
+  const canonical = "https://output-verification.agendamcp.dpdns.org" + paidRoutes[0][2];
+  const post = (endpoint, extra = {}, settings = {}, body = input) => handleRequest(new Request(endpoint, {
+    method: "POST", headers: { origin: buyer, "content-type": "application/json", ...extra }, body: JSON.stringify(body),
+  }), { ...environment(), ...settings });
+  for (const name of ["cookie", "authorization", "x-production-key", "x-stats-token", "x-api-key"]) {
+    const r = await post(canonical, {[name]: "synthetic"});
+    assert.equal(r.headers.has("access-control-allow-origin"), false);
+  }
+  for (const response of [
+    await post(url), await post(canonical + "?test=1"), await post(canonical, {}, { X402_STANDARD: "0" }),
+    await post(canonical, {}, { AGENT_PROFILE: "gulf_maritime_exposure" }),
+  ]) {
+    assert.equal(response.status, 402);
+    assert.equal(response.headers.has("access-control-allow-origin"), false);
+    assert.equal((await response.json()).x402.version, "1.0");
+  }
+  const cis = "https://cis-secondary-sanctions.agendamcp.dpdns.org";
+  const env = { AGENT_PROFILE: "cis_secondary_sanctions" };
+  const manifest = await (await handleRequest(new Request(cis + "/.well-known/x402"), {...environment(), ...env})).json();
+  const resource = manifest.resources[0];
+  const response = await post(resource.url, {}, env, resource.extensions.bazaar.info.input.body);
+  assert.equal(response.status, 402);
+  assert.equal(response.headers.has("access-control-allow-origin"), false);
+  assert.equal((await response.json()).x402.version, "1.0");
+});
+
+test("production auth, administrative URLs and legacy preflight retain their prior policy", async () => {
+  const trust = "https://interaction-trust.agendamcp.dpdns.org/v1/agentic-interaction/trust";
+  const locked = { ...environment(), AGENT_PROFILE: "agentic_interaction_trust", AGENTIC_INTERACTION_TRUST_API_KEY: "fixture" };
+  const response = await handleRequest(new Request(trust, preflight), locked);
+  assert.match(response.headers.get("access-control-allow-headers"), /authorization/);
+  const denied = await handleRequest(new Request(trust, {
+    method: "POST", headers: { origin: buyer, "content-type": "application/json" }, body: "{}",
+  }), locked);
+  assert.equal(denied.status, 401);
+  assert.equal(denied.headers.has("payment-required"), false);
+
+  const host = "https://output-verification.agendamcp.dpdns.org";
+  const legacy = await handleRequest(new Request(host + paidRoutes[0][2], {
+    method: "OPTIONS", headers: {...preflight.headers, "Access-Control-Request-Headers": "x-payment-tx,x-payment-signature"},
+  }), environment());
+  assert.match(legacy.headers.get("access-control-allow-headers"), /x-payment-tx/);
+  for (const path of ["/stats", "/v1/settle", "/mcp/agent", "/v1/agent-output/pre-action-check"]) {
+    const r = await handleRequest(new Request(host + path, preflight), environment());
+    assert.notEqual(r.headers.get("access-control-allow-methods"), "POST, OPTIONS");
+  }
+});

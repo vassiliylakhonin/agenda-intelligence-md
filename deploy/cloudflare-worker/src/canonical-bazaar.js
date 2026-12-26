@@ -4,11 +4,13 @@ import { WORKED_EXAMPLES } from "./worked-examples.js";
 import { isOutputVerificationBazaarRequest, withOutputVerificationBazaar } from "./output-verification-bazaar.js";
 
 const OV = {
+  publicRest: true,
   profile: "agent_output_verification",
   url: "https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification",
 };
 const SPECIALISTS = [
   {
+    publicRest: true,
     profile: "agentic_interaction_trust",
     url: "https://interaction-trust.agendamcp.dpdns.org/v1/agentic-interaction/trust",
     serviceName: "Agenda Interaction Trust",
@@ -16,6 +18,7 @@ const SPECIALISTS = [
     tags: ["agent-interaction", "evidence-review", "authority-evidence"],
   },
   {
+    publicRest: true,
     profile: "gulf_maritime_exposure",
     url: "https://gulf-maritime-exposure.agendamcp.dpdns.org/v1/gulf-maritime/exposure",
     serviceName: "Agenda Gulf Maritime Exposure",
@@ -23,6 +26,7 @@ const SPECIALISTS = [
     tags: ["maritime", "voyage-evidence", "evidence-review"],
   },
   {
+    publicRest: true,
     profile: "market_entry_readiness",
     tool: "kazakhstan_market_entry_readiness",
     url: "https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/v1/market-entry/readiness",
@@ -32,6 +36,7 @@ const SPECIALISTS = [
     outputFields: ["gate_decision", "readiness_label", "human_review_required", "authorization_granted"],
   },
   {
+    publicRest: true,
     profile: "critical_minerals_due_diligence",
     url: "https://critical-minerals-due-diligence.agendamcp.dpdns.org/v1/critical-minerals/due-diligence",
     serviceName: "Agenda Critical Minerals Due Diligence",
@@ -47,6 +52,7 @@ const SPECIALISTS = [
     tags: ["counterparty-evidence", "cis", "evidence-review"],
   },
   {
+    publicRest: true,
     profile: "dual_use_technology_export",
     url: "https://dual-use-technology-export.agendamcp.dpdns.org/v1/dual-use/technology-export",
     serviceName: "Agenda Dual Use Export Evidence Review",
@@ -56,6 +62,7 @@ const SPECIALISTS = [
     outputSection: ["export_risk_triage", ["status", "factual_verification_performed", "human_review_required"]],
   },
   {
+    publicRest: true,
     profile: "m2m_escrow_arbiter",
     tool: "m2m_escrow_arbitration_ruling",
     url: "https://m2m-escrow-arbiter.agendamcp.dpdns.org/v1/m2m-escrow/evaluate-dispute",
@@ -67,6 +74,12 @@ const SPECIALISTS = [
   },
 ];
 const CANONICAL = [OV, ...SPECIALISTS];
+
+// Browser access is a separate opt-in. New listings stay discovery-only.
+const publicRest = CANONICAL.filter(item => item.publicRest);
+export const publicRestProfile = url => publicRest.find(item => item.url === url)?.profile;
+const publicRestPaths = new Set(publicRest.map(item => new URL(item.url).pathname));
+export const isPublicRestPath = path => publicRestPaths.has(path);
 
 export function canonicalBazaarProfile(request) {
   if (isOutputVerificationBazaarRequest(request)) return OV.profile;
