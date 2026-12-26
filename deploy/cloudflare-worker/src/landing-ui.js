@@ -457,6 +457,13 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
     ${browserCheckout ? '<a class="primary-action" href="#profile-console">Check for $0.01 USDC with a wallet</a>' : ''}
   </div>
   <p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>`}
+  ${profile === 'agent_output_verification' && origin === OUTPUT_CHECKOUT_ORIGIN ? `<section class="card" id="independent-paid-verification" aria-labelledby="independent-paid-verification-title">
+    <h2 id="independent-paid-verification-title">Independently paid and delivered on Base</h2>
+    <p>Two independent testers each paid 0.01 USDC and received HTTP 200 on the Output Verification REST endpoint (26 December 2026, Almaty time).</p>
+    <ul><li><a href="https://resolvebots.com/x402-trust-index/resources/paid-vassiliy-lakhonin-agent-output-verification">ResolveBots: 86/100, paid output observed</a> · <a href="https://basescan.org/tx/0xb65484032cb00183d3bbb87d52751affe857647d8313c99d28e6b785ae111f2d">On-chain receipt</a></li>
+    <li><a href="https://vet402.com/observatory/e/71bbb032-07ee-455b-8846-f46a6127d603">Vet402: latest test delivered, HTTP 200</a> · <a href="https://basescan.org/tx/0x663466923aa26e2642a1aeda3c71ba5ebe21fd7ee3b8e9d7066809e25e49a4fe">On-chain receipt</a></li></ul>
+    <p>These are independently funded paid tests, not endorsements or proof of organic demand. The results apply to this REST endpoint only, not the browser wallet flow or other Agenda APIs. Human review is still required.</p>
+  </section>` : ''}
   ${counterpartyLookup ? `<section class="card" id="counterparty-lookup-guide" aria-labelledby="counterparty-lookup-title">
     <h2 id="counterparty-lookup-title">Check one counterparty name</h2>
     <p>Separate from the shipment dossier review. This free lookup uses a dated public-list snapshot when available and consumes no trial attempt. It returns possible name matches and the snapshot date when the source answers.</p>

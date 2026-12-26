@@ -155,3 +155,24 @@ test('actual Wrangler keepNames browser script initializes on canonical paid pag
   assert.equal(requests[0].init.headers['PAYMENT-SIGNATURE'],undefined);
   assert.match(elements['profile-status'].textContent,/EVM wallet/);
 });
+
+// Independent receipts are historical REST observations, never a fleet-wide or browser-payment claim.
+test('independent paid test evidence is visible only on canonical Output Verification HTML', async () => {
+  const env = {AGENT_PROFILE:'agent_output_verification',BILLING_MODE:'pay_per_call',WORKER_FREE_TRIAL:'1',X402_STANDARD:'1',VIZIER_DISABLED:'1',PAYMENT_LEDGER:memoryD1()};
+  const page = await handleRequest(new Request(origin,{headers:{accept:'text/html'}}),env);
+  const html = await page.text();
+  assert.equal(page.status,200);
+  assert.match(html,/id="independent-paid-verification"/);
+  assert.match(html,/ResolveBots: 86\/100, paid output observed/);
+  assert.match(html,/Vet402: latest test delivered, HTTP 200/);
+  assert.match(html,/https:\/\/basescan\.org\/tx\/0xb65484032cb00183d3bbb87d52751affe857647d8313c99d28e6b785ae111f2d/);
+  assert.match(html,/https:\/\/basescan\.org\/tx\/0x663466923aa26e2642a1aeda3c71ba5ebe21fd7ee3b8e9d7066809e25e49a4fe/);
+  assert.match(html,/not the browser wallet flow or other Agenda APIs/);
+  assert.match(html,/not endorsements or proof of organic demand/);
+  const other = await handleRequest(new Request('https://interaction-trust.agendamcp.dpdns.org/',{headers:{accept:'text/html'}}),{...env,AGENT_PROFILE:'agentic_interaction_trust'});
+  assert.equal(other.status,200);
+  assert.doesNotMatch(await other.text(),/id="independent-paid-verification"/);
+  const json = await handleRequest(new Request(origin,{headers:{accept:'application/json'}}),env);
+  assert.equal(json.status,200);
+  assert.doesNotMatch(await json.text(),/independent-paid-verification/);
+});
