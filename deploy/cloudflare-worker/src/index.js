@@ -15,6 +15,7 @@ import { RESEARCH_PORTFOLIO_PATH, researchPortfolioHtml } from './research-portf
 import { EFFECT_ACCEPTANCE_CASE_PATH, effectAcceptanceCaseHtml } from './agent-effect-case.js';
 import { AGENT_SECURITY_GATEWAY_CASE_PATH, agentSecurityGatewayCaseHtml } from './agent-security-gateway-case.js';
 import { AGENDA_PUBLIC_ORIGIN, AGENDA_OVERVIEW_PATH, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
+import { WORKFLOW_CATALOGUE_PATH, workflowCatalogueHtml } from './workflow-catalogue.js';
 import { PUBLIC_HOME_VARY, wantsPublicHomeHtml } from './public-home-negotiation.js';
 import { publishedCaseCatalog, publishedCaseGuide } from './public-research-cases.js';
 import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
@@ -15669,7 +15670,7 @@ function sitemapXml(request, env) {
   const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
   const profile = agentProfile(request, env);
   const paths = profile === 'agenda'
-    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, WORKFLOW_CATALOGUE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
     : profile === 'gulf_maritime_exposure' && origin === GULF_EVIDENCE_ORIGIN
       ? ['/', GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH]
       : ['/'];
@@ -17157,6 +17158,19 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       }
     });
   }
+  if ([WORKFLOW_CATALOGUE_PATH, WORKFLOW_CATALOGUE_PATH + "/"].includes(url.pathname)) {
+    if (agentProfile(request, env) !== "agenda") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    if (url.origin !== AGENDA_PUBLIC_ORIGIN || url.pathname.endsWith("/")) {
+      return Response.redirect(AGENDA_PUBLIC_ORIGIN + WORKFLOW_CATALOGUE_PATH + url.search, 308);
+    }
+    return htmlResponse(request.method === "HEAD" ? null : workflowCatalogueHtml({origin: AGENDA_PUBLIC_ORIGIN, escapeHtml}), 200, {
+      "cache-control": "public, max-age=300",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    });
+  }
   if (url.pathname === AGENT_SECURITY_GATEWAY_CASE_PATH || url.pathname === AGENT_SECURITY_GATEWAY_CASE_PATH + "/") {
     if (agentProfile(request, env) !== "agenda") return new Response(null, {status:404});
     if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
@@ -17386,6 +17400,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     guide += `\n\n## Browse public projects without running an evaluation\n- [Public AI evidence, agent governance and Middle Corridor project directory](${AGENDA_PUBLIC_ORIGIN}${PROJECT_DIRECTORY_PATH})\n`;
     if (profile === "agenda") {
       guide += `\n\n## Research and project inquiries\n- [Vassiliy Lakhonin: AI evidence review, agent authorization and Middle Corridor research](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}) — public projects and contact for research or implementation.\n`;
+      guide += `- [Self-service n8n audit workflow catalogue](${AGENDA_PUBLIC_ORIGIN}${WORKFLOW_CATALOGUE_PATH}) — external marketplace listings for offline reconciliation and manual evidence review.\n`;
       guide += `- [Copper shipment evidence: a synthetic teaching case](${AGENDA_PUBLIC_ORIGIN}${COPPER_CASE_PATH}) — publication does not authorize any shipment or purchase.\n`;
     }
     else {
