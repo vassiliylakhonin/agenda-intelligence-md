@@ -338,12 +338,12 @@ export async function readDeploymentGrant(environment = process.env) {
   }
 }
 
-export function omitCronTriggers(toml, preserveOutputSchedule = false) {
+export function omitCronTriggers(toml) {
   let inTriggerTable = false;
   return toml.split("\n").filter((line) => {
     const header = line.trim();
     if (/^\[\[?\s*[a-z0-9_"'-]/i.test(header)) {
-      inTriggerTable = /^\[\s*(?:env\.[a-z0-9-]+\.)?triggers\s*\]\s*(?:#.*)?$/.test(header) && !(preserveOutputSchedule && header === "[env.agent-output-verification.triggers]");
+      inTriggerTable = /^\[\s*(?:env\.[a-z0-9-]+\.)?triggers\s*\]\s*(?:#.*)?$/.test(header);
     }
     return !inTriggerTable;
   }).join("\n");
@@ -355,7 +355,9 @@ export function omitCronTriggers(toml, preserveOutputSchedule = false) {
 // in the source file. All other target sections stay untouched.
 export function outputStrictDeployConfig(toml) {
   let inOutputD1 = false;
-  return omitCronTriggers(toml, true).split("\n").filter(line => {
+  // An absent crons property preserves the existing schedules. An explicit
+  // array makes Wrangler PUT /schedules again, even for the same cron.
+  return omitCronTriggers(toml).split("\n").filter(line => {
     const header = line.trim();
     if (/^\[\[?\s*[a-z0-9_"'-]/i.test(header))
       inOutputD1 = header === "[[env.agent-output-verification.d1_databases]]";
@@ -363,8 +365,8 @@ export function outputStrictDeployConfig(toml) {
   }).join("\n");
 }
 
-// Reconcile the exact previously observed schedule, not a new schedule.
-// Strict deployment must still abort if a dashboard operator changes it.
+// Confirm the exact previously observed schedule; never write it.
+// Strict deployment must still fail if the schedule differs before or after.
 export async function assertOutputCronUnchanged(fetchImpl = fetch, env = process.env) {
   const account = env.CLOUDFLARE_ACCOUNT_ID;
   const token = env.CLOUDFLARE_API_TOKEN;
@@ -378,7 +380,7 @@ export async function assertOutputCronUnchanged(fetchImpl = fetch, env = process
   const value = await response.json();
   const schedules = value?.result?.schedules;
   if (value.success !== true || !Array.isArray(schedules) || schedules.length !== 1 || schedules[0]?.cron !== OUTPUT_EXISTING_CRON)
-    throw new Error("Output Verification live schedule differs from the reviewed configuration; refusing deployment.");
+    throw new Error("Output Verification live schedule differs from the reviewed configuration; stopping deployment workflow.");
 }
 
 export async function withPreservedCronConfig(deploy, env = undefined, checkOutputCron = assertOutputCronUnchanged) {
@@ -392,7 +394,13 @@ export async function withPreservedCronConfig(deploy, env = undefined, checkOutp
   const file = await open(temporary, "wx", 0o600);
   try {
     await file.writeFile(config);
-    return await deploy(fileURLToPath(temporary));
+    try {
+      return await deploy(fileURLToPath(temporary));
+    } finally {
+      // Even a failed Wrangler command may have partially deployed. Do not
+      // report a successful workflow without independently checking the cron.
+      if (output) await checkOutputCron();
+    }
   } finally {
     await file.close();
     await rm(temporary, { force: true });
