@@ -25,7 +25,7 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Agenda Intelligence",
-    "shortDescription": "Lint claim-to-source evidence packets before review",
+    "shortDescription": "Review AI evidence packets",
     "longDescription": "Agenda Intelligence checks claims against supplied excerpts and provides local review workflows for agent payment recovery evidence, action-to-outcome correlation and benchmark comparability. It neither pays or executes actions nor establishes factual truth. Human review is required.",
     "developerName": "Vassiliy Lakhonin",
     "category": "Engineering",
@@ -38,8 +38,7 @@
     "defaultPrompt": [
       "Use agenda-intelligence to analyze this strategic-risk question with explicit evidence boundaries.",
       "Use source-ingest to normalize this document into a structured source record.",
-      "Use the Agenda Intelligence MCP tools to validate, audit, or score this memo.",
-      "Use agent-evidence-assurance to review an AI agent payment timeout, duplicate action evidence, or a benchmark improvement claim without external actions."
+      "Use agent-evidence-assurance to review payment recovery, duplicate effects or benchmark claims without external actions."
     ],
     "screenshots": []
   }
