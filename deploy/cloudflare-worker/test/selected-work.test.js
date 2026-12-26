@@ -22,6 +22,25 @@ test('selected work page is crawlable and has three specific evidence-backed wor
   assert.equal((await get(SELECTED_WORK_PATH,'POST')).status,405);
   assert.equal((await get(SELECTED_WORK_PATH,'GET',{AGENT_PROFILE:'agent_output_verification'},'https://output-verification.agendamcp.dpdns.org')).status,404);
 });
+test('published DOI citations remain bounded and present on the existing related pages',async()=>{
+  const effect='https://doi.org/10.5281/zenodo.25661816';
+  const vizier='https://doi.org/10.5281/zenodo.25662451';
+  const power='https://doi.org/10.5281/zenodo.25662601';
+  const read=async(path)=>{const r=await get(path);assert.equal(r.status,200);return r.text();};
+  const portfolio=await read(SELECTED_WORK_PATH);
+  for(const doi of [effect,vizier,power]) assert.ok(portfolio.includes('href="'+doi+'"'),doi);
+  assert.deepEqual(JSON.parse(portfolio.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]).citation,[effect,vizier,power]);
+  for(const [path,doi,phrases] of [
+    ['/research/agent-effect-acceptance',effect,['AI-assisted synthetic evidence artifact','not a production audit or certification']],
+    ['/research/ai-agent-security-gateway',vizier,['12 of 12 synthetic cases','actual SDK v0.5.18','distinct from this page’s 20-case benchmark','does not certify a live system']],
+    ['/research/data-center-power-readiness-kazakhstan-memphis',power,['v1.0','11 source-ledger records','18 regression tests','review_required','not readiness or maturity scores']]
+  ]){
+    const html=await read(path);assert.ok(html.includes('href="'+doi+'"'));for(const phrase of phrases)assert.ok(html.includes(phrase),phrase);
+    assert.ok(html.includes('https://orcid.org/0000-0002-7967-8150'));
+    const json=html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s);if(json)assert.equal(JSON.parse(json[1]).citation,doi);
+    assert.equal((await get(path,'POST')).status,405);
+  }
+});
 test('selected work appears in public discovery only as a readable artifact',async()=>{
   for(const path of ['/project-directory','/sitemap.xml','/llms.txt']) {
     const r=await get(path);assert.equal(r.status,200);assert.ok((await r.text()).includes(SELECTED_WORK_PATH),path);
