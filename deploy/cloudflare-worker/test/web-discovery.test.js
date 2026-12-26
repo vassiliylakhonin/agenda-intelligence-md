@@ -31,8 +31,8 @@ test('project directory has crawlable links and no interactions or scripts to di
   assert.match(html, /<a class="skip" href="#main-content">Skip to content<\/a>[\s\S]*<main id="main-content">/);
   const aiChecks = html.match(/<section><h2>AI output and approval checks<\/h2>([\s\S]*?)<\/section>/)?.[1];
   assert.ok(aiChecks);
-  assert.ok(aiChecks.includes('href="https://huggingface.co/spaces/Vassilbek/ai-agent-evidence-lab"'));
-  assert.ok(aiChecks.includes('href="https://huggingface.co/datasets/Vassilbek/ai-evidence-evaluation-fixtures"'));
+  assert.ok(aiChecks.includes('href="https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab"'));
+  assert.ok(aiChecks.includes('href="https://huggingface.co/datasets/vassiliylakhonin/ai-evidence-evaluation-fixtures"'));
   assert.match(aiChecks, /24 synthetic regression fixtures\. No live evaluations or agent actions\./);
   const paths = PUBLIC_PROJECT_GROUPS.flatMap(([,group]) => group.map(([,url]) => url));
   assert.equal(new Set(paths).size,paths.length);
