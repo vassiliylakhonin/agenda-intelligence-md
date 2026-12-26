@@ -19,6 +19,7 @@ import { PUBLIC_HOME_VARY, wantsPublicHomeHtml } from './public-home-negotiation
 import { publishedCaseCatalog, publishedCaseGuide } from './public-research-cases.js';
 import { DONOR_EVIDENCE_PATH, donorEvidenceHtml, donorEvidenceReplay, donorEvidenceCsv, donorEvidenceGuide, donorEvidenceCatalog, donorEvidenceEntity } from './donor-report-evidence-case.js';
 import { PAYMENT_RECOVERY_CASE_PATH, paymentRecoveryCaseHtml, paymentRecoveryEvidence, paymentRecoveryCaseGuide, paymentRecoveryCaseCatalog, paymentRecoveryCaseEntity } from './payment-recovery-case.js';
+import { SELECTED_WORK_PATH, selectedWorkHtml, selectedWorkGuide, selectedWorkCatalog } from './selected-work.js';
 import { AKTAU_FINANCING_CASE_PATH, aktauFinancingCaseHtml } from './aktau-financing-case.js';
 import { NORTH_SOUTH_CASE_PATH, northSouthCaseHtml } from './north-south-rail-case.js';
 import { mineralPreparationPlan } from './mineral-preparation.js';
@@ -1618,7 +1619,7 @@ function aiCatalog(request, env = {}) {
     updatedAt: DISCOVERY_UPDATED_AT,
     entries: [
       ...(agentProfile(request, env) === "agenda" && origin === AGENDA_PUBLIC_ORIGIN
-        ? [...publishedCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), ...donorEvidenceCatalog(AGENDA_PUBLIC_ORIGIN, host), ...paymentRecoveryCaseCatalog(AGENDA_PUBLIC_ORIGIN, host)] : []),
+        ? [...publishedCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), ...donorEvidenceCatalog(AGENDA_PUBLIC_ORIGIN, host), ...paymentRecoveryCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), selectedWorkCatalog(AGENDA_PUBLIC_ORIGIN, host)] : []),
       {
         identifier: `urn:air:${host}:agent:agenda-intelligence-md-a2a`,
         displayName: card.name,
@@ -15672,7 +15673,7 @@ function sitemapXml(request, env) {
   const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
   const profile = agentProfile(request, env);
   const paths = profile === 'agenda'
-    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, DONOR_EVIDENCE_PATH, PAYMENT_RECOVERY_CASE_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, DONOR_EVIDENCE_PATH, PAYMENT_RECOVERY_CASE_PATH, SELECTED_WORK_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
     : profile === 'gulf_maritime_exposure' && origin === GULF_EVIDENCE_ORIGIN
       ? ['/', GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH]
       : ['/'];
@@ -17398,6 +17399,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       guide += publishedCaseGuide(AGENDA_PUBLIC_ORIGIN, env.RESEARCH_ENABLED === "1");
       guide += donorEvidenceGuide(AGENDA_PUBLIC_ORIGIN);
       guide += paymentRecoveryCaseGuide(AGENDA_PUBLIC_ORIGIN);
+      guide += selectedWorkGuide(AGENDA_PUBLIC_ORIGIN);
     }
     return new Response(guide, {
       status: 200,
@@ -17682,6 +17684,16 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       return jsonResponse(carecReplayResult(), 200, headers);
     }
     return htmlResponse(request.method === "HEAD" ? null : carecReplayHtml(origin, escapeHtml), 200, headers);
+  }
+
+  if (url.pathname === SELECTED_WORK_PATH || url.pathname === SELECTED_WORK_PATH + "/") {
+    if (deploymentProfile !== "agenda") return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const origin = AGENDA_PUBLIC_ORIGIN;
+    if (origin !== url.origin || url.pathname.endsWith("/")) return Response.redirect(origin + SELECTED_WORK_PATH + url.search, 308);
+    return htmlResponse(request.method === "HEAD" ? null : selectedWorkHtml(origin, escapeHtml, SUPPORT_CONTACT_EMAIL), 200, {
+      "cache-control":"public, max-age=300", "x-content-type-options":"nosniff"
+    });
   }
 
   if ([PAYMENT_RECOVERY_CASE_PATH, PAYMENT_RECOVERY_CASE_PATH + "/", PAYMENT_RECOVERY_CASE_PATH + ".json"].includes(url.pathname)) {

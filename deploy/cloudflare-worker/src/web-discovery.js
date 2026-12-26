@@ -5,6 +5,7 @@ import { AGENT_SECURITY_GATEWAY_CASE_PATH } from './agent-security-gateway-case.
 import { PUBLIC_RESEARCH_CASES, publishedCaseListHtml } from './public-research-cases.js';
 import { DONOR_EVIDENCE_PATH, DONOR_EVIDENCE_TITLE } from './donor-report-evidence-case.js';
 import { PAYMENT_RECOVERY_CASE_PATH, PAYMENT_RECOVERY_CASE_TITLE } from './payment-recovery-case.js';
+import { SELECTED_WORK_PATH } from './selected-work.js';
 
 export const AGENDA_PUBLIC_ORIGIN = 'https://agendamcp.dpdns.org';
 export const AGENDA_OVERVIEW_PATH = '/overview';
@@ -91,6 +92,6 @@ ${agendaNavCss}</style>
 <section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2>${researchEnabled ? '<p><a href="/research">Explore the Central Asia Corridor Research Desk and its published case studies</a>.</p>' : ''}<ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}
 <details><summary>Other tools and experiments</summary><ul><li><a href="/corridor-bankability-screener">Corridor financing scenario demo</a><p>Illustrative inputs only. Not a lender assessment.</p></li><li><a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/">Free trade evidence routing</a><p>Find the specialist review that matches a question.</p></li></ul><p><a href="/.well-known/ai-catalog.json">Full machine-readable service catalog</a></p></details>
-<h2>Hire for a scoped review</h2><p><a href="${RESEARCH_PORTFOLIO_PATH}#freight-handoff-review">Discuss an eCMR exchange acceptance review</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#central-asia-research">Discuss a Central Asia research assignment</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#contact">General inquiries</a>. The public examples are independent. The organisations linked above are not clients or partners.</p>
+<h2>Hire for a scoped review</h2><p><a href="${SELECTED_WORK_PATH}">Selected research and assurance work by Vassiliy Lakhonin</a> · <a href="${RESEARCH_PORTFOLIO_PATH}">Professional background and services</a>.</p><p><a href="${RESEARCH_PORTFOLIO_PATH}#freight-handoff-review">Discuss an eCMR exchange acceptance review</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#central-asia-research">Discuss a Central Asia research assignment</a> · <a href="${RESEARCH_PORTFOLIO_PATH}#contact">General inquiries</a>. The public examples are independent. The organisations linked above are not clients or partners.</p>
 </main><footer><a href="/trust">Scope and limitations</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">Machine-readable guide</a></footer></body></html>`;
 }
