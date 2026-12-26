@@ -92,8 +92,8 @@ test('North–South case description is factual and bankability keeps the existi
 test('all canonical main sitemap entries stay unique, routable and indexable including both recent cases',async()=>{
   const xml=await (await request(origin+'/sitemap.xml')).text();
   const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
-  assert.equal(urls.length,28);assert.equal(new Set(urls).size,28);
-  for(const path of ['/research','/research/central-asia-corridor-exposure-2027','/research/data-center-power-readiness-kazakhstan-memphis','/research/ai-agent-security-gateway','/research/donor-report-evidence-check','/research/shipment-decision-card?lang=zh-Hans'])assert.ok(urls.includes(origin+path),path);
+  assert.equal(urls.length,29);assert.equal(new Set(urls).size,29);
+  for(const path of ['/research','/research/central-asia-corridor-exposure-2027','/research/data-center-power-readiness-kazakhstan-memphis','/research/ai-agent-security-gateway','/research/donor-report-evidence-check','/research/x402-payment-recovery-evidence','/research/shipment-decision-card?lang=zh-Hans'])assert.ok(urls.includes(origin+path),path);
   for(const url of urls){
     const isResearch=new URL(url).pathname==='/research';
     const response=await (isResearch?research(url):request(url));
