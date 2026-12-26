@@ -36,16 +36,16 @@ jobs:
           test "$GITHUB_REF" = refs/heads/main
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
-          printf '%s  %s\n' '3ab68af52562b65718df07ef0bcf9cd14fcfac50c28cf7bddc23cd7274ee4fe4' scripts/agenda_ga_readonly.py | sha256sum --check --status
+          printf '%s  %s\n' '19146d42dd5774e8daa3392a324901046e8b6f45206b89a62d1bc355716b0b89' scripts/agenda_ga_readonly.py | sha256sum --check --status
       - name: Test only offline fixtures
         run: python3 -B -m unittest discover -s tests -p test_agenda_ga_readonly.py -v
 
   read:
-    name: One redacted official GET after owner approval
+    name: Five redacted exact-resource GETs after owner approval
     needs: verify
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md'
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     environment:
       name: agenda-ga-readonly
     steps:
@@ -63,8 +63,24 @@ jobs:
           test "$GITHUB_REF" = refs/heads/main
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
-          printf '%s  %s\n' '3ab68af52562b65718df07ef0bcf9cd14fcfac50c28cf7bddc23cd7274ee4fe4' scripts/agenda_ga_readonly.py | sha256sum --check --status
-      - name: Read exact Agenda version; output only redacted assertions
+          printf '%s  %s\n' '19146d42dd5774e8daa3392a324901046e8b6f45206b89a62d1bc355716b0b89' scripts/agenda_ga_readonly.py | sha256sum --check --status
+      - name: Checkout immutable historical config (no Cloudflare secret access)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ad8a6d3cd4f7b5ea9f9d2aef4ccaa07e792bbeb4
+          path: .agenda-history
+          persist-credentials: false
+      - name: Verify exact historical config and recheck diagnostic source
+        shell: bash
+        run: |
+          test "$(git -C .agenda-history rev-parse HEAD)" = ad8a6d3cd4f7b5ea9f9d2aef4ccaa07e792bbeb4
+          test -z "$(git -C .agenda-history status --porcelain)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet
+          git diff --cached --quiet
+          printf '%s  %s\n' '19146d42dd5774e8daa3392a324901046e8b6f45206b89a62d1bc355716b0b89' scripts/agenda_ga_readonly.py | sha256sum --check --status
+          printf '%s  %s\n' '87385c1efe05b74d25580fe24a28c4c26594c8cbecc02e8662e5863fbff9bb0c' .agenda-history/deploy/cloudflare-worker/wrangler.toml | sha256sum --check --status
+      - name: Read exact active Agenda and compare historical bundle; redacted assertions only
         env:
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
           CLOUDFLARE_AGENDA_READ_TOKEN: ${{ secrets.CLOUDFLARE_AGENDA_READ_TOKEN }}

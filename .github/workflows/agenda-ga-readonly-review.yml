@@ -25,7 +25,7 @@ jobs:
       - name: Confirm exact script digest
         shell: bash
         run: |
-          printf '%s  %s\n' '3ab68af52562b65718df07ef0bcf9cd14fcfac50c28cf7bddc23cd7274ee4fe4' scripts/agenda_ga_readonly.py | sha256sum --check --status
+          printf '%s  %s\n' '19146d42dd5774e8daa3392a324901046e8b6f45206b89a62d1bc355716b0b89' scripts/agenda_ga_readonly.py | sha256sum --check --status
       - name: Check isolated workflow structure
         run: python3 -B -m unittest discover -s tests -p test_agenda_ga_readonly.py -v
       - name: Confirm non-dispatch invocation refuses to use credentials
