@@ -1,0 +1,36 @@
+name: Agenda catalogue release review (offline only)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/agenda-catalogue-release-review.yml
+      - deploy/cloudflare-worker/scripts/agenda-catalogue-release-review.js
+      - deploy/cloudflare-worker/test/agenda-catalogue-release-review.test.js
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # No protected environment, credentials, dispatch, deployment or push trigger.
+    defaults:
+      run:
+        working-directory: deploy/cloudflare-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Verify isolated candidate with fixture transports
+        run: node --test test/agenda-catalogue-release-review.test.js
+      - name: Verify production entry remains hard-disabled
+        shell: bash
+        run: |
+          set +e
+          node scripts/agenda-catalogue-release-review.js --deploy
+          status=$?
+          set -e
+          test "$status" -eq 2
