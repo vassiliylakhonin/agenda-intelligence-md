@@ -175,7 +175,7 @@ test('search-oriented freight case links are crawlable with dated limits and sta
   ].map(async path => {
     const r = await get(root, path); assert.equal(r.status, 200, path); return r.text();
   }));
-  assert.match(directory, /<title>Kazakhstan logistics &amp; Middle Corridor research/);
+  assert.match(directory, /<title>Kazakhstan logistics &amp; Middle Corridor shipping risk/);
   assert.match(directory, /href="\/research\/ecmr-d25a-handoff#kazakhstan-ecmr-status"/);
   assert.match(directory, /historical CAREC figures/);
   assert.match(ecmr, /<title>eCMR XML validation in Kazakhstan:/);
