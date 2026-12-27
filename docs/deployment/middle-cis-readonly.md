@@ -48,7 +48,9 @@ and classifications about:
 - schedule shape (none, precisely the already familiar hourly-at-17 expression,
   or unreviewed); no scheduling change;
 - exact expected custom domains and CIS snapshot route representation;
-- Worker subdomain/preview, observability, compatibility;
+- Worker subdomain/preview, observability, compatibility, and whether pinned
+  Wrangler 4.176.0 would reconcile non-versioned grouping tags (without
+  printing any other tag values);
 - plain/resource descriptors from committed config, reviewed masked secret
   descriptor shapes, named lookup binding, named snapshot export, and EU hold.
 
@@ -62,7 +64,8 @@ verified by version metadata.
 
 Review both actual outputs first. Implement scoped stage/promote adapters with
 the principal-signed Vizier gate and proof of a clean immutable main commit, as
-with Gulf. Inspect actual pinned Wrangler behavior for each profile, especially
+with Gulf. Require that grouping-tag reconciliation would make no write. Inspect actual
+pinned Wrangler behavior for each profile, especially
 named entrypoint and static assets. For CIS, separately verify the approved
 public compact snapshot bytes and hash immediately before staging/activation,
 preserve its source/freshness gates and asset routing, account for scheduled

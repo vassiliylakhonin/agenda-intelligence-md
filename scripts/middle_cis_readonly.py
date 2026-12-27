@@ -21,6 +21,7 @@ ACCOUNT_SHA256 = "69e9a7bb977ce35498bf9c5ac2ab501f56131d4a952246b88ddaae48dfebe8
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "deploy/cloudflare-worker/wrangler.toml"
 ZONE = "agendamcp.dpdns.org"
+TOP_LEVEL_NAME = "agenda-intelligence-a2a"
 TARGETS = {
     "middle-corridor": {
         "environment": "middle-corridor-deal-risk-gate",
@@ -86,6 +87,7 @@ def path_for(target_name, kind, version=None):
         "deployments": script + "/deployments?per_page=1&page=1",
         "versions": script + "/versions?per_page=1&page=1",
         "worker": "/workers/" + worker,
+        "service": "/services/" + worker,
         "schedules": script + "/schedules",
         "domains": "/domains/records?page=0&per_page=5&service=" + worker + "&environment=production",
         "routes": script + "/routes?show_zonename=true",
@@ -143,7 +145,8 @@ def configuration(raw, target_name):
     target = TARGETS[target_name]
     row = config["env"][target["environment"]]
     if (
-        row["name"] != target["worker"]
+        config["name"] != TOP_LEVEL_NAME
+        or row["name"] != target["worker"]
         or row["main"] != target["entry"]
         or row["workers_dev"] is not True
         or config["compatibility_date"] != "2026-05-22"
@@ -321,6 +324,31 @@ def route_classification(body, target):
     return "other_unreviewed"
 
 
+def service_tag_observation(body, target):
+    # Wrangler 4.176.0 uses /services/<worker> and can PATCH non-versioned
+    # grouping tags during versions upload. Predict exactly that tag update
+    # without disclosing other tag values or treating absent evidence as equal.
+    if not isinstance(body, dict) or not isinstance(body.get("default_environment"), dict):
+        return {"metadata_environment_matches": False, "tag_shape": "malformed", "reconciliation_no_write": False}
+    environment = body["default_environment"]
+    script = environment.get("script")
+    production = environment.get("environment") == "production"
+    if not isinstance(script, dict):
+        return {"metadata_environment_matches": production, "tag_shape": "malformed", "reconciliation_no_write": False}
+    tags = script.get("tags")
+    if tags is None:
+        return {"metadata_environment_matches": production, "tag_shape": "absent", "reconciliation_no_write": False}
+    if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+        return {"metadata_environment_matches": production, "tag_shape": "malformed", "reconciliation_no_write": False}
+    next_tags = [tag for tag in tags if not tag.startswith(("cf:service=", "cf:environment="))]
+    next_tags += ["cf:service=" + TOP_LEVEL_NAME, "cf:environment=" + target["environment"]]
+    return {
+        "metadata_environment_matches": production,
+        "tag_shape": "observed",
+        "reconciliation_no_write": production and tags == next_tags,
+    }
+
+
 def observe(target_name, expected, query):
     target = TARGETS[target_name]
     first = state(query("deployments"), query("versions"))
@@ -376,6 +404,7 @@ def observe(target_name, expected, query):
         "logpush_off": worker.get("logpush") is False,
         "no_tail_consumers": worker.get("tail_consumers") == [],
     }
+    service = service_tag_observation(query("service"), target)
     schedule = classify_schedules(query("schedules"))
     domains = domain_matches(query("domains"), target)
     routes = route_classification(query("routes"), target)
@@ -398,6 +427,7 @@ def observe(target_name, expected, query):
         "live_bindings": live,
         "active_version_bindings": saved,
         "observability": obs,
+        "service_tags": service,
     }
     if target["assets"]:
         named = resources.get("script", {}).get("named_handlers")

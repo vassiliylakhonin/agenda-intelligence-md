@@ -77,6 +77,14 @@ def fixture(name):
         "versions": {"items": [{"id": ACTIVE}]},
         "settings": {"bindings": bindings, "compatibility_date": "2026-05-22", "compatibility_flags": []},
         "worker": worker,
+        "service": {
+            "default_environment": {
+                "environment": "production",
+                "script": {
+                    "tags": [MARK, "cf:service=" + probe.TOP_LEVEL_NAME, "cf:environment=" + target["environment"]]
+                },
+            }
+        },
         "version": version,
         "subdomain": {"enabled": True, "previews_enabled": True},
         "schedules": {"schedules": [{"cron": "17 * * * *"}]},
@@ -114,6 +122,7 @@ class ProbeTests(unittest.TestCase):
                 "deployments",
                 "versions",
                 "worker",
+                "service",
             ):
                 path = probe.path_for(name, kind)
                 self.assertIn(target["worker"], path)
@@ -155,6 +164,8 @@ class ProbeTests(unittest.TestCase):
             self.assertEqual(report["schedule_class"], "hourly_17")
             self.assertTrue(report["custom_domains_match"])
             self.assertTrue(report["observability"]["traces_expected_state_matches"])
+            self.assertTrue(report["service_tags"]["reconciliation_no_write"])
+            self.assertNotIn(MARK, json.dumps(report))
             self.assertTrue(report["live_bindings"]["descriptors_match"])
             self.assertTrue(report["active_version_bindings"]["reviewed_secret_descriptors_match"])
             self.assertEqual(seen[3], ("version", ACTIVE))
@@ -208,6 +219,24 @@ class ProbeTests(unittest.TestCase):
         with self.assertRaises(probe.UnsafeResponse):
             probe.observe("cis-secondary", expected, query)
         self.assertEqual(seen, ["deployments", "versions", "settings"])
+
+    def test_grouping_tag_reconciliation_exact_and_redacted(self):
+        for name, target in probe.TARGETS.items():
+            expected, values = fixture(name)
+            script = values["service"]["default_environment"]["script"]
+            script["tags"].reverse()  # same tags, but Wrangler would reconcile order
+            report = probe.observe(name, expected, lambda k, v=None: values[k])
+            self.assertFalse(report["service_tags"]["reconciliation_no_write"])
+            self.assertNotIn(MARK, json.dumps(report))
+            script.pop("tags")
+            report = probe.observe(name, expected, lambda k, v=None: values[k])
+            self.assertEqual(report["service_tags"]["tag_shape"], "absent")
+            self.assertFalse(report["service_tags"]["reconciliation_no_write"])
+            script["tags"] = [False, MARK]
+            report = probe.observe(name, expected, lambda k, v=None: values[k])
+            self.assertEqual(report["service_tags"]["tag_shape"], "malformed")
+            self.assertFalse(report["service_tags"]["reconciliation_no_write"])
+            self.assertNotIn(MARK, json.dumps(report))
 
     def test_active_latest_drift_and_version_race_are_not_hidden(self):
         expected, values = fixture("middle-corridor")
