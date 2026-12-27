@@ -365,6 +365,16 @@ function contractFor(spec, profile) {
   return MCP_TOOL_CONTRACTS[profile]?.[spec.name] || null;
 }
 
+// The packaged evidence-audit schema documents the stdio/CLI validator.
+// Hosted discovery must instead point to the serving validation operation.
+// Preserve every constraint, identifier, example and the original shared object.
+export function hostedAuditInputSchema(schema, targetTool = "agent_output_verification") {
+  return {...schema, description:
+    "Claim-level evidence audit. Each important claim should be traceable to specific evidence with an explicit support level, uncertainty hook, and risk-if-wrong note. " +
+    `For hosted input preflight, if your MCP connection lists validate_input, call it with {tool: "${targetTool}", input: your claims/evidence object}. Alternatively, POST exactly the {tool,input} wrapper as JSON to /v1/validate-input. ` +
+    "Configured authentication applies. This checks shape only, without evaluation, payment, trial consumption, factual verification or authorization. Use your own authorized evidence."};
+}
+
 function inputSchemaFor(spec, profile) {
   const contract = contractFor(spec, profile);
   if (contract?.inputSchema) return contract.inputSchema;
@@ -441,7 +451,9 @@ export function mcpToolsForProfile(profile, options = {}) {
         `Example: see com.agenda/readiness.example_arguments (synthetic).`,
         access?.authentication === 'bearer_required' ? 'A Bearer access key is required.' : null,
         access?.quota_per_hour ? `Hourly quota ${access.quota_per_hour}; HTTP 429 when exceeded.` : null,
-        free || access?.billing_mode !== "pay_per_call" ? "Base call: free. Configured authentication and hourly limits apply." : `Paid admission: ${evaluationAmount(profile,spec.name)} USDC per call or Pro. ${profile === "agent_output_verification" && spec.name === "agent_output_verification" ? "When trials are enabled, unpaid MCP calls use the shared 5-attempt campaign allowance; never continue to paid automatically." : "See free_trial for the separate campaign allowance."}`, NOT_ADVICE]
+        free || access?.billing_mode !== "pay_per_call" ? "Base call: free. Configured authentication and hourly limits apply." : `Paid admission: ${evaluationAmount(profile,spec.name)} USDC per call or Pro. ${profile === "agent_output_verification" && spec.name === "agent_output_verification" ? access.free_trial
+          ? `When trials are enabled, unpaid MCP calls use the shared ${access.free_trial.attempts_per_network}-attempt campaign allowance; check free_trial_status and never continue to paid automatically.`
+          : "Free trial is not enabled on this deployment; use validate_input for shape only." : "See free_trial for the separate campaign allowance."}`, NOT_ADVICE]
         .filter(Boolean)
         .join(" "),
       inputSchema,
