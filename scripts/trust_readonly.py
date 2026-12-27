@@ -33,6 +33,10 @@ class Denied(Exception):
     pass
 
 
+class UnsafeSecretDescriptor(Exception):
+    """Stop before any further read. Do not include any response data."""
+
+
 def authorized():
     env = os.environ
     sha = env.get("GITHUB_SHA", "")
@@ -229,8 +233,7 @@ def bindings(data, config):
     if isinstance(items, list) and any(
         isinstance(item, dict) and item.get("type") == "secret_text" and set(item) - {"name", "type"} for item in items
     ):
-        # Unexpected payload on a secret descriptor is unsafe. Do not inspect it.
-        raise ValueError
+        raise UnsafeSecretDescriptor
     if not isinstance(items, list) or not all(
         isinstance(item, dict) and all(isinstance(item.get(k), str) and item[k] for k in ("name", "type"))
         for item in items
@@ -242,16 +245,16 @@ def bindings(data, config):
     db = single(config["d1_databases"])
     kv = single(config["kv_namespaces"])
     service = single(config["services"])
-    expected = {db["binding"], kv["binding"], config["version_metadata"]["binding"], service["binding"]}
+    resources = {db["binding"], kv["binding"], config["version_metadata"]["binding"], service["binding"]}
     plain = {k for k, item in indexed.items() if item["type"] == "plain_text"}
     secrets = {k for k, item in indexed.items() if item["type"] == "secret_text"}
-    inventory = (
-        set(indexed) == expected | plain | secrets
-        and plain == set(config["vars"])
+    secret_names_reviewed = (
+        secrets.isdisjoint(resources | set(config["vars"]))
+        # Check only returned names. No inference about missing secrets.
         and secrets <= {"AGENT_CARD_SIGNING_KEY", "STATS_TOKEN"}
     )
-    return {
-        "binding_shapes_match": "absent" if (expected | set(config["vars"])) - indexed.keys() else inventory,
+    reviewed_types = {"plain_text", "secret_text", "d1", "kv_namespace", "version_metadata", "service"}
+    required = {
         "plain_bindings_match": combine(
             binding_match(indexed, k, "plain_text", text=value) for k, value in config["vars"].items()
         ),
@@ -262,6 +265,17 @@ def bindings(data, config):
             indexed, service["binding"], "service", service=service["service"], environment="production"
         ),
     }
+    # No dynamic output keys, inventories, values or counts. These checks
+    # classify only the descriptors returned, never completeness of secrets.
+    categories = {
+        "expected_nonsecret_match": combine(required.values()),
+        "no_extra_plain_descriptors": plain <= set(config["vars"]),
+        "no_extra_resource_descriptors": set(indexed) - plain - secrets <= resources,
+        "binding_types_reviewed": all(item["type"] in reviewed_types for item in items),
+        "no_unreviewed_secret_names": secret_names_reviewed,
+        "secret_descriptor_shapes_valid": True,  # unsafe payloads stopped above
+    }
+    return {**required, **categories, "binding_shapes_match": combine(categories.values())}
 
 
 def diagnose():
@@ -303,6 +317,8 @@ def diagnose():
                 out.update(bindings(data, target))
                 out["compatibility_date_matches"] = compare(data, "compatibility_date", config["compatibility_date"])
                 out["compatibility_flags_match"] = compare(data, "compatibility_flags", [])
+        except UnsafeSecretDescriptor:
+            return {**out, "status": "unverified", "check": "settings", "secret_descriptor_shapes_valid": False}
         except Denied:
             return {
                 "status": "access_denied",

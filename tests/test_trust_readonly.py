@@ -134,6 +134,8 @@ CHECKS = set("""single_active_version dashboard_time_matches active_version_stab
     issues_match logs_match invocation_logs_match log_persistence_matches log_sampling_matches
     log_destinations_match traces_match trace_destinations_match logpush_matches tail_consumers_match
     schedule_matches binding_shapes_match plain_bindings_match database_matches namespace_matches
+    expected_nonsecret_match no_extra_plain_descriptors no_extra_resource_descriptors
+    binding_types_reviewed no_unreviewed_secret_names secret_descriptor_shapes_valid
     metadata_matches service_matches compatibility_date_matches compatibility_flags_match""".split())
 
 
@@ -356,6 +358,8 @@ class TrustTest(unittest.TestCase):
             issues_match="null",
             logs_match=False,
             schedule_matches=False,
+            binding_shapes_match="absent",
+            expected_nonsecret_match="absent",
             database_matches="absent",
             service_matches="absent",
             compatibility_flags_match="absent",
@@ -399,8 +403,108 @@ class TrustTest(unittest.TestCase):
             self.assertEqual(self.count, 2)
         pages = fixture()
         pages[3]["result"]["bindings"].append({"name": "STATS_TOKEN", "type": "secret_text", "text": MARK})
-        self.assertEqual(self.invoke(pages)["check"], "settings")
+        out = self.invoke(pages)
+        self.assertEqual(out["check"], "settings")
+        self.assertIs(out["secret_descriptor_shapes_valid"], False)
+        self.assertNotIn("no_unreviewed_secret_names", out)
+        self.assertNotIn("active_version_stable", out)
         self.assertEqual(self.count, 4)
+
+        # The same reviewed fixture with only the two permitted descriptor keys.
+        pages[3]["result"]["bindings"][-1].pop("text")
+        expected = dict.fromkeys(CHECKS, True)
+        expected["status"] = "zone_routes_unverified"
+        self.assertEqual(self.invoke(pages), expected)
+        self.assertEqual(self.count, 5)
+
+    def test_missing_and_duplicate_bindings_cannot_pass(self):
+        pages = fixture()
+        entries = pages[3]["result"]["bindings"]
+        entries.append(dict(entries[0]))
+        result = self.invoke(pages)
+        self.assertEqual(result["binding_shapes_match"], "ambiguous")
+        self.assertNotIn("no_unreviewed_secret_names", result)
+        self.assertNotIn("expected_nonsecret_match", result)
+        entries.pop()
+        entries.pop(0)
+        result = self.invoke(pages)
+        self.assertEqual(result["binding_shapes_match"], "absent")
+        self.assertEqual(result["expected_nonsecret_match"], "absent")
+        self.assertEqual(result["status"], "unverified")
+        self.assertIs(result["active_version_stable"], True)
+
+    def test_extra_descriptors_are_distinct_and_redacted(self):
+        for kind, extra, failed in (
+            ("plain_text", {"text": MARK}, {"no_extra_plain_descriptors"}),
+            ("secret_text", {}, {"no_unreviewed_secret_names"}),
+            ("kv_namespace", {"namespace_id": MARK}, {"no_extra_resource_descriptors"}),
+            ("version_metadata", {}, {"no_extra_resource_descriptors"}),
+            ("service", {"service": MARK}, {"no_extra_resource_descriptors"}),
+            ("unrecognized", {MARK: MARK}, {"no_extra_resource_descriptors", "binding_types_reviewed"}),
+        ):
+            with self.subTest(kind=kind):
+                pages = fixture()
+                pages[3]["result"]["bindings"].append({"type": kind, "name": MARK, **extra})
+                expected = dict.fromkeys(CHECKS, True)
+                expected.update(dict.fromkeys(failed, False))
+                expected.update(status="mismatch", binding_shapes_match=False)
+                self.assertEqual(self.invoke(pages), expected)
+                self.assertEqual(self.count, 5)
+
+    def test_mixed_extras_and_unknown_observability(self):
+        pages = fixture()
+        obs = pages[1]["result"]["observability"]
+        obs.pop("issues")
+        for group in ("logs", "traces"):
+            obs[group].pop("destinations")
+        pages[3]["result"]["bindings"].extend(
+            [
+                {"type": "secret_text", "name": MARK},
+                {"type": "plain_text", "name": MARK + "2", "text": MARK},
+                {"type": "unrecognized", "name": MARK + "3"},
+            ]
+        )
+        expected = dict.fromkeys(CHECKS, True)
+        expected.update(
+            status="unverified",
+            issues_match="absent",
+            log_destinations_match="absent",
+            trace_destinations_match="absent",
+            binding_shapes_match=False,
+            no_extra_plain_descriptors=False,
+            no_extra_resource_descriptors=False,
+            no_unreviewed_secret_names=False,
+            binding_types_reviewed=False,
+        )
+        self.assertEqual(self.invoke(pages), expected)
+        self.assertEqual(self.count, 5)
+        denied = Response({"message": MARK})
+        denied.status = 403
+        pages[-1] = denied
+        self.assertEqual(
+            self.invoke(pages),
+            {"status": "access_denied", "scope_for_separate_review": "trust_individual_workers_metadata_read_only"},
+        )
+
+    def test_unexpected_fields_are_not_extra_descriptors(self):
+        for index, key in enumerate(
+            ("database_matches", "namespace_matches", "metadata_matches", "service_matches", "plain_bindings_match")
+        ):
+            pages = fixture()
+            pages[3]["result"]["bindings"][index][MARK] = MARK
+            expected = dict.fromkeys(CHECKS, True)
+            expected.update(status="mismatch", expected_nonsecret_match=False, binding_shapes_match=False)
+            expected[key] = False
+            self.assertEqual(self.invoke(pages), expected)
+
+    def test_unknown_type_replacing_expected_binding(self):
+        pages = fixture()
+        pages[3]["result"]["bindings"][0]["type"] = MARK
+        out = self.invoke(pages)
+        self.assertIs(out["binding_types_reviewed"], False)
+        self.assertIs(out["no_extra_resource_descriptors"], True)
+        self.assertIs(out["expected_nonsecret_match"], False)
+        self.assertIs(out["binding_shapes_match"], False)
 
     def test_d1_alias_requires_evidence(self):
         for ids, expected in (

@@ -87,8 +87,29 @@ and discards earlier observations. No result authorizes deployment.
 
 The two deployment reads detect a change between samples. They cannot prove
 atomicity, historical version identity from a timestamp, or equivalence of all
-settings. Secret inventory and values are outside the comparison. A successful
-offline test is evidence about the diagnostic only.
+settings. A successful offline test is evidence about the diagnostic only.
+
+## Binding diagnostics
+
+The [script settings response](https://developers.cloudflare.com/api/workers/legacy/scripts/script-and-version-settings/methods/get/)
+can contain descriptors beyond the reviewed bindings. The aggregate
+`binding_shapes_match` now includes the required comparisons below.
+Read the individual checks even when another check is unknown.
+
+| Check | Meaning of a false result |
+| --- | --- |
+| `expected_nonsecret_match` | A required resource or plain binding differs, including unexpected fields on a known descriptor. |
+| `no_extra_plain_descriptors` | A plain binding falls outside the pinned variables. |
+| `no_extra_resource_descriptors` | An additional descriptor outside the plain and secret text groups falls outside the reviewed resources. |
+| `binding_types_reviewed` | A type falls outside this Worker's reviewed set, even if the API supports it. |
+| `no_unreviewed_secret_names` | An observed secret descriptor falls outside the existing allowlist or overlaps a required nonsecret binding. |
+| `secret_descriptor_shapes_valid` | An unexpected payload on a secret descriptor halted further reads. |
+
+These checks cover only returned metadata. Passing membership and shape checks
+cannot prove the presence or completeness of secrets. Missing items and
+duplicate names remain unverified. No names, identifiers, values or counts
+are emitted. An unfamiliar descriptor requires review before any change to
+the allowlist. Missing Issues or destination fields remain independent unknowns.
 
 Run the same isolated fixtures locally with Python 3.11 or newer.
 
