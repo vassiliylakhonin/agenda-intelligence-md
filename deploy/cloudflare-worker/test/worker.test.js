@@ -10335,7 +10335,7 @@ test("landing conversion: each profile has a usable console, v1 curl, honest pri
     const html = landingHtml(new Request(`${origin}/`), { AGENT_PROFILE: profile });
     assert.ok(html.includes(`<link rel="canonical" href="${origin}/">`));
     assert.ok(html.includes(`<meta property="og:url" content="${origin}/">`));
-    assert.ok(html.includes("Missing a tool? POST what you need to /v1/request-capability on any of my workers - free, and I read requests daily and build what's asked."), `${host}: no capability-request CTA`);
+    assert.ok(html.includes("Missing a tool? Submit an explicit, free missing-capability request for operator review. No response or delivery is guaranteed."), `${host}: no capability-request CTA`);
     assert.ok(html.includes('href="/v1/request-capability"'), `${host}: no capability contract link`);
     assert.ok(html.includes(`href="${origin}/.well-known/agent-card.json"`));
     assert.match(html, /onclick="showWorkedExample\(\)/);

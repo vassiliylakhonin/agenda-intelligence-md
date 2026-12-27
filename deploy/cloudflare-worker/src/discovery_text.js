@@ -210,7 +210,7 @@ Hosted machine access: /.well-known/agent-contract.json links same-origin per-to
 
 ## Request a missing capability
 - [Capability-request inbox](https://agendamcp.dpdns.org/v1/request-capability): if the catalog is close to what you need but lacks a tool, POST a structured request ({"capability": "..."}) describing the missing capability; every fleet worker serves the same path. Free, unauthenticated, rate-limited (5 per address per hour, 100 per day fleet-wide); GET the endpoint for the exact contract. Requests are reviewed by the operator on a daily collection cycle; no response is guaranteed. Do not send payment material, secrets or personal data.
-- Missing a tool? POST what you need to /v1/request-capability on any of my workers - free, and I read requests daily and build what's asked.
+- [Find a capability](https://agendamcp.dpdns.org/find-capability): choose a published existing review and inspect its tool, sample and pricing. [Exact-operation JSON contract](https://agendamcp.dpdns.org/find-capability.json): GET choices or POST an exact operation identifier; no evaluation, payment, trial, storage or external request. If no suitable operation exists, voluntarily submit a separate missing-capability request using the intake contract. No response or delivery is guaranteed.
 
 ## Geography Routing Terms
 - Central Asia / Caspian (CA_CASPIAN_TERMS): almaty, azerbaijan, baku, caspian, central asia, georgia, kazakhstan, kyrgyzstan, middle corridor, tajikistan, tashkent, tcita, tcitr, turkmenistan, uzbekistan.
