@@ -246,6 +246,8 @@ jobs:
         run: |
           if [ "$WORKER_ENV" = 'agentic-interaction-trust' ] && [ "$DEPLOY_TARGET" = 'interaction-trust' ]; then
             node scripts/trust-reviewed-deploy.js
+          elif [ "$WORKER_ENV" = 'gulf-maritime-exposure' ] && [ "$DEPLOY_TARGET" = 'gulf-maritime' ]; then
+            node scripts/gulf-version-deploy.js
           elif [ -n "$WORKER_ENV" ]; then
             node scripts/vizier-gated-deploy.js --env "$WORKER_ENV"
           else
