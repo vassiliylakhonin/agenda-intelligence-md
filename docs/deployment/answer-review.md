@@ -1,5 +1,11 @@
 # Answer and sources: a free first review
 
+For explicitly identified numerical report records and source ledgers, the
+[offline report reconciliation example](../../examples/output-verification/report-reconciliation/README.md)
+offers a separate CSV/JSON repair queue. It is not a hosted MCP tool and does
+not consume a trial attempt. Use the text/citation review below for unstructured
+answers and the supplied-record workflow for comparable numeric rows.
+
 Connect to Output Verification `/mcp/output-verification`. Discover tools, call
 `free_trial_status`, then `review_answer` with your own material:
 
