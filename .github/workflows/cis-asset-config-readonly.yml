@@ -1,0 +1,66 @@
+name: CIS asset configuration and public snapshot observation (GET only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed main commit SHA (40 characters)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: existing-worker-fleet-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.run_attempt == '1' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify immutable reviewed probe before credentials
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          printf '%s  %s\n' 'b432498cf069332ef8e6ab6b71befe4e9c6fdd6f0fd52914f1f6191bc49db00c' scripts/cis_asset_preflight.py 'd83a53897053b2f7c5099490773f9016c7cec8f02a5c83f6fce58d4ee96ff90c' scripts/middle_cis_readonly.py 'ef466bef6b872479dc598f9e187f470eec6050912876920823cff66d695bfe87' deploy/cloudflare-worker/wrangler.toml '15281c2a341308a8a95cbc1c7d2220a86bda9f02034255cc6c4babd679964c89' scripts/snapshot_worker_assets.py '05c5dde5f42b198172e95ab46f11af3446e586b9081000daea47150d61c0728c' scripts/verify_sanctions_index.py | sha256sum --check --status
+          python3 -I -B -S tests/test_cis_asset_preflight.py
+          python3 -I -B -S tests/test_middle_cis_readonly.py
+
+  read:
+    needs: verify
+    if: github.run_attempt == '1' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: agent-output-verification-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Reverify source before the protected GET
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          printf '%s  %s\n' 'b432498cf069332ef8e6ab6b71befe4e9c6fdd6f0fd52914f1f6191bc49db00c' scripts/cis_asset_preflight.py 'd83a53897053b2f7c5099490773f9016c7cec8f02a5c83f6fce58d4ee96ff90c' scripts/middle_cis_readonly.py 'ef466bef6b872479dc598f9e187f470eec6050912876920823cff66d695bfe87' deploy/cloudflare-worker/wrangler.toml '15281c2a341308a8a95cbc1c7d2220a86bda9f02034255cc6c4babd679964c89' scripts/snapshot_worker_assets.py '05c5dde5f42b198172e95ab46f11af3446e586b9081000daea47150d61c0728c' scripts/verify_sanctions_index.py | sha256sum --check --status
+      - name: Observe prior CIS version, asset config and exact public bytes (GET only)
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 -I -B -S scripts/cis_asset_preflight.py
