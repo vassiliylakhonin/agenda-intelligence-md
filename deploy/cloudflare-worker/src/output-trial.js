@@ -1,6 +1,6 @@
 import { beginTrialRecovery, abandonTrialRecovery, refundTechnicalTrial, sealTrialResult } from './trial-recovery.js';
 import {technicalRemediation,REMEDIATION_PROFILES} from './remediation.js';
-import { readBoundedJson } from './request-body.js';
+import { readBoundedJson, jsonInputDiagnostics, MAX_JSON_BODY_BYTES } from './request-body.js';
 import { paymentTraceId, paymentTraceResponse } from './payment-trace.js';
 import { tokenHash } from './payment-ledger.js';
 import { trialProfile, trialPath, OUTPUT_TRIAL_PATH, MCP_TRIAL_TOOL, MCP_TRIAL_STATUS_TOOL, MCP_TRIAL_FEEDBACK_TOOL } from './trial-profiles.js';
@@ -162,6 +162,38 @@ export async function reserveOutputTrial(request, env, attempt = crypto.randomUU
     reset_at: limit === 'daily_capacity_exhausted' ? Date.parse(now.slice(0, 10) + 'T00:00:00Z') + 86400000 : null };
 }
 
+// A refused input never reaches reservation or evaluation. Offer only discovery
+// and validation, not a runnable evaluation with substituted evidence.
+function trialInputRecovery(request, terms, parseError = null) {
+  const target = terms.mcp_tool;
+  const diagnostics = parseError ? jsonInputDiagnostics(request,parseError) : null;
+  const instruction = diagnostics?.failure === 'body_too_large'
+    ? `Reduce the request to at most ${MAX_JSON_BODY_BYTES} UTF-8 bytes.`
+    : diagnostics?.failure === 'invalid_utf8'
+      ? 'Encode your JSON request in UTF-8.'
+      : diagnostics?.failure === 'empty_body'
+        ? 'The request body is empty. Serialize your own input object once.'
+        : diagnostics && ['form_urlencoded','multipart'].includes(diagnostics.media_type)
+          ? 'Send a JSON object, not form fields or multipart data.'
+          : diagnostics
+            ? 'Serialize your input as a complete JSON object once; do not send shell quoting or a JSON string containing JSON.'
+            : 'Correct the rejected fields against the published schema; do not invent missing evidence.';
+  const path = new URL(request.url).pathname;
+  const schema_inspection = terms.endpoint ? {method:'GET',path:terms.endpoint}
+    : {method:'POST',path,headers:{'Content-Type':'application/json','MCP-Protocol-Version':'2025-11-25'},
+        body:{jsonrpc:'2.0',id:'inspect-trial-schema',method:'tools/list'}};
+  return {
+    evaluation_performed:false,attempt_consumed:false,payment_required:false,automatic_retry:false,automatic_payment:false,
+    input_recovery:{
+      target_tool:target,schema_inspection,
+      preflight:{endpoint:'/v1/validate-input',method:'POST',mcp_tool:'validate_input',target_tool:target,
+        instruction:'Send {tool: target_tool, input: your corrected input object}. Production authentication still applies. This validates shape only.'},
+      ...(diagnostics?{input_diagnostics:diagnostics}:{}),
+      instruction:instruction+' Inspect the public example and replace illustrative values with your own authorized evidence. Validation consumes no attempt and does not evaluate. Submit a corrected trial explicitly only if you choose to.',
+    },
+  };
+}
+
 export async function handleOutputTrial(request, env, { validate, evaluate, emit, respond, originGroup = () => 'unknown_origin', profile = 'agent_output_verification', readInput = readBoundedJson, allowProductionAuthorization = false, terms = outputTrialTerms(profile, env) }) {
   const attempt = crypto.randomUUID();
   const trace = paymentTraceId(request);
@@ -181,11 +213,13 @@ export async function handleOutputTrial(request, env, { validate, evaluate, emit
     const status = error.status === 413 ? 413 : 400;
     log('payment_rejected', 'invalid_paid_request', status,
       { category: status === 413 ? 'body_too_large' : 'invalid_json', error_count: 1 });
-    return reply({ code: 'invalid_trial_request', error: status === 413 ? 'Request body is too large.' : 'Send a valid JSON object.' }, status);
+    return reply({ code: 'invalid_trial_request', error: status === 413 ? 'Request body is too large.' : 'Send a valid JSON object.',
+      ...trialInputRecovery(request,terms,error) }, status);
   }
   if (checked.errors.length) {
     log('payment_rejected', 'invalid_paid_request', 400, { category: 'schema_validation_failed', error_count: checked.errors.length });
-    return reply({ code: 'invalid_trial_request', errors: checked.errors, ...(checked.remediation?{remediation:checked.remediation}:{}), trial: terms }, 400);
+    return reply({ code: 'invalid_trial_request', errors: checked.errors, ...(checked.remediation?{remediation:checked.remediation}:{}), trial: terms,
+      ...trialInputRecovery(request,terms) }, 400);
   }
   log('request_validated', 'free_trial', null);
   let recovery, client;
