@@ -13824,7 +13824,13 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
         return jsonRpcError(null,-32600,'Trial calls require a string or number request id');
       const args = params.arguments ?? {};
       const unknown = mcpUnknownFields(profile,name,args);
-      if (unknown.length) return respond(id,mcpToolResult({code:'invalid_input',evaluation_performed:false,attempt_consumed:false},true));
+      if (unknown.length) {
+        const published = visibleHostedMcpTools(profile, request, env, outputVerificationPlugin);
+        return respond(id,mcpToolResult({code:'invalid_input',evaluation_performed:false,attempt_consumed:false,
+          payment_required:false,automatic_payment:false,automatic_retry:false,
+          tool_hint:mcpCallRecovery(originFromRequest(request) + path, published, published.find(tool => tool.name === name)),
+          remediation:inputRemediation(unknown,'.well-known/schemas/tools/'+name+'/input.schema.json',{profile})},true));
+      }
       const raw = mcpUsesLegacyRequestWrapper(profile,args,name) ? args.request : args;
       const response = await executeWorkerTrial(request,env,ctx,profile,()=>raw,undefined,undefined,name);
       return respond(id,await mcpTrialEvaluation(request,env,response,true));
@@ -16566,7 +16572,12 @@ async function paidProtocolResponse(request, body, response) {
   const id = typeof body?.id === 'string' || typeof body?.id === 'number' ? body.id : null;
   // Retain payment extension members used by existing signed clients, while providing
   // a valid JSON-RPC error envelope and the original challenge in error.data.
-  return Response.json({...data, jsonrpc:'2.0', id, error:{code:body?.jsonrpc !== '2.0' ? -32600 : data.code === 'invalid_paid_request' ? -32602 : -32000, message:'Request not admitted', data}},
+  const message = data.code === 'invalid_paid_request' && data.free_recheck
+    ? path.startsWith('/mcp')
+      ? 'Input not admitted. Put the selected tool input object in params.arguments; inspect error.data.self_correction and use validate_input before explicitly retrying. No evaluation or payment was performed.'
+      : 'Input not admitted. Inspect error.data.self_correction and use the free validate_input check before explicitly retrying. No evaluation or payment was performed.'
+    : 'Request not admitted';
+  return Response.json({...data, jsonrpc:'2.0', id, error:{code:body?.jsonrpc !== '2.0' ? -32600 : data.code === 'invalid_paid_request' ? -32602 : -32000, message, data}},
     {status:response.status, headers:response.headers});
 }
 
