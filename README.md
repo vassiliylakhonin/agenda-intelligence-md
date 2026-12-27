@@ -2,7 +2,7 @@
 
 # Agenda Intelligence MD
 
-**Catch broken citations, altered quotes, and unsupported numbers in AI output.**
+**AI report acceptance preflight: find missing evidence, altered quotes and mismatched numbers before handoff.**
 
 [**Try the one-claim evidence check**](https://output-verification.agendamcp.dpdns.org/?utm_source=github&utm_medium=referral&utm_campaign=mcp_catalog_readme#one-claim-review) · [**Browse Agenda**](https://agendamcp.dpdns.org/overview) · [**Run locally**](#first-run) · [**Read the Aktau case**](https://agendamcp.dpdns.org/research/aktau-port-financing)
 
@@ -11,6 +11,14 @@ Give it claims and the source excerpts behind them. It flags unresolved referenc
 > **Fictional example:** A source says **120 documents**. The AI answer says **900**. The checker flags `900` and returns `source_review_required`. It checks the supplied evidence, not whether the source itself is true.
 
 **Core checks run locally. No model API key, account, or network needed after installation.**
+
+**Run the actual hosted citation-check logic offline (Node 20+, repository checkout, no npm install).** In a fictional donor report, 120 participants disagree with the supplied excerpt (102). The local script returns `hold_for_repair` (exit 2); after a matching excerpt/number, `hold_for_human_review` (exit 3). Both prevent automatic release.
+
+```sh
+node examples/output-verification/acceptance-check.mjs --example
+```
+
+[Reproduce the decision with your own local JSON](examples/output-verification/#local-report-acceptance-preflight) · [Read the synthetic case and recorded JSON/CSV](https://agendamcp.dpdns.org/research/donor-report-evidence-check). No account, wallet, model calls or evidence upload for this local route. This checks supplied evidence structure and numeric consistency, not semantic entailment, factual truth or authorization.
 
 [**Replay the AI Agent Evidence Lab**](https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab) · [**Get the evaluation fixtures**](https://huggingface.co/datasets/vassiliylakhonin/ai-evidence-evaluation-fixtures)
 

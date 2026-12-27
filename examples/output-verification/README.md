@@ -4,6 +4,49 @@ Use this check when an upstream agent supplies claims and evidence for a report.
 It detects missing evidence links and quote mismatches. It does not fetch sources,
 establish truth, authenticate an agent, or authorize publication/action.
 
+## Local report acceptance preflight
+
+For an AI-generated report that cannot be released until its evidence has been
+reviewed, run the same deterministic `reviewAnswer` function used by the hosted
+service directly from a repository checkout. Requires Node 20+ only; no npm
+install, API key, account, wallet, model request or network connection.
+
+```sh
+node examples/output-verification/acceptance-check.mjs --example
+# exit 2; decision: hold_for_repair
+node examples/output-verification/acceptance-check.mjs --corrected-example
+# exit 3; decision: hold_for_human_review
+node examples/output-verification/acceptance-check.mjs my-report.json
+# or pass "-" to read JSON from standard input
+```
+
+Example input (fictional):
+
+```json
+{"answer":"The workshop had 120 participants. [s1]","sources":[{"source_id":"s1","text":"The workshop had 102 participants."}],"numeric_context_check":true}
+```
+
+The original returns a JSON decision with line 1, finding
+`number_absent_from_cited_sources`, cited ID `s1` and unmatched number `120`.
+The corrected input returns no findings. Neither result allows release.
+
+| Exit | Decision | What the caller should do |
+| --- | --- | --- |
+| 2 | `hold_for_repair` | Resolve findings using actual evidence, rerun locally. |
+| 3 | `hold_for_human_review` | Route to a person; assess meaning, authenticity, scope, currency and approval. |
+| 64 | `hold_for_invalid_input` | Fix the JSON or file input; do not treat it as evaluated. |
+
+All three outcomes have `release_allowed: false`. A caller should explicitly branch
+on the JSON decision and exit code, never use a successful process exit or zero
+findings as publication authorization. The JSON report preserves the underlying
+checker route, locations, findings, limitations and human-review flag. The script
+does not upload, log, fetch sources, sign or publish anything. Keep the report
+private when evidence is sensitive. The optional numeric check is a heuristic;
+enable it explicitly with `numeric_context_check: true`. The saved fictional demo
+is not an audit, semantic verifier or real client report.
+
+[Recorded input/output and CSV](https://agendamcp.dpdns.org/research/donor-report-evidence-check).
+
 ## First local RAG check — no wallet
 
 From a checkout after `python -m pip install -e .`:
