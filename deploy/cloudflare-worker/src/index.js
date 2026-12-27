@@ -2097,9 +2097,10 @@ function transportResponseSchema(path) {
   return schema;
 }
 
-function directV1OpenApiPaths() {
+function directV1OpenApiPaths(profile) {
   const paths = {};
   for (const [endpoint, route] of Object.entries(DIRECT_V1_ROUTES)) {
+    if (route.onlyProfile && route.onlyProfile !== profile) continue;
     const guide = route.guide || GATE_REQUEST_GUIDES[route.guideProfile];
     paths[endpoint] = {
       post: {
@@ -2594,7 +2595,7 @@ function openApiDocument(request, env = {}) {
           }
         }
       },
-      ...directV1OpenApiPaths(),
+      ...directV1OpenApiPaths(agentProfile(request, env)),
       ...trialOpenApiPaths(request, env),
       "/v1/evidence-packet/check": {
         post: {
@@ -15821,6 +15822,27 @@ async function handleEvidencePacketRepairPrompt(request, env) {
 // advertised pointer has to land on a working route, so the table is the single
 // place an endpoint is declared and served.
 const DIRECT_V1_ROUTES = {
+  "/v1/middle-corridor/deal-risk": {
+    onlyProfile: "kazakhstan",
+    label: "Middle Corridor deal-risk evidence review",
+    guideProfile: "kazakhstan",
+    schema: "schemas/v1/middle-corridor-deal-risk-request.schema.json",
+    missing: "Missing structured Middle Corridor deal-risk request",
+    extract: structuredDealRiskRequestFromParams,
+    errorsFor: middleCorridorEnumErrors,
+    run: async (structured, request, env) => {
+      // Reuse the existing structured A2A evaluator, including the optional
+      // verified upstream check. Do not invent a second screening algorithm.
+      const result = await a2aResult({ request: structured }, request, env);
+      return { response: result.metadata.response, metadata: result.metadata };
+    },
+    provenance: ({ metadata }) => ({
+      vizier_status: metadata.vizier_status,
+      vizier_degrade_reason: metadata.vizier_degrade_reason,
+      vizier_clearance_receipt: metadata.vizier_clearance_receipt,
+      middle_corridor_verification: metadata.middle_corridor_verification
+    })
+  },
   "/v1/cis-secondary-sanctions/exposure/batch": {
     label: "CIS secondary-sanctions batch exposure",
     guideProfile: "cis_secondary_sanctions",
@@ -16935,6 +16957,7 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
   const candidate = path.startsWith('/v1/') || path.startsWith('/mcp') || path === '/message/send' || path === '/';
   if (!candidate) return execute();
   const profile = agentProfile(request, env);
+  if (DIRECT_V1_ROUTES[path]?.onlyProfile && DIRECT_V1_ROUTES[path].onlyProfile !== profile) return execute();
   if (!isProductionAuthorized(request, env, profile)) return execute();
   const wantsPayment = request.headers.has('x-payment-tx');
   const wantsStandard = request.headers.has('payment-signature');
@@ -18145,6 +18168,10 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       status: 405,
       headers: { allow: "GET, POST", "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }
     });
+  }
+
+  if (DIRECT_V1_ROUTES[url.pathname]?.onlyProfile && DIRECT_V1_ROUTES[url.pathname].onlyProfile !== agentProfile(request, env)) {
+    return textResponse("Not found", 404);
   }
 
   if (request.method === "POST" && Object.hasOwn(DIRECT_V1_ROUTES, url.pathname)) {
