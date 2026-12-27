@@ -1,0 +1,265 @@
+{
+  "schema_version": "eu-legal-watermark-evidence.v1",
+  "case_id": "cis-2026-12-27",
+  "observed_at_utc": "2026-12-27T09:18:02+00:00",
+  "snapshot": {
+    "url": "https://sanctions-index.agendamcp.dpdns.org/sanctions-name-index-compact.json",
+    "generated_at_utc": "2026-12-22T11:19:58+00:00",
+    "sha256": "73aabad08ad13988c55c056b2a0ce01824d435303fba1e7fe9604f2bae25a601",
+    "bytes": 3304357,
+    "schema_version": "sanctions-name-index-compact.v1",
+    "source_watermark": null,
+    "source_watermark_status": "missing_in_exact_compact_bytes",
+    "eu_hold_observed": true,
+    "publisher_run": "https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/runs/51044122247"
+  },
+  "official_eu_xml": {
+    "source_url": "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList/content",
+    "retrieved_at_utc": "2026-12-27T09:15:47.089969+00:00",
+    "generation_date": "2026-12-16T17:36:34.526+01:00",
+    "global_file_id": "267728",
+    "sha256": "017f85628642bc94cd036eb357071b28ac92e7974df2e2a49f086817ed7dd8f5",
+    "bytes": 32285798,
+    "observation": "complete_xml_retrieval",
+    "latest_failed_publisher": "https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/runs/51937430343"
+  },
+  "package": {
+    "council_release_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/",
+    "timeline_url": "https://www.consilium.europa.eu/en/policies/sanctions-against-russia/timeline-sanctions-against-russia/",
+    "adoption_day": "2026-12-17",
+    "annex_reconciliation": "blocked_official_full_annex_access",
+    "acts": [
+      {
+        "celex": "32026D2827",
+        "oj_reference": "OJ L 2026/2827",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262827",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "council_linked_official_journal",
+        "eli": null,
+        "measure_class": "parallel_cfsp",
+        "base_instrument": "2014/145/CFSP",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "companion to 269/2014 listing/framework instruments"
+      },
+      {
+        "celex": "32026R2828",
+        "oj_reference": "OJ L 2026/2828",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262828",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "eurlex_indexed_document_metadata",
+        "eli": "https://data.europa.eu/eli/reg/2026/2828/oj",
+        "measure_class": "asset_freeze_framework",
+        "base_instrument": "269/2014",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "amends asset-freeze regime; not an independently verified additions list",
+        "metadata_url": "https://eur-lex.europa.eu/legal-content/ES/ALL/?uri=CELEX:32026R2828"
+      },
+      {
+        "celex": "32026R2829",
+        "oj_reference": "OJ L 2026/2829",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262829",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "eurlex_indexed_document_metadata",
+        "eli": "https://data.europa.eu/eli/reg_impl/2026/2829/oj",
+        "measure_class": "asset_freeze_list_signal",
+        "base_instrument": "269/2014",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "cached EUR-Lex document metadata explicitly identifies Annex I as modified; row operations unavailable",
+        "metadata_url": "https://eur-lex.europa.eu/legal-content/ES/ALL/?uri=CELEX:32026R2829",
+        "effective_day": "2026-12-17",
+        "annex_identifier": "Annex I to Regulation (EU) No 269/2014"
+      },
+      {
+        "celex": "32026D2847",
+        "oj_reference": "OJ L 2026/2847",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262847",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "council_linked_official_journal",
+        "eli": null,
+        "measure_class": "parallel_cfsp",
+        "base_instrument": "2014/512/CFSP",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "companion economic restrictions decision; later corrigendum"
+      },
+      {
+        "celex": "32026R2846",
+        "oj_reference": "OJ L 2026/2846",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262846",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "council_linked_official_journal",
+        "eli": null,
+        "measure_class": "sectoral_restrictions",
+        "base_instrument": "833/2014",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "economic/trade/financial/vessel measures; not an asset-freeze list"
+      },
+      {
+        "celex": "32026D2848",
+        "oj_reference": "OJ L 2026/2848",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262848",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "council_linked_official_journal",
+        "eli": null,
+        "measure_class": "other_review",
+        "base_instrument": null,
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "separate CFSP decision; individual effect unverified"
+      },
+      {
+        "celex": "32026D2842",
+        "oj_reference": "OJ L 2026/2842",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262842",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "council_linked_official_journal",
+        "eli": null,
+        "measure_class": "parallel_cfsp",
+        "base_instrument": "2012/642/CFSP",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "Belarus framework decision"
+      },
+      {
+        "celex": "32026R2845",
+        "oj_reference": "OJ L 2026/2845",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262845",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "council_linked_official_journal",
+        "eli": null,
+        "measure_class": "asset_freeze_framework",
+        "base_instrument": "765/2006",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "Belarus amending regulation; mixed framework scope, annex effects unverified"
+      },
+      {
+        "celex": "32026D2844",
+        "oj_reference": "OJ L 2026/2844",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262844",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "council_linked_official_journal",
+        "eli": null,
+        "measure_class": "parallel_cfsp",
+        "base_instrument": "2012/642/CFSP",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "Belarus implementing decision; do not double count companion regulation"
+      },
+      {
+        "celex": "32026R2843",
+        "oj_reference": "OJ L 2026/2843",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262843",
+        "adopted_date": "2026-12-17",
+        "publication_day": "2026-12-17",
+        "publication_evidence": "council_linked_official_journal",
+        "eli": null,
+        "measure_class": "asset_freeze_list_signal",
+        "base_instrument": "765/2006",
+        "full_annex_status": "blocked",
+        "act_sha256": null,
+        "notes": "implements Article 8a(1); exact legal annex rows unavailable"
+      },
+      {
+        "celex": "32026D2847R(01)",
+        "oj_reference": "OJ L 2026/91101",
+        "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A32026D2847R%2801%29#page=1",
+        "adopted_date": null,
+        "publication_day": "2026-12-23",
+        "publication_evidence": "eurlex_official_pdf_text",
+        "eli": "https://data.europa.eu/eli/dec/2026/2847/corrigendum/2026-12-23/oj",
+        "measure_class": "correction",
+        "base_instrument": "2014/512/CFSP",
+        "full_annex_status": "not_applicable",
+        "act_sha256": null,
+        "notes": "Official OJ one-page corrigendum corrects scope of transaction wind-down provision in Article 1(23); not a designation annex or new listing; direct PDF bytes not independently captured."
+      }
+    ],
+    "summary_signals": [
+      {
+        "measure_type": "listing_summary",
+        "direction": "added",
+        "reported_count": 163,
+        "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/",
+        "evidence_level": "council_summary_only",
+        "notes": "Overall Council listing figure; not independently reconciled to the two asset-freeze annexes."
+      },
+      {
+        "measure_type": "asset_freeze_bank_signal",
+        "direction": "added",
+        "reported_count": 6,
+        "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/",
+        "evidence_level": "council_summary_only",
+        "notes": "Separate signal; do not sum with overall listings."
+      },
+      {
+        "measure_type": "asset_freeze_shadow_enabler_signal",
+        "direction": "added",
+        "reported_count": 12,
+        "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/",
+        "evidence_level": "council_summary_only",
+        "notes": "Separate signal; overlaps not reconciled."
+      },
+      {
+        "measure_type": "vessel_restriction",
+        "direction": "added",
+        "reported_count": 74,
+        "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/",
+        "evidence_level": "council_summary_only",
+        "notes": "Vessels are not asset-freeze name records."
+      },
+      {
+        "measure_type": "vessel_restriction",
+        "direction": "removed",
+        "reported_count": 11,
+        "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/",
+        "evidence_level": "council_summary_only",
+        "notes": "Separate vessel delisting signal; not a person/entity asset-freeze deletion."
+      },
+      {
+        "measure_type": "export_restriction_annex_iv",
+        "direction": "added",
+        "reported_count": 19,
+        "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/",
+        "evidence_level": "council_summary_only",
+        "notes": "Annex IV of 833/2014; export restriction not asset freeze."
+      },
+      {
+        "measure_type": "financial_transaction_ban",
+        "direction": "added",
+        "reported_count": 64,
+        "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/",
+        "evidence_level": "council_summary_only",
+        "notes": "Council press release figure; timeline differs."
+      },
+      {
+        "measure_type": "financial_transaction_ban",
+        "direction": "added",
+        "reported_count": 63,
+        "source_url": "https://www.consilium.europa.eu/en/policies/sanctions-against-russia/timeline-sanctions-against-russia/",
+        "evidence_level": "council_summary_only",
+        "notes": "Council timeline figure; scope/count discrepancy unresolved."
+      }
+    ]
+  },
+  "limitations": [
+    "Live EUR-Lex official OJ links returned robot-verification or unavailable; no complete primary annex bytes or corresponding act SHA-256 verified.",
+    "Direct Council register supporting ST-15352-2026-INIT PDF was truncated twice; partial bytes are not a legal document hash.",
+    "Third-party cached mirrors were not used to identify persons or reconstruct missing annexes.",
+    "One official OJ corrigendum text was accessible via EUR-Lex; binary bytes were not independently downloaded.",
+    "The exact compact snapshot contains source labels, not EU source-specific generation date or digest. Current XML provenance cannot be attributed to its earlier build."
+  ]
+}
