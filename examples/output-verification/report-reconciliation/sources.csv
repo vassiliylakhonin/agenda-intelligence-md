@@ -1,0 +1,6 @@
+metric_id,period,scope,unit,value,reference
+participants,2026-Q4,Central Asia,people,102,Partner ledger row 13
+workshops,2026-Q4,Central Asia,count,8,Activities ledger row 27
+cost,2026-Q4,Central Asia,KZT,50000,Budget ledger row 3
+women,2026-Q4,Central Asia,people,57,Partner A row 4
+women,2026-Q4,Central Asia,people,59,Partner B row 9
