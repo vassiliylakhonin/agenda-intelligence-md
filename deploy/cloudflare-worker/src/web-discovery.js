@@ -51,8 +51,8 @@ export function webPageHead({title, description, url, escapeHtml}) {
 
 export function projectDirectoryHtml({origin, escapeHtml, researchEnabled = false}) {
   const url = origin + PROJECT_DIRECTORY_PATH;
-  const title = 'Kazakhstan logistics & Middle Corridor research | Agenda Intelligence';
-  const description = 'Kazakhstan logistics and Middle Corridor research: border crossing data, eCMR XML checks, Aktau port financing and China–Europe freight quote comparisons.';
+  const title = 'Kazakhstan logistics & Middle Corridor shipping risk | Agenda Intelligence';
+  const description = 'Middle Corridor shipping risk and Kazakhstan logistics research: historical rail border dwell, Caspian ferry delay evidence, eCMR, Aktau port financing and freight quote comparisons.';
   // The collection describes exactly the visible, read-only research case list.
   // It does not turn those articles into callable tools or promise indexing.
   const collection = {
@@ -90,6 +90,14 @@ ${agendaNavCss}</style>
 <ul><li><a href="/research/ecmr-d25a-handoff#kazakhstan-ecmr-status">eCMR in Kazakhstan: treaty status and technical acceptance checks</a><p>Separate legal status, the regional pilot concept and whether the sender and receiver can preserve the agreed data.</p></li>
 <li><a href="/research/kazakhstan-china-border-crossing-times">Which Kazakhstan–China border crossing is faster?</a><p>Compare historical CAREC figures for road and rail; they cannot establish today's queue or availability.</p></li>
 <li><a href="/research/shipment-decision-card">Compare freight quotes from China to Kazakhstan</a><p><a href="/research/shipment-decision-card?lang=zh-Hans" hreflang="zh-Hans" lang="zh-Hans">中国到阿拉木图：货运报价对比（中文）</a></p><p>See how a terminal-only quote changes after delivery to the same Almaty warehouse is added. Includes a separate China–Europe example and an option to request a review.</p></li></ul></section>
+<section aria-labelledby="middle-corridor-shipping-risk"><h2 id="middle-corridor-shipping-risk">Middle Corridor shipping risk: rail bottlenecks, Caspian ferry delays and infrastructure evidence</h2>
+<p>Before choosing a route from China via Kazakhstan and the Caspian Sea, separate historical checkpoint data, a specific shipment's departure record and announced infrastructure capacity. These observations use different time periods and scopes; none on its own is an end-to-end delivery estimate.</p>
+<ul>
+  <li><h3>Rail border dwell: Dostyk or Altynkol?</h3><p>The 2024 published CAREC figures at the Kazakhstan rail checkpoints were 61.0 hours at Dostyk and 59.9 hours at Altynkol. They are separate historical observations, not live queues, matched shipments or a reason to choose one gateway today. Ask for current rail availability and a comparable door-to-door quote.</p><a href="/research/kazakhstan-china-border-crossing-times#route-brief">See the dated CAREC rail comparison and source links</a></li>
+  <li><h3>Caspian ferry departure: Kuryk to Alat</h3><p>The synthetic replay distinguishes a confirmed booked departure, an actual departure and an operator-attributed cause. Missing a confirmed baseline means the delay cannot be measured reliably. Ask for booking and operator records for the same sailing.</p><a href="/research/kuryk-alat-departure-evidence">See three synthetic ferry-delay evidence cases</a></li>
+  <li><h3>Rail and port capacity: plans versus operating evidence</h3><p>The Mointy–Kyzylzhar railway appraisal uses 322.3 km; a December regional update uses 366 km. Reconcile the scope before interpreting capacity claims. Aktau port cost and financing disclosures also cover different scopes; neither establishes current available capacity.</p><a href="/research/mointy-kyzylzhar-railway">See the railway alignment evidence</a> · <a href="/research/aktau-port-financing">See the Aktau financing disclosures</a></li>
+</ul>
+<p><strong>Decision support:</strong> for a particular shipment compare the same cargo, dates, route, booked capacity and delivery scope. <a href="/research/shipment-decision-card">Compare competing freight quotes</a> and <a href="${RESEARCH_PORTFOLIO_PATH}#central-asia-research">scope a written Middle Corridor research review</a>. No live transit-time forecast, carrier booking or clearance is provided.</p></section>
 <section aria-labelledby="featured-cases"><h2 id="featured-cases">Published research cases</h2>${researchEnabled ? '<p><a href="/research">Explore the Central Asia Corridor Research Desk and its published case studies</a>.</p>' : ''}<ul>${publishedCaseListHtml(escapeHtml)}</ul></section>
 ${groups}
 <details><summary>Other tools and experiments</summary><ul><li><a href="/corridor-bankability-screener">Corridor financing scenario demo</a><p>Illustrative inputs only. Not a lender assessment.</p></li><li><a href="https://corridor-sanctions-assistant.agendamcp.dpdns.org/">Free trade evidence routing</a><p>Find the specialist review that matches a question.</p></li></ul><p><a href="/.well-known/ai-catalog.json">Full machine-readable service catalog</a></p></details>
