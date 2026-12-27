@@ -238,12 +238,15 @@ jobs:
         env:
           PRESERVE_CRON_TRIGGERS: ${{ !inputs.apply_cron_triggers && 'true' || 'false' }}
           INITIALIZE_AGENT_CARD_SIGNING: ${{ inputs.initialize_card_signing }}
+          DEPLOY_TARGET: ${{ inputs.target }}
           VIZIER_API_KEY: ${{ secrets.VIZIER_API_KEY }}
           VIZIER_DEPLOY_GRANT_FILE: ${{ runner.temp }}/vizier-deploy-grant.jws
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -n "$WORKER_ENV" ]; then
+          if [ "$WORKER_ENV" = 'agentic-interaction-trust' ] && [ "$DEPLOY_TARGET" = 'interaction-trust' ]; then
+            node scripts/trust-reviewed-deploy.js
+          elif [ -n "$WORKER_ENV" ]; then
             node scripts/vizier-gated-deploy.js --env "$WORKER_ENV"
           else
             node scripts/vizier-gated-deploy.js --top-level
