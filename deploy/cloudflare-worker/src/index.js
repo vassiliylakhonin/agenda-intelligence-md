@@ -17,6 +17,7 @@ import { AGENT_SECURITY_GATEWAY_CASE_PATH, agentSecurityGatewayCaseHtml } from '
 import { AGENDA_PUBLIC_ORIGIN, AGENDA_OVERVIEW_PATH, PROJECT_DIRECTORY_PATH, projectDirectoryHtml } from './web-discovery.js';
 import { PUBLIC_HOME_VARY, wantsPublicHomeHtml } from './public-home-negotiation.js';
 import { publishedCaseCatalog, publishedCaseGuide } from './public-research-cases.js';
+import { REPORT_RECONCILIATION_PATH, REPORT_RECONCILIATION_DOWNLOAD_PATH, handleReportReconciliation, reportReconciliationCatalog, reportReconciliationGuide } from './report-reconciliation-page.js';
 import { DONOR_EVIDENCE_PATH, donorEvidenceHtml, donorEvidenceReplay, donorEvidenceCsv, donorEvidenceGuide, donorEvidenceCatalog, donorEvidenceEntity } from './donor-report-evidence-case.js';
 import { PAYMENT_RECOVERY_CASE_PATH, paymentRecoveryCaseHtml, paymentRecoveryEvidence, paymentRecoveryCaseGuide, paymentRecoveryCaseCatalog, paymentRecoveryCaseEntity } from './payment-recovery-case.js';
 import { SELECTED_WORK_PATH, selectedWorkHtml, selectedWorkGuide, selectedWorkCatalog } from './selected-work.js';
@@ -1622,7 +1623,7 @@ function aiCatalog(request, env = {}) {
     entries: [
       ...(agentProfile(request, env) === "agenda" && origin === AGENDA_PUBLIC_ORIGIN ? capabilityFinderCatalog(host, VERSION, DISCOVERY_UPDATED_AT) : []),
       ...(agentProfile(request, env) === "agenda" && origin === AGENDA_PUBLIC_ORIGIN
-        ? [...publishedCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), ...donorEvidenceCatalog(AGENDA_PUBLIC_ORIGIN, host), ...paymentRecoveryCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), selectedWorkCatalog(AGENDA_PUBLIC_ORIGIN, host)] : []),
+        ? [...publishedCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), ...donorEvidenceCatalog(AGENDA_PUBLIC_ORIGIN, host), ...reportReconciliationCatalog(AGENDA_PUBLIC_ORIGIN, host), ...paymentRecoveryCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), selectedWorkCatalog(AGENDA_PUBLIC_ORIGIN, host)] : []),
       {
         identifier: `urn:air:${host}:agent:agenda-intelligence-md-a2a`,
         displayName: card.name,
@@ -15678,7 +15679,7 @@ function sitemapXml(request, env) {
   const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
   const profile = agentProfile(request, env);
   const paths = profile === 'agenda'
-    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, CAPABILITY_FINDER_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, DONOR_EVIDENCE_PATH, PAYMENT_RECOVERY_CASE_PATH, SELECTED_WORK_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, CAPABILITY_FINDER_PATH, REPORT_RECONCILIATION_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, DONOR_EVIDENCE_PATH, PAYMENT_RECOVERY_CASE_PATH, SELECTED_WORK_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
     : profile === 'gulf_maritime_exposure' && origin === GULF_EVIDENCE_ORIGIN
       ? ['/', GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH]
       : ['/'];
@@ -16860,6 +16861,12 @@ export async function handleRequest(request, env = {}, ctx = {}) {
     return Response.redirect(url, 308);
   }
   const path = url.pathname;
+  // Local browser evaluation: serve only static bytes on the canonical root;
+  // no billing, usage intake, telemetry, or evaluation executes in this handler.
+  if ([REPORT_RECONCILIATION_PATH, REPORT_RECONCILIATION_PATH+'/', REPORT_RECONCILIATION_DOWNLOAD_PATH].includes(path)) {
+    if (url.origin !== AGENDA_PUBLIC_ORIGIN || agentProfile(request,env)!=="agenda") return new Response(null,{status:404});
+    return handleReportReconciliation(request);
+  }
   // Pure discovery: no billing, trial, intake, telemetry or external call.
   if ([CAPABILITY_FINDER_PATH,CAPABILITY_FINDER_API,CAPABILITY_FINDER_SCRIPT].includes(path)) {
     if (url.origin !== AGENDA_PUBLIC_ORIGIN || agentProfile(request,env)!=="agenda") return new Response(null,{status:404});
@@ -17434,6 +17441,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     if (profile === "agenda" && originFromRequest(request) === AGENDA_PUBLIC_ORIGIN) {
       guide += publishedCaseGuide(AGENDA_PUBLIC_ORIGIN, env.RESEARCH_ENABLED === "1");
       guide += donorEvidenceGuide(AGENDA_PUBLIC_ORIGIN);
+      guide += reportReconciliationGuide(AGENDA_PUBLIC_ORIGIN);
       guide += paymentRecoveryCaseGuide(AGENDA_PUBLIC_ORIGIN);
       guide += selectedWorkGuide(AGENDA_PUBLIC_ORIGIN);
     }
