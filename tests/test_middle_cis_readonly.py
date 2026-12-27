@@ -313,10 +313,76 @@ class ProbeTests(unittest.TestCase):
             with contextlib.redirect_stdout(stream):
                 self.assertEqual(probe.main(), 1)
             self.assertEqual(
-                json.loads(stream.getvalue()), {"status": "observation_incomplete", "target": "cis-secondary"}
+                json.loads(stream.getvalue()),
+                {
+                    "status": "observation_incomplete",
+                    "target": "cis-secondary",
+                    "stage": "deployments",
+                    "category": "unexpected_failure",
+                },
             )
             self.assertNotIn(MARK, stream.getvalue())
             self.assertNotIn("CLOUDFLARE_API_TOKEN", os.environ)
+
+    def test_main_fixed_http_and_schema_failure_categories(self):
+        for category in probe.FAILURE_CATEGORIES:
+            with (
+                patch.dict(os.environ, ENV, clear=True),
+                patch.object(sys, "argv", ["probe"]),
+                patch.object(probe, "read", side_effect=probe.ObservationFailure("deployments", category)),
+            ):
+                stream = io.StringIO()
+                with contextlib.redirect_stdout(stream):
+                    self.assertEqual(probe.main(), 1)
+                self.assertEqual(
+                    json.loads(stream.getvalue()),
+                    {
+                        "status": "observation_incomplete",
+                        "target": "cis-secondary",
+                        "stage": "deployments",
+                        "category": category,
+                    },
+                )
+        with (
+            patch.dict(os.environ, ENV, clear=True),
+            patch.object(sys, "argv", ["probe"]),
+            patch.object(probe, "read", return_value={MARK: MARK}) as request,
+        ):
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                self.assertEqual(probe.main(), 1)
+            self.assertEqual(json.loads(stream.getvalue())["stage"], "deployments")
+            self.assertEqual(json.loads(stream.getvalue())["category"], "malformed_schema")
+            self.assertEqual(request.call_count, 2)
+            self.assertNotIn(MARK, stream.getvalue())
+
+    def test_http_status_classes_do_not_read_error_body(self):
+        response = Mock()
+        conn = Mock()
+        conn.getresponse.return_value = response
+        with (
+            patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
+            patch.object(probe.http.client, "HTTPSConnection", return_value=conn),
+        ):
+            for status, category in (
+                (401, "authorization_denied"),
+                (403, "authorization_denied"),
+                (404, "not_found"),
+                (429, "rate_limited"),
+                (503, "server_error"),
+                (302, "redirect_refused"),
+                (400, "other_http_status"),
+            ):
+                response.status = status
+                with self.assertRaises(probe.ObservationFailure) as caught:
+                    probe.read("cis-secondary", "settings", ACCOUNT, MARK)
+                self.assertEqual(caught.exception.stage, "settings")
+                self.assertEqual(caught.exception.category, category)
+            response.read.assert_not_called()
+            self.assertEqual(conn.request.call_count, 7)
+        # Never print an attacker-specified stage or category.
+        self.assertEqual(probe.ObservationFailure(MARK, MARK).stage, "observation")
+        self.assertEqual(probe.ObservationFailure(MARK, MARK).category, "unexpected_failure")
 
 
 if __name__ == "__main__":
