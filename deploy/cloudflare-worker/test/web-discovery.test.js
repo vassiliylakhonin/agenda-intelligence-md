@@ -129,7 +129,8 @@ test('home leads with a synthetic eCMR example and keeps supplier and AI checks 
     get(root, '/'), get(root, '/research/ecmr-d25a-handoff?source=agenda-home'),
     get(root, '/work-with-vassiliy'), get(root, '/supplier-review'), get(specialist, '/')
   ].map(p => p.then(async r => { assert.equal(r.status, 200); return r.text(); })));
-  assert.match(home, /<h1>Check an eCMR handoff before go-live<\/h1>/);
+  assert.match(home, /<h1>Kazakhstan and Central Asia research &amp; AI report evidence review<\/h1>/);
+  assert.match(home, /<h2>Check an eCMR handoff before go-live<\/h2>/);
   const primary = 'href="/research/ecmr-d25a-handoff?source=agenda-home#ecmr-review"';
   assert.ok(home.includes(primary));
   assert.ok(home.indexOf(primary) < home.indexOf('See the supplier review sample'));
@@ -174,7 +175,7 @@ test('search-oriented freight case links are crawlable with dated limits and sta
   ].map(async path => {
     const r = await get(root, path); assert.equal(r.status, 200, path); return r.text();
   }));
-  assert.match(directory, /<title>Kazakhstan logistics &amp; Middle Corridor research/);
+  assert.match(directory, /<title>Kazakhstan logistics &amp; Middle Corridor shipping risk/);
   assert.match(directory, /href="\/research\/ecmr-d25a-handoff#kazakhstan-ecmr-status"/);
   assert.match(directory, /historical CAREC figures/);
   assert.match(ecmr, /<title>eCMR XML validation in Kazakhstan:/);

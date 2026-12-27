@@ -114,7 +114,9 @@ function landingHtml(request, env, externalClient = false) {
     : `<pre>${escapeHtml(JSON.stringify(value, null, 2))}</pre>`;
 
   const presentation = {
-    agenda: ["eCMR Freight Handoff Review | Agenda Intelligence", "Compare one electronic road consignment note before and after exchange. Find missing fields and unmatched cargo lines before a new partner or route goes live.", null],
+    agenda: agendaPublicPage
+      ? ["Kazakhstan Research & AI Report Evidence Review | Agenda Intelligence", "Kazakhstan market entry due diligence, Middle Corridor shipping risk research, eCMR freight handoff checks and AI report citation verification against supplied sources.", null]
+      : ["eCMR Freight Handoff Review | Agenda Intelligence", "Compare one electronic road consignment note before and after exchange. Find missing fields and unmatched cargo lines before a new partner or route goes live.", null],
     kazakhstan: ["Aktau–Baku and Middle Corridor Shipment Document Review", "Check an Aktau–Baku or other Middle Corridor shipment file before signature, dispatch or bank review.", "kazakhstan"],
     agentic_interaction_trust: ["AI Agent Identity and Delegation Evidence Review", "Give the tool owner a list of missing identity, delegation and action-scope evidence before an external agent request reaches execution.", "agentic_interaction_trust"],
     agent_output_verification: ["AI Citation Checker | Output Verification", "Check AI-generated citations against the source excerpts you supply. Find missing references and mismatched quotes before sharing an answer or report.", "agent_output_verification"],
@@ -349,9 +351,9 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
 <main>
   ${pageParams.get('owner_test') === '1' ? '<p role="status">Owner test mode: this page marks example and evaluation requests as self-declared operator traffic. Normal payment rules apply.</p>' : ''}
   ${agendaHome ? '<p class="agenda-kicker">Evidence review tools by Vassiliy Lakhonin</p>' : ''}
-  <h1>${agendaHome ? 'Check an eCMR handoff before go-live' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
+  <h1>${agendaPublicPage ? 'Kazakhstan and Central Asia research &amp; AI report evidence review' : agendaHome ? 'Check an eCMR handoff before go-live' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
-  ${agendaHome ? `<div class="home-freight-actions">
+  ${agendaHome ? `${agendaPublicPage ? '<h2>Check an eCMR handoff before go-live</h2>' : ''}<div class="home-freight-actions">
     <a class="primary-action primary-action-main" href="/research/ecmr-d25a-handoff?source=agenda-home#ecmr-review">See the discrepancies in one exchange</a>
     <a class="primary-action" href="/work-with-vassiliy#freight-handoff-review">Request a quote for one eCMR exchange</a>
   </div>
@@ -439,10 +441,20 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
       <p><a href="/report-evidence-reconciliation">Compare report and source CSVs free</a> · <a href="/report-evidence-reconciliation.html">Download for offline use</a></p>
     </article>` : ''}
     <article class="card">
-      <h2>Check citations in an AI report</h2>
-      <p>See where a quote or number differs from the source excerpt.</p>
-      <p><a href="https://output-verification.agendamcp.dpdns.org/?source=agenda-home#one-claim-review">See the citation example</a></p>
+      <h2>Check citations in an AI report before publication</h2>
+      <p>Compare claims, quotations and figures with the actual supplied source excerpts before accepting an AI-generated report. The fictional draft reports 120 people; the excerpt reports 102. Hold for repair, then hold for human review even when the numbers match.</p>
+      <p>${agendaPublicPage ? '<a href="/research/donor-report-evidence-check">Replay the AI report acceptance evidence</a> · ' : ''}<a href="https://output-verification.agendamcp.dpdns.org/?source=agenda-home#one-claim-review">See the citation example</a></p>
     </article>
+    ${agendaPublicPage ? `<article class="card">
+      <h2>Kazakhstan market entry due diligence</h2>
+      <p>Before signing with a distributor or committing to a Kazakhstan project, identify which company, authority, permits and commercial terms are evidenced and which remain open. See the fictional partner file and the decision memo scope.</p>
+      <p><a href="/work-with-vassiliy#kazakhstan-market-entry-due-diligence">See the market entry research and due diligence review</a></p>
+    </article>
+    <article class="card">
+      <h2>Middle Corridor shipping risk and transit bottlenecks</h2>
+      <p>Compare historical Kazakhstan–China rail border dwell, Caspian ferry departure evidence and dated infrastructure disclosures before selecting a freight route. Get a route-specific list of records to check, not a live transit forecast.</p>
+      <p><a href="/project-directory#middle-corridor-shipping-risk">Compare the rail, ferry and infrastructure evidence</a></p>
+    </article>` : ''}
   </section>
   <p class="home-help" id="access-summary">Saved examples use no trial attempts. Question routing is free. Human review required.</p>
   ${agendaPublicPage ? `<section class="card" id="independent-api-tests" aria-labelledby="independent-api-tests-title">
