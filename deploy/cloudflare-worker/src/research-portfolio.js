@@ -211,7 +211,7 @@ ${agendaNavHtml('services')}
         <p><strong>Deliverable:</strong> a brief with the decision question, dated source references, what the records establish, unanswered questions, proposed owners and the next review milestone. Not an investment recommendation, partner certification, legal or tax advice, or a guarantee of market readiness.</p>
         <p><a href="https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/?example=1#worked-example">Read the saved synthetic partner due diligence example</a> · <a href="/research/aktau-port-financing">Read a public-source Kazakhstan investment evidence case</a>.</p>
         <p>To commission a scoped review, describe the sector, type of partner, decision and deadline, without confidential files. Scope and fee agreed in writing first.</p>
-        <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Kazakhstan%20market%20entry%20research%20inquiry">Request a written scope and quote</a></div>
+        <div class="links"><a data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Kazakhstan%20market%20entry%20research%20inquiry">Request a written scope and quote</a></div>
       </div>
       <div class="row"><h3>Middle Corridor route and shipment risk research</h3><p><a href="/project-directory#middle-corridor-shipping-risk">Compare published crossing-time data, synthetic ferry departure evidence and dated infrastructure disclosures</a> before deciding which specific route assumptions need validation. A quote, available sailing or current queue must be obtained separately.</p></div>
       <p>Start with the decision, geography, and deadline. We agree on the scope and fee before work begins.</p>
