@@ -384,6 +384,75 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(probe.ObservationFailure(MARK, MARK).stage, "observation")
         self.assertEqual(probe.ObservationFailure(MARK, MARK).category, "unexpected_failure")
 
+    def test_versions_accept_documented_notices_only_with_exact_result(self):
+        response = Mock(status=200)
+        response.headers = email.message.Message()
+        response.headers["Content-Type"] = "application/json"
+        response.getheader.side_effect = lambda n, default=None: response.headers.get(n, default)
+        conn = Mock()
+        conn.getresponse.return_value = response
+        notice = {"code": 1000, "message": MARK, "documentation_url": MARK, "source": {"pointer": MARK}}
+        valid = {"success": True, "errors": [], "messages": [notice], "result": {"items": [{"id": ACTIVE}]}}
+        claims = []
+        with (
+            patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
+            patch.object(probe.http.client, "HTTPSConnection", return_value=conn),
+        ):
+            response.read.return_value = json.dumps(valid).encode()
+            self.assertEqual(
+                probe.read("cis-secondary", "versions", ACCOUNT, MARK, version_envelopes=claims), valid["result"]
+            )
+            self.assertEqual(len(claims), 1)
+            self.assertTrue(claims[0]["messages_well_formed"])
+            self.assertFalse(claims[0]["messages_empty"])
+            self.assertTrue(claims[0]["single_version_uuid"])
+            self.assertNotIn(MARK, json.dumps(claims))
+            self.assertNotIn(ACTIVE, json.dumps(claims))
+            with self.assertRaises(probe.ObservationFailure):
+                probe.read("cis-secondary", "settings", ACCOUNT, MARK)
+            for field, value, category in (
+                ("success", False, "malformed_envelope"),
+                ("errors", [notice], "malformed_envelope"),
+                ("errors", None, "malformed_envelope"),
+                ("messages", None, "malformed_envelope"),
+                ("messages", [notice, notice], "malformed_envelope"),
+                ("messages", [{"code": True, "message": MARK}], "malformed_envelope"),
+                ("messages", [{**notice, "unknown": MARK}], "malformed_envelope"),
+                ("messages", [{**notice, "source": MARK}], "malformed_envelope"),
+                ("result", {"items": [{"id": MARK}]}, "malformed_schema"),
+                ("result", {"items": [{"id": ACTIVE}, {"id": OTHER}]}, "malformed_schema"),
+                ("result", [{"id": ACTIVE}], "malformed_schema"),
+            ):
+                response.read.return_value = json.dumps({**valid, field: value}).encode()
+                with self.assertRaises(probe.ObservationFailure) as caught:
+                    probe.read("cis-secondary", "versions", ACCOUNT, MARK, version_envelopes=claims)
+                self.assertEqual(caught.exception.category, category)
+                self.assertTrue(all(type(flag) is bool for flag in caught.exception.envelope.values()))
+                self.assertNotIn(MARK, json.dumps(caught.exception.envelope))
+                self.assertNotIn(ACTIVE, json.dumps(caught.exception.envelope))
+            absent = {key: value for key, value in valid.items() if key != "messages"}
+            response.read.return_value = json.dumps(absent).encode()
+            with self.assertRaises(probe.ObservationFailure) as caught:
+                probe.read("cis-secondary", "versions", ACCOUNT, MARK)
+            self.assertFalse(caught.exception.envelope["messages_present"])
+            self.assertEqual(len(claims), 1)
+
+    def test_main_envelope_flags_are_boolean_and_fixed(self):
+        failure = probe.ObservationFailure(
+            "versions", "malformed_envelope", {"messages_present": False, "result_object": MARK, MARK: True}
+        )
+        with (
+            patch.dict(os.environ, ENV, clear=True),
+            patch.object(sys, "argv", ["probe"]),
+            patch.object(probe, "read", side_effect=failure),
+        ):
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                self.assertEqual(probe.main(), 1)
+            report = json.loads(stream.getvalue())
+            self.assertEqual(report["envelope"], {"messages_present": False})
+            self.assertNotIn(MARK, stream.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

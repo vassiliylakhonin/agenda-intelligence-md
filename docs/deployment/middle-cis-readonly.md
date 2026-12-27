@@ -59,6 +59,8 @@ remote endpoint or deployment-state check and distinguish credential input, HTTP
 authorization/availability, malformed HTTP/JSON/envelope/schema, and transport
 failures. HTTP error bodies are not read or logged. No call is retried.
 
+The [legacy Cloudflare versions-list contract](https://developers.cloudflare.com/api/workers/legacy/scripts/versions/methods/list/) permits structured informational messages in the success envelope. Only that exact fixed endpoint accepts a nonempty documented message array: success must be true, errors empty, and the result must still contain exactly one item with a valid UUID. Undocumented, missing or malformed fields still stop the observation. Fixed boolean envelope shape flags identify failed predicates and whether notices were present; no message text, URL, pointer, code, result value, or identifier is exposed. A successful observation remains non-authorizing; a notice is not proof that an eventual rollout is safe.
+
 No dynamic binding inventory, version identifier, secret value, raw error, or
 unknown route/cron content is printed. An API shape mismatch, missing field,
 unreviewed state or denial is not a grant to invent a default. The report

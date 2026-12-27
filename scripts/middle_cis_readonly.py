@@ -83,11 +83,93 @@ FAILURE_CATEGORIES = {
 }
 
 
+ENVELOPE_FLAGS = {
+    "object",
+    "success_true",
+    "errors_present",
+    "errors_array",
+    "errors_empty",
+    "messages_present",
+    "messages_array",
+    "messages_empty",
+    "messages_well_formed",
+    "result_present",
+    "result_object",
+    "result_array",
+    "single_version_uuid",
+}
+
+
 class ObservationFailure(UnsafeResponse):
-    def __init__(self, stage, category):
+    def __init__(self, stage, category, envelope=None):
         self.stage = stage if stage in FAILURE_STAGES else "observation"
         self.category = category if category in FAILURE_CATEGORIES else "unexpected_failure"
+        self.envelope = (
+            {key: envelope[key] for key in ENVELOPE_FLAGS if type(envelope.get(key)) is bool}
+            if isinstance(envelope, dict)
+            else {}
+        )
         super().__init__()
+
+
+def valid_messages(value):
+    # Cloudflare's documented legacy versions envelope: array of unique
+    # message objects, code >= 1000 and text; optional documentation/source.
+    # Treat undocumented extra properties as unreviewed, not as safe notices.
+    if not isinstance(value, list):
+        return False
+    seen = set()
+    for item in value:
+        if (
+            not isinstance(item, dict)
+            or set(item) - {"code", "message", "documentation_url", "source"}
+            or type(item.get("code")) is not int
+            or item["code"] < 1000
+            or not isinstance(item.get("message"), str)
+            or ("documentation_url" in item and not isinstance(item["documentation_url"], str))
+        ):
+            return False
+        if "source" in item:
+            source = item["source"]
+            if (
+                not isinstance(source, dict)
+                or set(source) - {"pointer"}
+                or ("pointer" in source and not isinstance(source["pointer"], str))
+            ):
+                return False
+        normalized = json.dumps(item, sort_keys=True)
+        if normalized in seen:
+            return False
+        seen.add(normalized)
+    return True
+
+
+def envelope_shape(data):
+    value = data if isinstance(data, dict) else {}
+    result = value.get("result")
+    items = result.get("items") if isinstance(result, dict) else None
+    single_version = (
+        isinstance(items, list)
+        and len(items) == 1
+        and isinstance(items[0], dict)
+        and isinstance(items[0].get("id"), str)
+        and bool(UUID.fullmatch(items[0]["id"]))
+    )
+    return {
+        "object": isinstance(data, dict),
+        "success_true": value.get("success") is True,
+        "errors_present": "errors" in value,
+        "errors_array": isinstance(value.get("errors"), list),
+        "errors_empty": value.get("errors") == [],
+        "messages_present": "messages" in value,
+        "messages_array": isinstance(value.get("messages"), list),
+        "messages_empty": value.get("messages") == [],
+        "messages_well_formed": valid_messages(value.get("messages")),
+        "result_present": "result" in value,
+        "result_object": isinstance(result, dict),
+        "result_array": isinstance(result, list),
+        "single_version_uuid": single_version,
+    }
 
 
 def http_failure(status):
@@ -154,7 +236,7 @@ def path_for(target_name, kind, version=None):
     return paths[kind]
 
 
-def read(target_name, kind, account, token, version=None):
+def read(target_name, kind, account, token, version=None, *, version_envelopes=None):
     if (
         not re.fullmatch(r"[a-f0-9]{32}", account)
         or hashlib.sha256(account.encode("ascii")).hexdigest() != ACCOUNT_SHA256
@@ -182,14 +264,21 @@ def read(target_name, kind, account, token, version=None):
             data = json.loads(body.decode("utf-8"), object_pairs_hook=unique, parse_constant=reject_number)
         except (ValueError, UnsafeResponse):
             raise ObservationFailure(kind, "malformed_json") from None
+        shape = envelope_shape(data)
         if (
-            not isinstance(data, dict)
-            or data.get("success") is not True
-            or data.get("errors") != []
-            or data.get("messages") != []
-            or not isinstance(data.get("result"), (dict, list))
+            not shape["object"]
+            or not shape["success_true"]
+            or not shape["errors_empty"]
+            or not (shape["result_object"] or shape["result_array"])
+            or not shape["messages_well_formed"]
+            or (kind != "versions" and not shape["messages_empty"])
         ):
-            raise ObservationFailure(kind, "malformed_envelope")
+            raise ObservationFailure(kind, "malformed_envelope", shape)
+        if kind == "versions":
+            if not shape["single_version_uuid"]:
+                raise ObservationFailure(kind, "malformed_schema", shape)
+            if version_envelopes is not None:
+                version_envelopes.append(shape)
         return data["result"]
     except (OSError, http.client.HTTPException):
         raise ObservationFailure(kind, "transport_error") from None
@@ -526,11 +615,12 @@ def main():
     account = os.environ.pop("CLOUDFLARE_ACCOUNT_ID", "")
     token = os.environ.pop("CLOUDFLARE_API_TOKEN", "")
     stage = "configuration"
+    version_envelopes = []
 
     def query(kind, version=None):
         nonlocal stage
         stage = kind if kind in READ_STAGES else "observation"
-        return read(target, kind, account, token, version)
+        return read(target, kind, account, token, version, version_envelopes=version_envelopes)
 
     try:
         expected = configuration(CONFIG.read_bytes(), target)
@@ -543,8 +633,15 @@ def main():
             category = "malformed_schema"
         else:
             category = "unexpected_failure"
-        print(json.dumps({"status": "observation_incomplete", "target": target, "stage": stage, "category": category}))
+        report = {"status": "observation_incomplete", "target": target, "stage": stage, "category": category}
+        if isinstance(exc, ObservationFailure) and exc.envelope:
+            report["envelope"] = exc.envelope
+        if version_envelopes:
+            report["version_envelopes"] = version_envelopes
+        print(json.dumps(report, sort_keys=True))
         return 1
+    if version_envelopes:
+        result["version_envelopes"] = version_envelopes
     print(json.dumps(result, sort_keys=True))
     return 0
 
