@@ -25,6 +25,13 @@ test('canonical root page returns a static synthetic repair finding and privacy 
   assert.match(html,/No automatic correction, source authentication or semantic inference/);
   assert.match(html,/href="\/find-capability#missing-panel"/);
   assert.match(html,/never your report or source data/);
+  assert.match(html,/Optional human review of one donor report/);
+  assert.match(html,/separate paid human review covers 10–20 agreed figures or claims/);
+  assert.match(html,/fee and scope are agreed in writing; email is sufficient, with no introductory call required/);
+  assert.match(html,/<a href="https:\/\/agendamcp\.dpdns\.org\/work-with-vassiliy#donor-report-qa">See the review scope and request a written quote<\/a>/);
+  assert.match(html,/Opening the link does not request work or transfer your CSV data/);
+  assert.match(html,/non-confidential description in the initial inquiry, not report files or personal data/);
+  assert.doesNotMatch(html,/href=["']mailto:|href=["'][^"']*checkout|<form\b/i);
   assert.doesNotMatch(html,/<script[^>]+src=|<iframe|<form[^>]+action=|<link[^>]+rel="stylesheet"/i);
   const csp=r.headers.get('content-security-policy');
   const hash=createHash('sha256').update(script(html)).digest('base64');
@@ -71,7 +78,9 @@ test('served script is exactly the tested offline engine and computes/downloads 
 test('offline attachment is byte-identical, read-only, nonindexable, and root only',async()=>{
   const r=await request(REPORT_RECONCILIATION_DOWNLOAD_PATH);
   assert.equal(r.status,200);
-  assert.equal(await r.text(),readFileSync(sourceURL,'utf8'));
+  const offline=await r.text();
+  assert.equal(offline,readFileSync(sourceURL,'utf8'));
+  assert.doesNotMatch(offline,/work-with-vassiliy|Optional human review of one donor report/);
   assert.match(r.headers.get('content-disposition'),/^attachment; filename="report-evidence-reconciliation.html"$/);
   assert.equal(r.headers.get('x-robots-tag'),'noindex');
   for(const path of [REPORT_RECONCILIATION_PATH,REPORT_RECONCILIATION_DOWNLOAD_PATH]){
