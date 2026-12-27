@@ -8,6 +8,7 @@ import { withOutputVerificationBazaar } from "../src/output-verification-bazaar.
 import { BASE_USDC_CONTRACT, BASE_USDC_WALLET } from "../src/profiles.js";
 
 const profiles = [
+  ["kazakhstan", "https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org", "/v1/middle-corridor/deal-risk"],
   ["agentic_interaction_trust", "https://interaction-trust.agendamcp.dpdns.org", "/v1/agentic-interaction/trust"],
   ["gulf_maritime_exposure", "https://gulf-maritime-exposure.agendamcp.dpdns.org", "/v1/gulf-maritime/exposure"],
   ["market_entry_readiness", "https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org", "/v1/market-entry/readiness"],
@@ -155,4 +156,18 @@ test("Output Verification manifest supports both resource URL fields and exact l
     const m=await(await handleRequest(new Request(origin+"/.well-known/x402"),config)).json();
     assert.equal(m.resources,undefined);
   }
+});
+
+// The new contract is not a cross-profile paid route. Other hosts do not
+// advertise it or accept payment for an evaluation they cannot serve.
+test("Middle Corridor route is scope-limited and discovery is quote-only", async t => {
+  t.mock.method(globalThis, "fetch", () => {throw Error("No network in scope tests");});
+  const origin = "https://output-verification.agendamcp.dpdns.org";
+  const env = {...changes, AGENT_PROFILE:"agent_output_verification"};
+  const path = "/v1/middle-corridor/deal-risk";
+  const result = await handleRequest(req(origin+path, "{}"), env);
+  assert.equal(result.status,404);
+  assert.equal(result.headers.has("payment-required"),false);
+  const api = await (await handleRequest(new Request(origin+"/api/openapi.json"),env)).json();
+  assert.equal(api.paths[path],undefined);
 });
