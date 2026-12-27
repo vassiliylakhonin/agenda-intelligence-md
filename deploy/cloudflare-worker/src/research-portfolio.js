@@ -12,7 +12,7 @@ export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
   const title = "Vassiliy Lakhonin | Central Asia Research & Programme Management";
-  const description = "Vassiliy Lakhonin, independent Central Asia researcher and programme management specialist in Almaty, Kazakhstan. Trade and logistics research, donor report evidence review, and monitoring, evaluation and learning.";
+  const description = "Vassiliy Lakhonin, independent Central Asia researcher and programme management specialist in Almaty, Kazakhstan. Kazakhstan market entry due diligence research, Middle Corridor logistics, donor report evidence review, and monitoring, evaluation and learning.";
   const identity = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -204,6 +204,16 @@ ${agendaNavHtml('services')}
     <div>
       <p>For project teams assessing a transport route, infrastructure investment, or market entry in Kazakhstan or Central Asia. I compare the options, cite dated public sources, and show what could change the conclusion. I can also organize sanctions-exposure evidence for a qualified reviewer. This is not legal advice or sanctions clearance.</p>
       <div class="links"><a href="/research/shipment-decision-card">Compare two freight quotes in English or Chinese</a><a href="/research/kuryk-alat-departure-evidence">See a synthetic ferry delay review</a></div>
+      <div class="row" id="kazakhstan-market-entry-due-diligence">
+        <h3>Kazakhstan market entry due diligence &amp; source-backed research</h3>
+        <p>For an investment, export or business development team considering a Kazakhstan distributor or project: <strong>what evidence is needed before the next commercial commitment?</strong> I can prepare a written decision brief covering the named partner, commercial objective, relevant public-source records, unresolved assumptions and the next questions for local legal, tax, customs and operational specialists.</p>
+        <p><strong>Fictional pre-signature case:</strong> an EV distributor entry file contains only a dated partner background note. The existing readiness example returns <code>pause_for_evidence</code> and <code>concept_ready</code>, not permission to proceed. Ask the project lead for the company profile and defined commercial objective; ask local counsel to confirm the legal entity, who can sign and the applicable legal structure. A current registry extract is one piece of evidence, not a substitute for the remaining review.</p>
+        <p><strong>Deliverable:</strong> a brief with the decision question, dated source references, what the records establish, unanswered questions, proposed owners and the next review milestone. Not an investment recommendation, partner certification, legal or tax advice, or a guarantee of market readiness.</p>
+        <p><a href="https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/?example=1#worked-example">Read the saved synthetic partner due diligence example</a> · <a href="/research/aktau-port-financing">Read a public-source Kazakhstan investment evidence case</a>.</p>
+        <p>To commission a scoped review, describe the sector, type of partner, decision and deadline, without confidential files. Scope and fee agreed in writing first.</p>
+        <div class="links"><a href="mailto:${escapeHtml(contactEmail)}?subject=Kazakhstan%20market%20entry%20research%20inquiry">Request a written scope and quote</a></div>
+      </div>
+      <div class="row"><h3>Middle Corridor route and shipment risk research</h3><p><a href="/project-directory#middle-corridor-shipping-risk">Compare published crossing-time data, synthetic ferry departure evidence and dated infrastructure disclosures</a> before deciding which specific route assumptions need validation. A quote, available sailing or current queue must be obtained separately.</p></div>
       <p>Start with the decision, geography, and deadline. We agree on the scope and fee before work begins.</p>
       <div class="links"><a data-portfolio-action="carec_case" href="/research/kazakhstan-china-border-crossing-times#route-brief">Route brief: Dostyk or Altynkol?</a><a data-portfolio-action="mointy_case" href="${MOINTY_CASE_PATH}">Railway case: 322.3 km or 366 km?</a><a href="/research/north-south-rail-evidence">North–South rail: what is actually confirmed?</a><a data-portfolio-action="contact_section" href="#contact">Discuss a research assignment</a></div>
     </div>
