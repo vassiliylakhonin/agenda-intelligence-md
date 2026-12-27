@@ -129,6 +129,14 @@ class Response:
         return self.body[:n]
 
 
+CHECKS = set("""single_active_version dashboard_time_matches active_version_stable domain_reference_matches
+    workers_dev_matches worker_previews_match observability_matches sampling_matches redaction_matches
+    issues_match logs_match invocation_logs_match log_persistence_matches log_sampling_matches
+    log_destinations_match traces_match trace_destinations_match logpush_matches tail_consumers_match
+    schedule_matches binding_shapes_match plain_bindings_match database_matches namespace_matches
+    metadata_matches service_matches compatibility_date_matches compatibility_flags_match""".split())
+
+
 class TrustTest(unittest.TestCase):
     def invoke(self, pages=None, env=None, argv=None, digest=None):
         pages = fixture() if pages is None else pages
@@ -172,11 +180,15 @@ class TrustTest(unittest.TestCase):
         ):
             self.assertNotIn(sentinel, output.getvalue())
         out = json.loads(output.getvalue())
-        for key, value in out.items():
-            if key not in ("status", "check", "scope_for_separate_review"):
-                self.assertIs(type(value), bool)
+        self.assertEqual(output.getvalue(), json.dumps(out, sort_keys=True) + "\n")
         for flag in ("domain_routing_verified", "domain_previews_verified", "zone_routes_verified", "deployment_ready"):
             self.assertIs(out.pop(flag), False)
+        self.assertLessEqual(set(out), CHECKS | {"status", "check", "scope_for_separate_review"})
+        for key in CHECKS.intersection(out):
+            if type(out[key]) is not bool:
+                self.assertIn(out[key], ("absent", "null", "malformed", "ambiguous"))
+        if "check" in out:
+            self.assertIn(out["check"], ("active", "worker", "cron", "settings"))
         return out
 
     def test_exact_egress_and_bounded_claim(self):
@@ -189,7 +201,7 @@ class TrustTest(unittest.TestCase):
         self.assertTrue(out["domain_reference_matches"])
         self.assertNotIn("custom_domain_matches", out)
         self.assertNotIn("domain_previews_match", out)
-        self.assertTrue(all(out.values()))
+        self.assertEqual(out, dict.fromkeys(CHECKS, True))
 
     def test_context_and_no_fallback(self):
         for key in ENV.keys() - {"HTTPS_PROXY"}:
@@ -247,6 +259,8 @@ class TrustTest(unittest.TestCase):
     def test_denials_stop_without_fallback(self):
         for i in range(len(EXPECTED)):
             pages = fixture()
+            if i > 1:
+                pages[1]["result"].pop("observability")
             pages[i] = Response({"message": MARK})
             pages[i].status = 403 if i % 2 == 0 else 401
             scope = "trust_individual_workers_metadata_read_only"
@@ -283,8 +297,10 @@ class TrustTest(unittest.TestCase):
             (lambda p: p[1]["result"]["references"]["domains"][0].update(hostname=MARK), "domain_reference_matches"),
             (lambda p: p[1]["result"]["references"]["domains"][0].update(zone_name=MARK), "domain_reference_matches"),
             (lambda p: p[1]["result"]["subdomain"].update(previews_enabled=False), "worker_previews_match"),
-            (lambda p: p[1]["result"]["observability"].update(redact_query_string=True), "logging_matches"),
-            (lambda p: p[1]["result"]["observability"].update(head_sampling_rate=True), "logging_matches"),
+            (lambda p: p[1]["result"]["observability"].update(redact_query_string=True), "redaction_matches"),
+            (lambda p: p[1]["result"]["observability"].update(head_sampling_rate=0.5), "sampling_matches"),
+            (lambda p: p[1]["result"].update(tail_consumers=[{"name": MARK}]), "tail_consumers_match"),
+            (lambda p: p[1]["result"].update(logpush=True), "logpush_matches"),
             (
                 lambda p: p[4]["result"]["deployments"][0]["versions"][0].update(
                     version_id="00000000-0000-4000-8000-000000000003"
@@ -298,6 +314,116 @@ class TrustTest(unittest.TestCase):
                 out = self.invoke(pages)
                 self.assertFalse(out[key])
                 self.assertEqual(out["status"], "mismatch")
+
+    def test_worker_fields_are_independent(self):
+        for mutate, field, reason in (
+            (lambda w: w.pop("observability"), "logs_match", "absent"),
+            (lambda w: w.update(observability=None), "sampling_matches", "null"),
+            (lambda w: w.update(observability=[MARK]), "traces_match", "malformed"),
+            (lambda w: w["observability"].update(issues=None), "issues_match", "null"),
+            (lambda w: w["observability"].update(head_sampling_rate=True), "sampling_matches", "malformed"),
+            (lambda w: w["observability"]["logs"].update(head_sampling_rate=2), "log_sampling_matches", "malformed"),
+            (lambda w: w["observability"]["logs"].pop("destinations"), "log_destinations_match", "absent"),
+            (lambda w: w["observability"]["logs"].update(enabled=1), "logs_match", "malformed"),
+            (lambda w: w["observability"]["traces"].update(destinations=[{}]), "trace_destinations_match", "malformed"),
+            (lambda w: w.pop("logpush"), "logpush_matches", "absent"),
+            (lambda w: w.update(tail_consumers=[MARK]), "tail_consumers_match", "malformed"),
+            (lambda w: w.pop("subdomain"), "workers_dev_matches", "absent"),
+        ):
+            with self.subTest(field=field, reason=reason):
+                pages = fixture()
+                mutate(pages[1]["result"])
+                out = self.invoke(pages)
+                self.assertEqual(self.count, 5)
+                self.assertEqual(set(out), CHECKS | {"status"})
+                self.assertEqual(out["status"], "unverified")
+                self.assertEqual(out[field], reason)
+                for key in ("schedule_matches", "database_matches", "service_matches", "active_version_stable"):
+                    self.assertIs(out[key], True)
+
+    def test_unknown_and_mismatch_do_not_mask_each_other(self):
+        pages = fixture()
+        pages[1]["result"]["observability"].update(issues=None)
+        pages[1]["result"]["observability"]["logs"]["enabled"] = False
+        pages[2]["result"]["schedules"][0]["cron"] = MARK
+        pages[3]["result"]["bindings"][0].pop("database_id")
+        pages[3]["result"]["bindings"][3].pop("environment")
+        pages[3]["result"].pop("compatibility_flags")
+        pages[4]["result"]["deployments"][0]["id"] = "00000000-0000-4000-8000-000000000009"
+        expected = dict.fromkeys(CHECKS, True)
+        expected.update(
+            status="unverified",
+            issues_match="null",
+            logs_match=False,
+            schedule_matches=False,
+            database_matches="absent",
+            service_matches="absent",
+            compatibility_flags_match="absent",
+            active_version_stable=False,
+        )
+        self.assertEqual(self.invoke(pages), expected)
+        self.assertEqual(self.count, 5)
+
+    def test_missing_settings_do_not_prevent_last_deployment_read(self):
+        for missing, reason in (({}, "absent"), ({"bindings": None}, "null"), ({"bindings": [MARK]}, "malformed")):
+            pages = fixture()
+            pages[2]["result"] = {}
+            pages[3]["result"] = missing
+            out = self.invoke(pages)
+            self.assertEqual(out["schedule_matches"], "absent")
+            self.assertEqual(out["binding_shapes_match"], reason)
+            self.assertEqual(out["compatibility_date_matches"], "absent")
+            self.assertIs(out["active_version_stable"], True)
+            self.assertEqual(out["status"], "unverified")
+            self.assertEqual(self.count, 5)
+
+    def test_unsafe_response_stops_even_after_partial_metadata(self):
+        for index in range(1, 5):
+            for mutate in (
+                lambda p: p.update(success=False),
+                lambda p: p.update(errors=[MARK]),
+                lambda p: p.update(result=[]),
+                lambda p: p.update(messages=[MARK]),
+            ):
+                pages = fixture()
+                pages[1]["result"].pop("observability")
+                mutate(pages[index])
+                out = self.invoke(pages)
+                self.assertEqual(self.count, index + 1)
+                self.assertEqual(out["status"], "unverified")
+                self.assertEqual(out["check"], ("active", "worker", "cron", "settings", "active")[index])
+        for mutate in (lambda w: w.pop("name"), lambda w: w.update(name=MARK)):
+            pages = fixture()
+            mutate(pages[1]["result"])
+            self.assertEqual(self.invoke(pages)["check"], "worker")
+            self.assertEqual(self.count, 2)
+        pages = fixture()
+        pages[3]["result"]["bindings"].append({"name": "STATS_TOKEN", "type": "secret_text", "text": MARK})
+        self.assertEqual(self.invoke(pages)["check"], "settings")
+        self.assertEqual(self.count, 4)
+
+    def test_d1_alias_requires_evidence(self):
+        for ids, expected in (
+            ({"id": "test-db"}, True),
+            ({"id": "test-db", "database_id": "test-db"}, True),
+            ({"id": "test-db", "database_id": "other"}, False),
+            ({"database_id": None}, "null"),
+            ({"database_id": []}, "malformed"),
+            ({}, "absent"),
+        ):
+            pages = fixture()
+            pages[3]["result"]["bindings"][0] = {"name": "PAYMENT_LEDGER", "type": "d1", **ids}
+            out = self.invoke(pages)
+            self.assertEqual(out["database_matches"], expected)
+            self.assertIs(out["namespace_matches"], True)
+            self.assertIs(out["active_version_stable"], True)
+
+    def test_nonfinite_json_stops_before_optional_checks(self):
+        pages = fixture()
+        pages[1] = Response(pages[1])
+        pages[1].body = pages[1].body.replace(b'"head_sampling_rate": 1', b'"head_sampling_rate": 1e9999')
+        self.assertEqual(self.invoke(pages)["check"], "worker")
+        self.assertEqual(self.count, 2)
 
     def test_missing_split_ambiguous(self):
         for mutate in (
