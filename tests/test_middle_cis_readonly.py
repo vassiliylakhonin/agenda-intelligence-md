@@ -268,14 +268,17 @@ class ProbeTests(unittest.TestCase):
         response.headers = email.message.Message()
         response.headers["Content-Type"] = "application/json"
         response.getheader.side_effect = lambda n, default=None: response.headers.get(n, default)
-        response.read.return_value = b'{"success":true,"errors":[],"messages":[],"result":{"ok":true}}'
+        _, values = fixture("cis-secondary")
+        response.read.return_value = json.dumps(
+            {"success": True, "errors": [], "messages": [], "result": values["settings"]}
+        ).encode()
         conn = Mock()
         conn.getresponse.return_value = response
         with (
             patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
             patch.object(probe.http.client, "HTTPSConnection", return_value=conn) as factory,
         ):
-            self.assertEqual(probe.read("cis-secondary", "settings", ACCOUNT, MARK), {"ok": True})
+            self.assertEqual(probe.read("cis-secondary", "settings", ACCOUNT, MARK), values["settings"])
             self.assertEqual(factory.call_args.args[0], "api.cloudflare.com")
             args = conn.request.call_args.args
             self.assertEqual(args[0], "GET")
@@ -477,7 +480,7 @@ class ProbeTests(unittest.TestCase):
             for kind in probe.READ_STAGES - {"versions"}:
                 with self.assertRaises(probe.ObservationFailure) as caught:
                     probe.read("middle-corridor", kind, ACCOUNT, MARK, ACTIVE if kind == "version" else None)
-                self.assertEqual(caught.exception.category, "malformed_envelope")
+                self.assertEqual(caught.exception.category, "malformed_schema")
             for field in ("errors", "messages"):
                 for invalid in (False, True, 0, {}, [], "", MARK, [{"code": 1000, "message": MARK}]):
                     response.read.return_value = json.dumps({**valid, field: invalid}).encode()
@@ -502,6 +505,120 @@ class ProbeTests(unittest.TestCase):
                 with self.assertRaises(probe.ObservationFailure):
                     probe.read("middle-corridor", "versions", ACCOUNT, MARK)
             self.assertEqual(len(flags), 1)
+
+    def test_all_fixed_metadata_null_pair_contracts_and_wrong_types(self):
+        response = Mock(status=200)
+        response.headers = email.message.Message()
+        response.headers["Content-Type"] = "application/json"
+        response.getheader.side_effect = lambda n, default=None: response.headers.get(n, default)
+        conn = Mock()
+        conn.getresponse.return_value = response
+        with (
+            patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
+            patch.object(probe.http.client, "HTTPSConnection", return_value=conn),
+        ):
+            for name in probe.TARGETS:
+                _, values = fixture(name)
+                wrong = {
+                    "deployments": {
+                        "deployments": [
+                            {
+                                "id": ACTIVE,
+                                "strategy": "percentage",
+                                "versions": [{"version_id": ACTIVE, "percentage": 99}],
+                            }
+                        ]
+                    },
+                    "versions": {"items": [{"id": MARK}]},
+                    "settings": {
+                        "bindings": [{"name": MARK, "type": "secret_text", "text": MARK}],
+                        "compatibility_date": "2026-05-22",
+                    },
+                    "version": {**values["version"], "id": OTHER},
+                    "worker": {**values["worker"], "name": MARK},
+                    "service": {
+                        "default_environment": {"environment": "production", "script": {"tags": [False, MARK]}}
+                    },
+                    "schedules": {"schedules": [{"cron": 17}]},
+                    "domains": [{"hostname": MARK, "zone_name": [], "enabled": True}],
+                    "routes": [{"pattern": MARK, "zone_name": True}],
+                    "subdomain": {"enabled": True, "previews_enabled": "true"},
+                }
+                self.assertEqual(set(values), probe.READ_STAGES)
+                self.assertEqual(set(wrong), probe.READ_STAGES)
+                for kind, valid in values.items():
+                    v = ACTIVE if kind == "version" else None
+                    envelope = {"success": True, "errors": None, "messages": None, "result": valid}
+                    response.read.return_value = json.dumps(envelope).encode()
+                    metadata, versions = [], []
+                    self.assertEqual(
+                        probe.read(
+                            name, kind, ACCOUNT, MARK, v, version_envelopes=versions, metadata_envelopes=metadata
+                        ),
+                        valid,
+                    )
+                    flag = (versions or metadata)[0]
+                    self.assertTrue(flag["endpoint_result_shape"])
+                    self.assertTrue(flag["errors_null"] and flag["messages_null"])
+                    self.assertNotIn(MARK, json.dumps(flag))
+                    self.assertNotIn(ACTIVE, json.dumps(flag))
+                    for malformed in (wrong[kind], {} if isinstance(valid, list) else []):
+                        response.read.return_value = json.dumps({**envelope, "result": malformed}).encode()
+                        with self.assertRaises(probe.ObservationFailure) as caught:
+                            probe.read(name, kind, ACCOUNT, MARK, v)
+                        self.assertEqual(caught.exception.category, "malformed_schema", kind)
+                        self.assertFalse(caught.exception.envelope["endpoint_result_shape"])
+                    for invalid in (
+                        {"errors": []},
+                        {"messages": False},
+                        {"errors": {"message": MARK}},
+                        {"success": False},
+                    ):
+                        response.read.return_value = json.dumps({**envelope, **invalid}).encode()
+                        with self.assertRaises(probe.ObservationFailure) as caught:
+                            probe.read(name, kind, ACCOUNT, MARK, v)
+                        self.assertEqual(caught.exception.category, "malformed_envelope", kind)
+
+    def test_full_null_pair_observation_uses_fixed_gets_and_keeps_semantic_assertions(self):
+        for name in probe.TARGETS:
+            expected, values = fixture(name)
+            response = Mock(status=200)
+            response.headers = email.message.Message()
+            response.headers["Content-Type"] = "application/json"
+            response.getheader.side_effect = lambda n, default=None: response.headers.get(n, default)
+            conn = Mock()
+            conn.getresponse.return_value = response
+            metadata, version_envelopes, seen = [], [], []
+            # Valid shape but unreviewed contents must not be treated as a match.
+            values["domains"][0]["hostname"] = MARK
+            values["service"]["default_environment"]["script"]["tags"].reverse()
+            values["schedules"]["schedules"][0]["cron"] = MARK
+
+            def query(kind, v=None):
+                seen.append((kind, v))
+                response.read.return_value = json.dumps(
+                    {"success": True, "errors": None, "messages": None, "result": values[kind]}
+                ).encode()
+                return probe.read(
+                    name, kind, ACCOUNT, MARK, v, version_envelopes=version_envelopes, metadata_envelopes=metadata
+                )
+
+            with (
+                patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
+                patch.object(probe.http.client, "HTTPSConnection", return_value=conn),
+            ):
+                report = probe.observe(name, expected, query)
+            self.assertEqual(report["status"], "observed_not_authorized")
+            self.assertTrue(report["deployment_stable"])
+            self.assertFalse(report["custom_domains_match"])
+            self.assertFalse(report["service_tags"]["reconciliation_no_write"])
+            self.assertEqual(report["schedule_class"], "other_unreviewed")
+            self.assertEqual(len(seen), 12)
+            self.assertEqual(conn.request.call_count, 12)
+            self.assertEqual(len(version_envelopes), 2)
+            self.assertEqual(len(metadata), 10)
+            self.assertTrue(all(call.args[0] == "GET" for call in conn.request.call_args_list))
+            self.assertNotIn(MARK, json.dumps([report, metadata, version_envelopes]))
 
 
 if __name__ == "__main__":

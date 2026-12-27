@@ -99,6 +99,7 @@ ENVELOPE_FLAGS = {
     "result_object",
     "result_array",
     "single_version_uuid",
+    "endpoint_result_shape",
 }
 
 
@@ -240,7 +241,7 @@ def path_for(target_name, kind, version=None):
     return paths[kind]
 
 
-def read(target_name, kind, account, token, version=None, *, version_envelopes=None):
+def read(target_name, kind, account, token, version=None, *, version_envelopes=None, metadata_envelopes=None):
     if (
         not re.fullmatch(r"[a-f0-9]{32}", account)
         or hashlib.sha256(account.encode("ascii")).hexdigest() != ACCOUNT_SHA256
@@ -269,12 +270,10 @@ def read(target_name, kind, account, token, version=None, *, version_envelopes=N
         except (ValueError, UnsafeResponse):
             raise ObservationFailure(kind, "malformed_json") from None
         shape = envelope_shape(data)
-        # Observational compatibility only, for this exact legacy versions-list
-        # GET. Cloudflare/api-schemas#47 reports both fields explicitly null on
-        # successful versions responses. The schema still requires arrays;
-        # never treat absent keys, mixed null/array, arbitrary falsy values,
-        # nonempty errors or another endpoint's null pair as equivalent.
-        null_pair = kind == "versions" and shape["errors_null"] and shape["messages_null"]
+        # Scoped to the fixed metadata GET list on these two Workers. Actual
+        # versions and domains observations both returned explicit null pairs.
+        # This is an observational compatibility exception, not authorization.
+        null_pair = kind in READ_STAGES and shape["errors_null"] and shape["messages_null"]
         documented_arrays = (
             shape["errors_empty"] and shape["messages_well_formed"] and (kind == "versions" or shape["messages_empty"])
         )
@@ -285,11 +284,13 @@ def read(target_name, kind, account, token, version=None, *, version_envelopes=N
             or not (documented_arrays or null_pair)
         ):
             raise ObservationFailure(kind, "malformed_envelope", shape)
-        if kind == "versions":
-            if not shape["single_version_uuid"]:
-                raise ObservationFailure(kind, "malformed_schema", shape)
-            if version_envelopes is not None:
-                version_envelopes.append(shape)
+        shape["endpoint_result_shape"] = result_shape(target_name, kind, data["result"], version)
+        if not shape["endpoint_result_shape"]:
+            raise ObservationFailure(kind, "malformed_schema", shape)
+        if kind == "versions" and version_envelopes is not None:
+            version_envelopes.append(shape)
+        elif metadata_envelopes is not None:
+            metadata_envelopes.append({"stage": kind, **shape})
         return data["result"]
     except (OSError, http.client.HTTPException):
         raise ObservationFailure(kind, "transport_error") from None
@@ -369,28 +370,178 @@ def single(items):
     return items[0]
 
 
+def deployment_identity(deployments):
+    deployment = single(deployments["deployments"])
+    version = single(deployment["versions"])
+    if (
+        deployment["strategy"] != "percentage"
+        or type(version["percentage"]) not in (int, float)
+        or version["percentage"] != 100
+    ):
+        raise UnsafeResponse
+    ids = (deployment["id"], version["version_id"])
+    if not all(isinstance(value, str) and UUID.fullmatch(value) for value in ids):
+        raise UnsafeResponse
+    return ids
+
+
+def version_identity(versions):
+    latest = single(versions["items"])["id"]
+    if not isinstance(latest, str) or not UUID.fullmatch(latest):
+        raise UnsafeResponse
+    return latest
+
+
 def state(deployments, versions):
     try:
-        deployment = single(deployments["deployments"])
-        version = single(deployment["versions"])
-        if (
-            deployment["strategy"] != "percentage"
-            or type(version["percentage"]) not in (int, float)
-            or version["percentage"] != 100
-        ):
-            raise UnsafeResponse
-        ids = (deployment["id"], version["version_id"])
-        if not all(isinstance(value, str) and UUID.fullmatch(value) for value in ids):
-            raise UnsafeResponse
+        ids = deployment_identity(deployments)
     except (UnsafeResponse, KeyError, TypeError, AttributeError, IndexError):
         raise ObservationFailure("deployments", "malformed_schema") from None
     try:
-        latest = single(versions["items"])["id"]
-        if not isinstance(latest, str) or not UUID.fullmatch(latest):
-            raise UnsafeResponse
+        latest = version_identity(versions)
     except (UnsafeResponse, KeyError, TypeError, AttributeError, IndexError):
         raise ObservationFailure("versions", "malformed_schema") from None
     return (*ids, latest)
+
+
+def text_field(value):
+    return isinstance(value, str) and bool(value)
+
+
+def bool_field(value):
+    return type(value) is bool
+
+
+def optional_fields(value, fields):
+    return isinstance(value, dict) and all(key not in value or validate(value[key]) for key, validate in fields.items())
+
+
+def string_array(value):
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def dict_array(value):
+    return isinstance(value, list) and all(isinstance(item, dict) for item in value)
+
+
+def bindings_shape(body):
+    if not isinstance(body, dict) or not dict_array(body.get("bindings")):
+        return False
+    items = body["bindings"]
+    if not all(text_field(item.get("name")) and text_field(item.get("type")) for item in items):
+        return False
+    if len({item["name"] for item in items}) != len(items):
+        return False
+    return all(item["type"] != "secret_text" or set(item) == {"name", "type"} for item in items)
+
+
+def compatibility_shape(body):
+    return (
+        isinstance(body, dict)
+        and text_field(body.get("compatibility_date"))
+        and optional_fields(body, {"compatibility_flags": string_array})
+    )
+
+
+def sample_rate(value):
+    return type(value) in (int, float) and 0 <= value <= 1
+
+
+def observability_shape(value):
+    sink_fields = {
+        "enabled": bool_field,
+        "persist": bool_field,
+        "head_sampling_rate": sample_rate,
+        "destinations": lambda x: isinstance(x, list),
+    }
+    return optional_fields(
+        value,
+        {
+            "enabled": bool_field,
+            "head_sampling_rate": sample_rate,
+            "redact_query_string": bool_field,
+            "logs": lambda row: optional_fields(row, {**sink_fields, "invocation_logs": bool_field}),
+            "traces": lambda row: optional_fields(row, sink_fields),
+            "issues": lambda row: optional_fields(row, {"enabled": bool_field}),
+        },
+    )
+
+
+def result_shape(target_name, kind, result, version=None):
+    # Type/identity checks are separate from observed equality. A legitimate
+    # configuration mismatch remains a reported false assertion, never a
+    # default or authorization. Unknown response structures stop the probe.
+    target = TARGETS[target_name]
+    try:
+        if kind == "deployments":
+            deployment_identity(result)
+            return True
+        if kind == "versions":
+            version_identity(result)
+            return True
+        if kind == "settings":
+            return bindings_shape(result) and compatibility_shape(result)
+        if kind == "version":
+            resources = result["resources"]
+            return (
+                result["id"] == version
+                and isinstance(version, str)
+                and bool(UUID.fullmatch(version))
+                and bindings_shape(resources)
+                and compatibility_shape(resources.get("script_runtime"))
+                and optional_fields(
+                    resources,
+                    {
+                        "script": lambda item: optional_fields(
+                            item,
+                            {
+                                "named_handlers": lambda rows: dict_array(rows)
+                                and all(text_field(row.get("name")) for row in rows),
+                            },
+                        )
+                    },
+                )
+            )
+        if kind == "worker":
+            return result["name"] == target["worker"] and optional_fields(
+                result,
+                {
+                    "observability": observability_shape,
+                    "logpush": bool_field,
+                    "tail_consumers": dict_array,
+                },
+            )
+        if kind == "service":
+            env = result["default_environment"]
+            return text_field(env["environment"]) and optional_fields(
+                env["script"], {"tags": lambda x: x is None or string_array(x)}
+            )
+        if kind == "schedules":
+            rows = result["schedules"]
+            return dict_array(rows) and all(text_field(row.get("cron")) for row in rows)
+        if kind == "domains":
+            return dict_array(result) and all(
+                text_field(row.get("hostname"))
+                and text_field(row.get("zone_name"))
+                and optional_fields(row, {"enabled": bool_field, "previews_enabled": bool_field})
+                for row in result
+            )
+        if kind == "routes":
+            return dict_array(result) and all(
+                text_field(row.get("pattern"))
+                and text_field(row.get("zone_name"))
+                and optional_fields(row, {"script": lambda value: value is None or text_field(value)})
+                for row in result
+            )
+        if kind == "subdomain":
+            return (
+                isinstance(result, dict)
+                and bool_field(result.get("enabled"))
+                and bool_field(result.get("previews_enabled"))
+            )
+    except (UnsafeResponse, KeyError, TypeError, AttributeError, IndexError):
+        return False
+    return False
 
 
 def classify_schedules(body):
@@ -627,11 +778,20 @@ def main():
     token = os.environ.pop("CLOUDFLARE_API_TOKEN", "")
     stage = "configuration"
     version_envelopes = []
+    metadata_envelopes = []
 
     def query(kind, version=None):
         nonlocal stage
         stage = kind if kind in READ_STAGES else "observation"
-        return read(target, kind, account, token, version, version_envelopes=version_envelopes)
+        return read(
+            target,
+            kind,
+            account,
+            token,
+            version,
+            version_envelopes=version_envelopes,
+            metadata_envelopes=metadata_envelopes,
+        )
 
     try:
         expected = configuration(CONFIG.read_bytes(), target)
@@ -649,10 +809,14 @@ def main():
             report["envelope"] = exc.envelope
         if version_envelopes:
             report["version_envelopes"] = version_envelopes
+        if metadata_envelopes:
+            report["metadata_envelopes"] = metadata_envelopes
         print(json.dumps(report, sort_keys=True))
         return 1
     if version_envelopes:
         result["version_envelopes"] = version_envelopes
+    if metadata_envelopes:
+        result["metadata_envelopes"] = metadata_envelopes
     print(json.dumps(result, sort_keys=True))
     return 0
 
