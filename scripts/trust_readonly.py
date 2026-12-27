@@ -4,6 +4,7 @@ import datetime
 import hashlib
 import http.client
 import json
+import math
 import os
 import pathlib
 import re
@@ -59,6 +60,13 @@ def invalid(_):
     raise ValueError
 
 
+def finite_number(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError
+    return number
+
+
 def read(kind, account, token):
     if (
         not re.fullmatch("[a-f0-9]{32}", account)
@@ -84,8 +92,12 @@ def read(kind, account, token):
         body = response.read(MAX_BYTES + 1)
         if len(body) > MAX_BYTES:
             raise ValueError
-        data = json.loads(body.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid)
+        data = json.loads(
+            body.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid, parse_float=finite_number
+        )
         if data["success"] is not True or data["errors"] != [] or data.get("messages") != []:
+            raise ValueError
+        if not isinstance(data["result"], dict):
             raise ValueError
         return data["result"]
     finally:
@@ -112,66 +124,143 @@ def active(body):
     return (*ids, created)
 
 
-def is_one(value):
-    return type(value) in (int, float) and value == 1
+# Only fixed results leave these comparisons. A missing or malformed field
+# must never silently inherit a documented default or suppress sibling checks.
+def compare(obj, path, expected):
+    for key in path.split("."):
+        if not isinstance(obj, dict):
+            return "malformed"
+        if key not in obj:
+            return "absent"
+        obj = obj[key]
+        if obj is None:
+            return "null"
+    if type(expected) is int:  # sampling rates are JSON numbers, never booleans
+        if type(obj) not in (int, float) or not 0 <= obj <= 1:
+            return "malformed"
+    elif type(obj) is not type(expected):
+        return "malformed"
+    elif isinstance(obj, list):
+        if path == "tail_consumers":
+            if not all(isinstance(item, dict) and isinstance(item.get("name"), str) for item in obj):
+                return "malformed"
+        elif not all(isinstance(item, str) for item in obj):
+            return "malformed"
+    return obj == expected
 
 
-def logging_matches(obs):
-    logs, traces = obs["logs"], obs["traces"]
-    return (
-        obs["enabled"] is True
-        and is_one(obs["head_sampling_rate"])
-        and obs["redact_query_string"] is False
-        and obs["issues"]["enabled"] is False
-        and logs["enabled"] is True
-        and logs["invocation_logs"] is True
-        and logs["persist"] is True
-        and is_one(logs["head_sampling_rate"])
-        and logs["destinations"] == []
-        and traces["enabled"] is False
-        and traces["destinations"] == []
-    )
+def combine(results):
+    results = list(results)
+    for result in results:
+        if type(result) is not bool:
+            return result
+    return all(results) if results else "absent"
 
 
-def bindings(items, config):
-    if not isinstance(items, list):
+def single_check(data, key, expected):
+    if not isinstance(data, dict):
+        return "malformed"
+    if key not in data:
+        return "absent"
+    rows = data[key]
+    if rows is None:
+        return "null"
+    if not isinstance(rows, list):
+        return "malformed"
+    if len(rows) != 1:
+        return "ambiguous" if rows else "absent"
+    return combine(compare(rows[0], k, v) for k, v in expected.items())
+
+
+def worker_checks(data):
+    # Identity is mandatory. Nothing else in the response controls egress.
+    if data["name"] != WORKER:
         raise ValueError
+    checks = {
+        "workers_dev_matches": ("subdomain.enabled", True),
+        "worker_previews_match": ("subdomain.previews_enabled", True),
+        "observability_matches": ("observability.enabled", True),
+        "sampling_matches": ("observability.head_sampling_rate", 1),
+        "redaction_matches": ("observability.redact_query_string", False),
+        "issues_match": ("observability.issues.enabled", False),
+        "logs_match": ("observability.logs.enabled", True),
+        "invocation_logs_match": ("observability.logs.invocation_logs", True),
+        "log_persistence_matches": ("observability.logs.persist", True),
+        "log_sampling_matches": ("observability.logs.head_sampling_rate", 1),
+        "log_destinations_match": ("observability.logs.destinations", []),
+        "traces_match": ("observability.traces.enabled", False),
+        "trace_destinations_match": ("observability.traces.destinations", []),
+        "logpush_matches": ("logpush", False),
+        "tail_consumers_match": ("tail_consumers", []),
+    }
+    out = {label: compare(data, path, expected) for label, (path, expected) in checks.items()}
+    out["domain_reference_matches"] = single_check(
+        data.get("references", {}), "domains", {"hostname": DOMAIN, "zone_name": "agendamcp.dpdns.org"}
+    )
+    return out
+
+
+def binding_match(indexed, name, kind, **fields):
+    if name not in indexed:
+        return "absent"
+    item = indexed[name]
+    if item["type"] != kind:
+        return False
+    if kind == "d1":
+        # Cloudflare also documents the deprecated id alias. If both are
+        # present, both must agree with the reviewed database.
+        if "id" in item:
+            fields["id"] = fields["database_id"]
+            if "database_id" not in item:
+                del fields["database_id"]
+    if set(item) - {"name", "type"} - fields.keys():
+        return False
+    if not fields:
+        return True
+    return combine(compare(item, key, value) for key, value in fields.items())
+
+
+def bindings(data, config):
+    if "bindings" not in data:
+        return {"binding_shapes_match": "absent"}
+    items = data["bindings"]
+    if items is None:
+        return {"binding_shapes_match": "null"}
+    if isinstance(items, list) and any(
+        isinstance(item, dict) and item.get("type") == "secret_text" and set(item) - {"name", "type"} for item in items
+    ):
+        # Unexpected payload on a secret descriptor is unsafe. Do not inspect it.
+        raise ValueError
+    if not isinstance(items, list) or not all(
+        isinstance(item, dict) and all(isinstance(item.get(k), str) and item[k] for k in ("name", "type"))
+        for item in items
+    ):
+        return {"binding_shapes_match": "malformed"}
     indexed = {item["name"]: item for item in items}
     if len(indexed) != len(items):
-        raise ValueError
-    d1 = indexed["PAYMENT_LEDGER"]
+        return {"binding_shapes_match": "ambiguous"}
     db = single(config["d1_databases"])
     kv = single(config["kv_namespaces"])
     service = single(config["services"])
-    keys = set(d1) & {"id", "database_id"}
-    expected = {"PAYMENT_LEDGER", "AGENDA_USAGE", "CF_VERSION_METADATA", "VIZIER"}
-    # Only the four reviewed production descriptors and public TOML vars are compared.
-    # Secret descriptors are not an inventory proof. Never inspect their values.
+    expected = {db["binding"], kv["binding"], config["version_metadata"]["binding"], service["binding"]}
     plain = {k for k, item in indexed.items() if item["type"] == "plain_text"}
     secrets = {k for k, item in indexed.items() if item["type"] == "secret_text"}
+    inventory = (
+        set(indexed) == expected | plain | secrets
+        and plain == set(config["vars"])
+        and secrets <= {"AGENT_CARD_SIGNING_KEY", "STATS_TOKEN"}
+    )
     return {
-        "binding_shapes_match": (
-            set(indexed) == expected | plain | secrets
-            and plain == set(config["vars"])
-            and all(set(indexed[k]) == {"type", "name"} for k in secrets)
-            and secrets <= {"AGENT_CARD_SIGNING_KEY", "STATS_TOKEN"}
+        "binding_shapes_match": "absent" if (expected | set(config["vars"])) - indexed.keys() else inventory,
+        "plain_bindings_match": combine(
+            binding_match(indexed, k, "plain_text", text=value) for k, value in config["vars"].items()
         ),
-        "plain_bindings_match": all(
-            indexed[k] == {"name": k, "type": "plain_text", "text": value} for k, value in config["vars"].items()
+        "database_matches": binding_match(indexed, db["binding"], "d1", database_id=db["database_id"]),
+        "namespace_matches": binding_match(indexed, kv["binding"], "kv_namespace", namespace_id=kv["id"]),
+        "metadata_matches": binding_match(indexed, config["version_metadata"]["binding"], "version_metadata"),
+        "service_matches": binding_match(
+            indexed, service["binding"], "service", service=service["service"], environment="production"
         ),
-        "database_matches": (
-            db["binding"] == "PAYMENT_LEDGER"
-            and d1["type"] == "d1"
-            and bool(keys)
-            and set(d1) == keys | {"name", "type"}
-            and all(d1[k] == db["database_id"] for k in keys)
-        ),
-        "namespace_matches": indexed["AGENDA_USAGE"]
-        == {"name": kv["binding"], "type": "kv_namespace", "namespace_id": kv["id"]},
-        "metadata_matches": indexed["CF_VERSION_METADATA"]
-        == {"name": config["version_metadata"]["binding"], "type": "version_metadata"},
-        "service_matches": indexed["VIZIER"]
-        == {"name": service["binding"], "type": "service", "service": service["service"], "environment": "production"},
     }
 
 
@@ -207,23 +296,13 @@ def diagnose():
                         "2026-12-25T16:55:33+00:00"
                     )
             elif kind == "worker":
-                if data["name"] != WORKER:
-                    raise ValueError
-                domain = single(data["references"]["domains"])
-                out["domain_reference_matches"] = (
-                    domain["hostname"] == DOMAIN and domain["zone_name"] == "agendamcp.dpdns.org"
-                )
-                out["workers_dev_matches"] = data["subdomain"]["enabled"] is True
-                out["worker_previews_match"] = data["subdomain"]["previews_enabled"] is True
-                out["logging_matches"] = logging_matches(data["observability"])
-                out["no_log_exports"] = data["logpush"] is False and data["tail_consumers"] == []
+                out.update(worker_checks(data))
             elif kind == "cron":
-                out["schedule_matches"] = single(data["schedules"])["cron"] == "17 * * * *"
+                out["schedule_matches"] = single_check(data, "schedules", {"cron": "17 * * * *"})
             elif kind == "settings":
-                out.update(bindings(data["bindings"], target))
-                out["compatibility_matches"] = (
-                    data["compatibility_date"] == config["compatibility_date"] and data["compatibility_flags"] == []
-                )
+                out.update(bindings(data, target))
+                out["compatibility_date_matches"] = compare(data, "compatibility_date", config["compatibility_date"])
+                out["compatibility_flags_match"] = compare(data, "compatibility_flags", [])
         except Denied:
             return {
                 "status": "access_denied",
@@ -231,6 +310,8 @@ def diagnose():
             }
         except Exception:
             return {**out, "status": "unverified", "check": kind}
+    if any(type(value) is not bool for value in out.values()):
+        return {**out, "status": "unverified"}
     return {**out, "status": "zone_routes_unverified" if all(out.values()) else "mismatch"}
 
 

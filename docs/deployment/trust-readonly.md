@@ -66,9 +66,24 @@ also remain unknown. Every result sets `domain_routing_verified`,
 to false. These flags describe coverage, not the state of the remote switches.
 Even if every scoped check matches, `zone_routes_unverified`
 exits 2. The manual read job is intentionally non-green until coverage is
-resolved separately. `mismatch` indicates a failed comparison. `unverified`
-identifies a response that could not establish the required facts. Missing
-fields, ambiguous lists and malformed responses cannot yield approval.
+resolved separately.
+
+Each fixed comparison reports a boolean for an observed match or mismatch.
+Unknowns use the fixed labels `absent`, `null`, `malformed` or `ambiguous`.
+For example, the [Worker schema](https://developers.cloudflare.com/api/workers/methods/get/)
+allows a null Issues object. That leaves the Issues check unknown. The probe
+does not infer disabled logging, empty exports or a default sampling rate.
+A field-level unknown yields `unverified` even if another comparison returned
+false. An observed difference with no unknowns yields `mismatch`.
+
+After confirming the Worker identity, missing or mistyped metadata affects
+only the relevant comparisons. The probe can still check schedules, bindings
+and the final active deployment. A missing or ambiguous binding list leaves
+the binding group unverified. The compatibility checks remain independent.
+Transport failures, redirects, invalid JSON or envelopes, ambiguous active
+deployments, unexpected payloads on secret descriptors and invalid Worker
+identity halt the sequence. An authorization denial stops all further reads
+and discards earlier observations. No result authorizes deployment.
 
 The two deployment reads detect a change between samples. They cannot prove
 atomicity, historical version identity from a timestamp, or equivalence of all
