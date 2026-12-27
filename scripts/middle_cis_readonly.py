@@ -53,6 +53,57 @@ class UnsafeResponse(Exception):
     pass
 
 
+READ_STAGES = {
+    "deployments",
+    "versions",
+    "settings",
+    "version",
+    "worker",
+    "service",
+    "schedules",
+    "domains",
+    "routes",
+    "subdomain",
+}
+FAILURE_STAGES = READ_STAGES | {"configuration", "credential_input", "observation"}
+FAILURE_CATEGORIES = {
+    "credential_input_invalid",
+    "authorization_denied",
+    "not_found",
+    "rate_limited",
+    "server_error",
+    "redirect_refused",
+    "other_http_status",
+    "malformed_http_response",
+    "malformed_json",
+    "malformed_envelope",
+    "malformed_schema",
+    "transport_error",
+    "unexpected_failure",
+}
+
+
+class ObservationFailure(UnsafeResponse):
+    def __init__(self, stage, category):
+        self.stage = stage if stage in FAILURE_STAGES else "observation"
+        self.category = category if category in FAILURE_CATEGORIES else "unexpected_failure"
+        super().__init__()
+
+
+def http_failure(status):
+    if status in (401, 403):
+        return "authorization_denied"
+    if status == 404:
+        return "not_found"
+    if status == 429:
+        return "rate_limited"
+    if 500 <= status <= 599:
+        return "server_error"
+    if 300 <= status <= 399:
+        return "redirect_refused"
+    return "other_http_status"
+
+
 def unique(pairs):
     obj = dict(pairs)
     if len(obj) != len(pairs):
@@ -109,24 +160,28 @@ def read(target_name, kind, account, token, version=None):
         or hashlib.sha256(account.encode("ascii")).hexdigest() != ACCOUNT_SHA256
         or not re.fullmatch(r"[A-Za-z0-9_-]{20,200}", token)
     ):
-        raise UnsafeResponse
+        raise ObservationFailure("credential_input", "credential_input_invalid")
     path = "/client/v4/accounts/" + account + "/workers" + path_for(target_name, kind, version)
     # No proxies, redirects, retries, body logging, arbitrary hosts or writes.
     conn = http.client.HTTPSConnection("api.cloudflare.com", timeout=15, context=ssl.create_default_context())
     try:
         conn.request("GET", path, headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
         response = conn.getresponse()
+        if response.status != 200:
+            raise ObservationFailure(kind, http_failure(response.status))
         if (
-            response.status != 200
-            or response.getheader("Location") is not None
+            response.getheader("Location") is not None
             or response.getheader("Content-Encoding", "identity") != "identity"
             or response.headers.get_content_type() != "application/json"
         ):
-            raise UnsafeResponse
+            raise ObservationFailure(kind, "malformed_http_response")
         body = response.read(MAX_BYTES + 1)
         if len(body) > MAX_BYTES:
-            raise UnsafeResponse
-        data = json.loads(body.decode("utf-8"), object_pairs_hook=unique, parse_constant=reject_number)
+            raise ObservationFailure(kind, "malformed_http_response")
+        try:
+            data = json.loads(body.decode("utf-8"), object_pairs_hook=unique, parse_constant=reject_number)
+        except (ValueError, UnsafeResponse):
+            raise ObservationFailure(kind, "malformed_json") from None
         if (
             not isinstance(data, dict)
             or data.get("success") is not True
@@ -134,8 +189,10 @@ def read(target_name, kind, account, token, version=None):
             or data.get("messages") != []
             or not isinstance(data.get("result"), (dict, list))
         ):
-            raise UnsafeResponse
+            raise ObservationFailure(kind, "malformed_envelope")
         return data["result"]
+    except (OSError, http.client.HTTPException):
+        raise ObservationFailure(kind, "transport_error") from None
     finally:
         conn.close()
 
@@ -213,19 +270,27 @@ def single(items):
 
 
 def state(deployments, versions):
-    deployment = single(deployments["deployments"])
-    version = single(deployment["versions"])
-    latest = single(versions["items"])
-    if (
-        deployment["strategy"] != "percentage"
-        or type(version["percentage"]) not in (int, float)
-        or version["percentage"] != 100
-    ):
-        raise UnsafeResponse
-    ids = (deployment["id"], version["version_id"], latest["id"])
-    if not all(isinstance(x, str) and UUID.fullmatch(x) for x in ids):
-        raise UnsafeResponse
-    return ids
+    try:
+        deployment = single(deployments["deployments"])
+        version = single(deployment["versions"])
+        if (
+            deployment["strategy"] != "percentage"
+            or type(version["percentage"]) not in (int, float)
+            or version["percentage"] != 100
+        ):
+            raise UnsafeResponse
+        ids = (deployment["id"], version["version_id"])
+        if not all(isinstance(value, str) and UUID.fullmatch(value) for value in ids):
+            raise UnsafeResponse
+    except (UnsafeResponse, KeyError, TypeError, AttributeError, IndexError):
+        raise ObservationFailure("deployments", "malformed_schema") from None
+    try:
+        latest = single(versions["items"])["id"]
+        if not isinstance(latest, str) or not UUID.fullmatch(latest):
+            raise UnsafeResponse
+    except (UnsafeResponse, KeyError, TypeError, AttributeError, IndexError):
+        raise ObservationFailure("versions", "malformed_schema") from None
+    return (*ids, latest)
 
 
 def classify_schedules(body):
@@ -351,8 +416,16 @@ def service_tag_observation(body, target):
 
 def observe(target_name, expected, query):
     target = TARGETS[target_name]
-    first = state(query("deployments"), query("versions"))
+
+    def deployment_state():
+        deployments = query("deployments")
+        versions = query("versions")
+        return state(deployments, versions)
+
+    first = deployment_state()
     settings = query("settings")
+    if not isinstance(settings, dict):
+        raise ObservationFailure("settings", "malformed_schema")
     live = binding_checks(settings, expected, target)
     version_doc = query("version", first[1])
     if version_doc.get("id") != first[1]:
@@ -360,6 +433,8 @@ def observe(target_name, expected, query):
     resources = version_doc["resources"]
     saved = binding_checks(resources, expected, target, version=True)
     runtime = resources["script_runtime"]
+    if not isinstance(runtime, dict) or (target["assets"] and not isinstance(resources.get("script", {}), dict)):
+        raise ObservationFailure("version", "malformed_schema")
     worker = query("worker")
     if worker.get("name") != target["worker"]:
         raise UnsafeResponse
@@ -409,7 +484,9 @@ def observe(target_name, expected, query):
     domains = domain_matches(query("domains"), target)
     routes = route_classification(query("routes"), target)
     subdomain = query("subdomain")
-    second = state(query("deployments"), query("versions"))
+    if not isinstance(subdomain, dict):
+        raise ObservationFailure("subdomain", "malformed_schema")
+    second = deployment_state()
     out = {
         "status": "observed_not_authorized",
         "target": target_name,
@@ -448,12 +525,25 @@ def main():
     target = os.environ["READ_TARGET"]
     account = os.environ.pop("CLOUDFLARE_ACCOUNT_ID", "")
     token = os.environ.pop("CLOUDFLARE_API_TOKEN", "")
+    stage = "configuration"
+
+    def query(kind, version=None):
+        nonlocal stage
+        stage = kind if kind in READ_STAGES else "observation"
+        return read(target, kind, account, token, version)
+
     try:
         expected = configuration(CONFIG.read_bytes(), target)
-        result = observe(target, expected, lambda kind, version=None: read(target, kind, account, token, version))
-    except Exception:
+        result = observe(target, expected, query)
+    except Exception as exc:
         # Never include response data, exception strings, secrets or IDs.
-        print(json.dumps({"status": "observation_incomplete", "target": target}))
+        if isinstance(exc, ObservationFailure):
+            stage, category = exc.stage, exc.category
+        elif isinstance(exc, (UnsafeResponse, KeyError, TypeError, AttributeError, IndexError, ValueError)):
+            category = "malformed_schema"
+        else:
+            category = "unexpected_failure"
+        print(json.dumps({"status": "observation_incomplete", "target": target, "stage": stage, "category": category}))
         return 1
     print(json.dumps(result, sort_keys=True))
     return 0

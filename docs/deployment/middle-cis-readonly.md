@@ -54,6 +54,11 @@ and classifications about:
 - plain/resource descriptors from committed config, reviewed masked secret
   descriptor shapes, named lookup binding, named snapshot export, and EU hold.
 
+When observation stops, a fixed stage and failure category identify the local input,
+remote endpoint or deployment-state check and distinguish credential input, HTTP
+authorization/availability, malformed HTTP/JSON/envelope/schema, and transport
+failures. HTTP error bodies are not read or logged. No call is retried.
+
 No dynamic binding inventory, version identifier, secret value, raw error, or
 unknown route/cron content is printed. An API shape mismatch, missing field,
 unreviewed state or denial is not a grant to invent a default. The report
