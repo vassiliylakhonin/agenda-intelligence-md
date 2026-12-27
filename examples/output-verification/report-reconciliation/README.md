@@ -12,6 +12,14 @@ It is not a new hosted agent or a replacement for either existing API.
 
 ## Use the workflow
 
+The canonical Agenda homepage integration serves the same generated browser
+script at `/report-evidence-reconciliation`, with a worked comparison and a
+separate standalone download. The page is root-only and uses a restrictive
+CSP (including no outbound connections). It is a local tool, not a hosted
+evaluation API, and its optional capability-request link does not submit
+or transmit input.
+
+
 - **Browser:** download [report-reconciliation.html](report-reconciliation.html)
   from this folder, open it locally, load the fictional example or paste/select
   both CSVs, select **Compare and build repair queue**, then download CSV or JSON.

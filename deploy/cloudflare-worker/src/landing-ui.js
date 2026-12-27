@@ -433,6 +433,11 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
       <p>Get a source register, missing or conflicting evidence, and a list of documents to request. In the example, the questionnaire declares $2 million of cover and the certificate shows $1 million.</p>
       <p><a href="/supplier-review?source=agenda-home#supplier-sample">See the supplier review sample</a> · <a href="/supplier-review?source=agenda-home#supplier-quote">Request a written quote</a></p>
     </article>
+    ${agendaPublicPage ? `<article class="card">
+      <h2>Reconcile report figures with source records</h2>
+      <p>Compare two structured CSV files locally. The fictional report says 120 participants and the supporting record says 102: see the exact 18-person gap and source reference, then export the review queue.</p>
+      <p><a href="/report-evidence-reconciliation">Compare report and source CSVs free</a> · <a href="/report-evidence-reconciliation.html">Download for offline use</a></p>
+    </article>` : ''}
     <article class="card">
       <h2>Check citations in an AI report</h2>
       <p>See where a quote or number differs from the source excerpt.</p>

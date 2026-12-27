@@ -21,6 +21,7 @@ export const PUBLIC_PROJECT_GROUPS = [
   ],
   ['AI output and approval checks', [
     [PAYMENT_RECOVERY_CASE_TITLE, PAYMENT_RECOVERY_CASE_PATH, 'Compare synthetic x402 pending/replay tests and a separate public paid delivery record; a receipt is not proof of completing or recovering an action.'],
+    ['Reconcile report figures with source records', '/report-evidence-reconciliation', 'Compare supplied report metrics and source ledger CSVs locally, with an exact discrepancy and source reference in each actionable finding. Download CSV or JSON for human review; no upload, wallet or payment.'],
     [DONOR_EVIDENCE_TITLE, DONOR_EVIDENCE_PATH, 'Compare the fictional 120-participant claim with the supplied excerpt of 102, see the recorded result and identify the review needed before a donor report is submitted.'],
     ['Check citations and figures before publication', 'https://output-verification.agendamcp.dpdns.org/', 'Compare a draft with supplied sources. See which quotes, figures and references need a closer look.'],
     ['AI Agent Evidence Lab (Hugging Face)', 'https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab', 'Replay recorded results for 24 synthetic regression fixtures. No live evaluations or agent actions.'],
