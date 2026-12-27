@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -118,6 +119,9 @@ def validate_examples() -> None:
     }
     a2a_fixture_dir = ROOT / "examples" / "a2a"
     pre_action_fixture_dir = ROOT / "examples" / "pre-action-check"
+    eu_watermark_dir = ROOT / "examples" / "eu-sanctions-watermark"
+    eu_watermark_input = eu_watermark_dir / "incident-2026-12-27.json"
+    eu_watermark_output = eu_watermark_dir / "receipt-2026-12-27.json"
 
     for path in json_files:
         data = load_json(path)
@@ -150,6 +154,37 @@ def validate_examples() -> None:
                 or packages.get("node_modules/zod", {}).get("version") != "4.6.7"
             ):
                 raise SystemExit("Control assurance example dependency lock does not match the tested versions")
+        elif path in {eu_watermark_input, eu_watermark_output}:
+            # This fixed, metadata-only example never certifies sanctions
+            # coverage. Recompute the entire deterministic receipt from its
+            # strict dossier and bind the exact input bytes; do not exempt it
+            # from public-example validation or accept arbitrary new files.
+            from eu_legal_watermark_receipt import (
+                invalid_number,
+                receipt,
+                strict_object,
+            )
+
+            raw_input = eu_watermark_input.read_bytes()
+            raw_output = eu_watermark_output.read_bytes()
+            if len(raw_input) > 100_000 or len(raw_output) > 100_000:
+                raise SystemExit("EU watermark example exceeds metadata-only size limits")
+            try:
+                dossier = json.loads(raw_input, object_pairs_hook=strict_object, parse_constant=invalid_number)
+                actual = json.loads(raw_output, object_pairs_hook=strict_object, parse_constant=invalid_number)
+                expected = receipt(dossier)
+                expected["input_file_sha256"] = hashlib.sha256(raw_input).hexdigest()
+            except (ValueError, TypeError, KeyError, AttributeError) as exc:
+                raise SystemExit("EU watermark evidence or receipt is invalid") from exc
+            if (
+                actual != expected
+                or actual.get("status") != "review_required"
+                or actual.get("hold_clearance") is not False
+                or actual.get("no_data_merge") is not True
+                or actual.get("screening_verdict") is not None
+                or actual.get("verified_missing_listings") is not None
+            ):
+                raise SystemExit("EU watermark receipt differs from deterministic non-authorizing evidence")
         elif path == ROOT / "examples" / "product-pilot" / "session-template.json":
             # Only a blank template belongs in public examples. Actual pilot
             # measurements, consent and participant mappings remain private.
