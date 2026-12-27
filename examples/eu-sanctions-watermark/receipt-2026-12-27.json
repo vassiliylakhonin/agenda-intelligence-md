@@ -1,0 +1,261 @@
+{
+  "action": "do_not_rely_on_negative_snapshot_result",
+  "case_id": "cis-2026-12-27",
+  "council_summary_signals": [
+    {
+      "direction": "added",
+      "evidence_level": "council_summary_only",
+      "measure_type": "listing_summary",
+      "reported_count": 163,
+      "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/"
+    },
+    {
+      "direction": "added",
+      "evidence_level": "council_summary_only",
+      "measure_type": "asset_freeze_bank_signal",
+      "reported_count": 6,
+      "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/"
+    },
+    {
+      "direction": "added",
+      "evidence_level": "council_summary_only",
+      "measure_type": "asset_freeze_shadow_enabler_signal",
+      "reported_count": 12,
+      "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/"
+    },
+    {
+      "direction": "added",
+      "evidence_level": "council_summary_only",
+      "measure_type": "vessel_restriction",
+      "reported_count": 74,
+      "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/"
+    },
+    {
+      "direction": "removed",
+      "evidence_level": "council_summary_only",
+      "measure_type": "vessel_restriction",
+      "reported_count": 11,
+      "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/"
+    },
+    {
+      "direction": "added",
+      "evidence_level": "council_summary_only",
+      "measure_type": "export_restriction_annex_iv",
+      "reported_count": 19,
+      "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/"
+    },
+    {
+      "direction": "added",
+      "evidence_level": "council_summary_only",
+      "measure_type": "financial_transaction_ban",
+      "reported_count": 64,
+      "source_url": "https://www.consilium.europa.eu/en/press/press-releases/2026/12/17/22nd-package-of-sanctions-eu-extends-sanctions-for-three-more-years-and-cuts-off-russia-s-financial-networks-revenue-streams-and-access-to-the-eu/"
+    },
+    {
+      "direction": "added",
+      "evidence_level": "council_summary_only",
+      "measure_type": "financial_transaction_ban",
+      "reported_count": 63,
+      "source_url": "https://www.consilium.europa.eu/en/policies/sanctions-against-russia/timeline-sanctions-against-russia/"
+    }
+  ],
+  "evidence_metadata_sha256": "1f87705a84516143c6e68b33704a40ab1b396c30c390fc46d660f282132e5566",
+  "findings": [
+    "snapshot_source_watermark_unavailable",
+    "official_annex_reconciliation_blocked",
+    "hold_clearance_unverified",
+    "snapshot_freshness_budget_exceeded",
+    "current_eu_xml_predates_package",
+    "official_summary_count_disagreement"
+  ],
+  "hold_clearance": false,
+  "input_file_sha256": "95c26fcd2f4633ec8a777f4bce89464dd394e8f5a1c712f85cfe47fcc87cc46d",
+  "legal_act_signals": [
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026D2827",
+      "eli": null,
+      "measure_class": "parallel_cfsp",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262827",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "council_linked_official_journal",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026R2828",
+      "eli": "https://data.europa.eu/eli/reg/2026/2828/oj",
+      "measure_class": "asset_freeze_framework",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262828",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "eurlex_indexed_document_metadata",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026R2829",
+      "eli": "https://data.europa.eu/eli/reg_impl/2026/2829/oj",
+      "measure_class": "asset_freeze_list_signal",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262829",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "eurlex_indexed_document_metadata",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026D2847",
+      "eli": null,
+      "measure_class": "parallel_cfsp",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262847",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "council_linked_official_journal",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026R2846",
+      "eli": null,
+      "measure_class": "sectoral_restrictions",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262846",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "council_linked_official_journal",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026D2848",
+      "eli": null,
+      "measure_class": "other_review",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262848",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "council_linked_official_journal",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026D2842",
+      "eli": null,
+      "measure_class": "parallel_cfsp",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262842",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "council_linked_official_journal",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026R2845",
+      "eli": null,
+      "measure_class": "asset_freeze_framework",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262845",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "council_linked_official_journal",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026D2844",
+      "eli": null,
+      "measure_class": "parallel_cfsp",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262844",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "council_linked_official_journal",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "blocked",
+      "celex": "32026R2843",
+      "eli": null,
+      "measure_class": "asset_freeze_list_signal",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_20262843",
+      "publication_day": "2026-12-17",
+      "publication_evidence": "council_linked_official_journal",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    },
+    {
+      "act_sha256": null,
+      "annex_status": "not_applicable",
+      "celex": "32026D2847R(01)",
+      "eli": "https://data.europa.eu/eli/dec/2026/2847/corrigendum/2026-12-23/oj",
+      "measure_class": "correction",
+      "name_delta": null,
+      "oj_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A32026D2847R%2801%29#page=1",
+      "publication_day": "2026-12-23",
+      "publication_evidence": "eurlex_official_pdf_text",
+      "snapshot_source_chronology": "watermark_unavailable",
+      "source_chronology": "predates_publication_day"
+    }
+  ],
+  "no_data_merge": true,
+  "not_established": [
+    "individual_annex_row_operations",
+    "complete_legal_coverage",
+    "customer_or_deployed_snapshot_source_watermark",
+    "legal_screening_or_clearance",
+    "real_buyer_demand"
+  ],
+  "observed_at_utc": "2026-12-27T09:18:02+00:00",
+  "official_eu_xml": {
+    "bytes": 32285798,
+    "chronology": "predates_publication_day",
+    "generation_date": "2026-12-16T17:36:34.526+01:00",
+    "global_file_id": "267728",
+    "retrieved_at_utc": "2026-12-27T09:15:47.089969+00:00",
+    "sha256": "017f85628642bc94cd036eb357071b28ac92e7974df2e2a49f086817ed7dd8f5",
+    "snapshot_attribution": "not_established"
+  },
+  "schema_version": "eu-legal-watermark-receipt.v1",
+  "scope": "metadata_only_independent_freshness_and_change_signal_cross_check",
+  "screening_verdict": null,
+  "snapshot": {
+    "age_seconds": 424684,
+    "bytes": 3304357,
+    "eu_hold_observed": true,
+    "generated_at_utc": "2026-12-22T11:19:58+00:00",
+    "sha256": "73aabad08ad13988c55c056b2a0ce01824d435303fba1e7fe9604f2bae25a601",
+    "source_watermark": null
+  },
+  "status": "review_required",
+  "summary_count_discrepancies": [
+    {
+      "direction": "added",
+      "measure_type": "financial_transaction_ban",
+      "reconciliation": "required",
+      "reported_counts": [
+        63,
+        64
+      ]
+    }
+  ],
+  "verified_missing_listings": null,
+  "verified_removed_listings": null
+}
