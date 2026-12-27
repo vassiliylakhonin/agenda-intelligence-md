@@ -37,7 +37,7 @@ jobs:
           test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
-          printf '%s  %s\n' '1275e25b5fe9b8093a0244d166270253222848990ebca5d476bfe9cef5b6eb37' scripts/trust_readonly.py | sha256sum --check --status
+          printf '%s  %s\n' '8db38ed4da11274393fae31808efb53c130bc7b21e56b9e72d5f448e57b201bf' scripts/trust_readonly.py | sha256sum --check --status
           printf '%s  %s\n' 'ef466bef6b872479dc598f9e187f470eec6050912876920823cff66d695bfe87' deploy/cloudflare-worker/wrangler.toml | sha256sum --check --status
       - name: Test only offline fixtures
         run: python3 -I -B -S tests/test_trust_readonly.py
@@ -66,11 +66,11 @@ jobs:
           test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
-          printf '%s  %s\n' '1275e25b5fe9b8093a0244d166270253222848990ebca5d476bfe9cef5b6eb37' scripts/trust_readonly.py | sha256sum --check --status
+          printf '%s  %s\n' '8db38ed4da11274393fae31808efb53c130bc7b21e56b9e72d5f448e57b201bf' scripts/trust_readonly.py | sha256sum --check --status
           printf '%s  %s\n' 'ef466bef6b872479dc598f9e187f470eec6050912876920823cff66d695bfe87' deploy/cloudflare-worker/wrangler.toml | sha256sum --check --status
       - name: Redacted assertions only (incomplete scope fails closed)
         env:
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
-          CLOUDFLARE_AGENDA_READ_TOKEN: ${{ secrets.CLOUDFLARE_AGENDA_READ_TOKEN }}
+          CLOUDFLARE_TRUST_READ_TOKEN: ${{ secrets.CLOUDFLARE_TRUST_READ_TOKEN }}
           CLOUDFLARE_AGENDA_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_AGENDA_ACCOUNT_ID }}
         run: python3 -I -B -S scripts/trust_readonly.py
