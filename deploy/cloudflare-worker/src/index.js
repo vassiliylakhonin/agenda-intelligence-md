@@ -83,6 +83,7 @@ import { PUBLIC_SCHEMAS } from "./public-schemas.js";
 import { reviewSubsoilRight, subsoilDateErrors } from "./subsoil-right-check.js";
 import { trustPage } from "./trust-pages.js";
 import { createLandingRenderer, landingClientSource } from "./landing-ui.js";
+import { CAPABILITY_FINDER_PATH, CAPABILITY_FINDER_API, CAPABILITY_FINDER_SCRIPT, capabilityFinderCatalog, handleCapabilityFinder } from "./capability-front-door.js";
 import { createTelemetry } from "./telemetry.js";
 import { TELEMETRY_CLIENT_SCRIPT } from "./payment-client.js";
 import {
@@ -1619,6 +1620,7 @@ function aiCatalog(request, env = {}) {
     version: VERSION,
     updatedAt: DISCOVERY_UPDATED_AT,
     entries: [
+      ...(agentProfile(request, env) === "agenda" && origin === AGENDA_PUBLIC_ORIGIN ? capabilityFinderCatalog(host, VERSION, DISCOVERY_UPDATED_AT) : []),
       ...(agentProfile(request, env) === "agenda" && origin === AGENDA_PUBLIC_ORIGIN
         ? [...publishedCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), ...donorEvidenceCatalog(AGENDA_PUBLIC_ORIGIN, host), ...paymentRecoveryCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), selectedWorkCatalog(AGENDA_PUBLIC_ORIGIN, host)] : []),
       {
@@ -15675,7 +15677,7 @@ function sitemapXml(request, env) {
   const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
   const profile = agentProfile(request, env);
   const paths = profile === 'agenda'
-    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, DONOR_EVIDENCE_PATH, PAYMENT_RECOVERY_CASE_PATH, SELECTED_WORK_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, CAPABILITY_FINDER_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, DONOR_EVIDENCE_PATH, PAYMENT_RECOVERY_CASE_PATH, SELECTED_WORK_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
     : profile === 'gulf_maritime_exposure' && origin === GULF_EVIDENCE_ORIGIN
       ? ['/', GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH]
       : ['/'];
@@ -16836,6 +16838,11 @@ export async function handleRequest(request, env = {}, ctx = {}) {
     return Response.redirect(url, 308);
   }
   const path = url.pathname;
+  // Pure discovery: no billing, trial, intake, telemetry or external call.
+  if ([CAPABILITY_FINDER_PATH,CAPABILITY_FINDER_API,CAPABILITY_FINDER_SCRIPT].includes(path)) {
+    if (url.origin !== AGENDA_PUBLIC_ORIGIN || agentProfile(request,env)!=="agenda") return new Response(null,{status:404});
+    return handleCapabilityFinder(request,fleetDirectoryResponse(),escapeHtml);
+  }
   if (env.AGENT_PROFILE === "agent_output_verification") {
     if (path === OPENAI_OUTPUT_PAGE && request.method === "GET") return openAiOutputLanding();
     if (path === OPENAI_OUTPUT_MCP_PATH) {
