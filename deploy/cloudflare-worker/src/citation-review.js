@@ -259,7 +259,8 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExa
   return `<section id="one-claim-review" aria-label="Review one claim">
     <section class="card" aria-label="One-Claim Review introduction">
       <h2>Check one report number before sharing</h2>
-      <p>Compare the number in your draft with the excerpt you cite. A human reviewer checks meaning, source authenticity and factual accuracy.</p>
+      <p>Use an evidence acceptance preflight before an AI report is released. Compare the draft with the supplied source excerpt and route discrepancies to repair; a clean check still goes to human review. A human reviewer checks meaning, source authenticity and factual accuracy.</p>
+      <p><strong>Local, reproducible alternative:</strong> <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/output-verification#local-report-acceptance-preflight">Run the same citation checker offline</a> from a repository checkout with Node 20+. No account, wallet, model call, npm install or evidence upload. No factual or semantic verification or release authorization.</p>
       <p><a href="#citation-claim">Check your own claim</a>
       · <a href="${OUTPUT_LOCAL_REVIEW_DOCS}">Review a full answer locally</a></p>
       <details id="citation-numeric-example" ontoggle="recordNumericExample(this.open)"${openExample ? ' open' : ''}>
@@ -267,6 +268,8 @@ export function citationReviewHtml(attempts, allowancePanel, escapeHtml, openExa
         <p><strong>AI claim</strong> The workshop had 120 participants.<br>
         <strong>Exact source quote</strong> “The workshop had 102 participants.”</p>
         <p><strong>Warning</strong> The supplied excerpt does not support <strong>120 participants</strong>. If it covers the same workshop and count, revise the draft to 102; otherwise supply the dated excerpt that supports 120. A human still decides.</p>
+        <p><strong>Acceptance decision:</strong> <code>hold_for_repair</code> (unmatched draft number, line 1). After correction to a matching 102 in the same synthetic example: <code>hold_for_human_review</code>, not approval. These are offline preflight decisions; no evaluation occurs when reading them.</p>
+        <p><a href="https://agendamcp.dpdns.org/research/donor-report-evidence-check">See the recorded before/after evidence and download JSON or CSV</a>.</p>
         <p>Need a person to review a real donor report? <a href="${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH}#${DONOR_REPORT_QA_ANCHOR}">Scope one donor report review</a>.</p>
         <button type="button" class="primary-action primary-action-main" onclick="runNumericExample(event)">Run fictional citation example · uses 1 attempt</button>
         <button type="button" onclick="loadNumericExample()">Load this example into the review form</button>
