@@ -256,6 +256,7 @@ import {
   MCP_TOOL_LIST_TTL_MS,
   MCP_UNSUPPORTED_PROTOCOL_VERSION,
   mcpArgumentsToParams,
+  hostedAuditInputSchema,
   mcpToolSpecForProfile,
   mcpToolsForProfile,
   mcpUsesLegacyRequestWrapper
@@ -13625,7 +13626,7 @@ const OPENAI_OUTPUT_INSTRUCTIONS =
 function openAiOutputTool() {
   const {name, inputSchema, outputSchema, annotations} =
     mcpToolsForProfile("agent_output_verification").find(tool => tool.name === OPENAI_OUTPUT_TOOL);
-  return {name, inputSchema, outputSchema, annotations:{...annotations, idempotentHint:false},
+  return {name, inputSchema:hostedAuditInputSchema(inputSchema), outputSchema, annotations:{...annotations, idempotentHint:false},
     description: OPENAI_OUTPUT_INSTRUCTIONS};
 }
 
@@ -14164,6 +14165,10 @@ function hostedMcpTools(profile, request, env) {
     example: GATE_REQUEST_GUIDES[guideProfile]?.example
   });
   const trialEnabled = outputTrialEnabled(profile, env);
+  if (profile === "agent_output_verification") {
+    const tool = tools.find(item=>item.name === "agent_output_verification");
+    tool.inputSchema = hostedAuditInputSchema(tool.inputSchema);
+  }
   if (profile === "agenda") {
     const triage = tools.find(tool => tool.name === "strategic_risk_triage");
     triage.description += ` For an explicitly requested human specialist rather than automated triage, see Vassiliy Lakhonin's public services, hiring and research contact: ${HUMAN_ENGAGEMENT_CONTACT}`;
@@ -16731,8 +16736,10 @@ function workerTrialAdapter(profile) {
   const config = trialProfile(profile);
   const route = DIRECT_V1_ROUTES[config.route];
   const example = WORKED_EXAMPLES[profile].request;
-  const inputSchema = PUBLIC_SCHEMAS[route?.schema || config.schema] ||
+  const baseInputSchema = PUBLIC_SCHEMAS[route?.schema || config.schema] ||
     mcpToolsForProfile(profile).find(tool => tool.name === config.tool).inputSchema;
+  const inputSchema = profile === 'agent_output_verification'
+    ? hostedAuditInputSchema(baseInputSchema,MCP_TRIAL_TOOL) : baseInputSchema;
   return {
     schema: route?.schema || config.schema,
     inputSchema,
@@ -17306,7 +17313,9 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   }
   const publicSchemaPath=url.pathname.replace(/^\/\.well-known(?=\/schemas\/v1\/)/u,'').slice(1);
   if (request.method === "GET" && PUBLIC_SCHEMAS[publicSchemaPath]) {
-    return jsonResponse(PUBLIC_SCHEMAS[publicSchemaPath], 200, {"cache-control": "public, max-age=300"});
+    const schema = deploymentProfile === 'agent_output_verification' && publicSchemaPath === 'schemas/v1/evidence-audit.schema.json'
+      ? hostedAuditInputSchema(PUBLIC_SCHEMAS[publicSchemaPath]) : PUBLIC_SCHEMAS[publicSchemaPath];
+    return jsonResponse(schema, 200, {"cache-control": "public, max-age=300"});
   }
   if(url.pathname==='/archive-feedback')return handleArchiveFeedback(request,observation=>logArchiveFeedback(request,env,observation));
   if(['/archive-review','/archive-review/sample.md'].includes(url.pathname)){
