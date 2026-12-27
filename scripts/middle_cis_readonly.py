@@ -1,0 +1,463 @@
+"""Protected, no-write metadata observation for exactly two existing Workers.
+
+Not a deploy gate. Never emit remote metadata, identifiers, secrets, or raw
+errors. An observation does not authorize rollout, even if all checks match.
+"""
+
+import hashlib
+import http.client
+import json
+import os
+import pathlib
+import re
+import ssl
+import sys
+import tomllib
+
+REPOSITORY = "vassiliylakhonin/agenda-intelligence-md"
+WORKFLOW = ".github/workflows/middle-cis-readonly.yml"
+REF = "refs/heads/main"
+ACCOUNT_SHA256 = "69e9a7bb977ce35498bf9c5ac2ab501f56131d4a952246b88ddaae48dfebe845"
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "deploy/cloudflare-worker/wrangler.toml"
+ZONE = "agendamcp.dpdns.org"
+TOP_LEVEL_NAME = "agenda-intelligence-a2a"
+TARGETS = {
+    "middle-corridor": {
+        "environment": "middle-corridor-deal-risk-gate",
+        "worker": "middle-corridor-deal-risk-gate-a2a",
+        "domains": ("middle-corridor-deal-risk-gate." + ZONE,),
+        "profile": "kazakhstan",
+        "entry": "src/middle-corridor-entry.js",
+        "assets": False,
+    },
+    "cis-secondary": {
+        "environment": "cis-secondary-sanctions",
+        "worker": "cis-secondary-sanctions-a2a",
+        "domains": ("cis-secondary-sanctions." + ZONE,),
+        "profile": "cis_secondary_sanctions",
+        "entry": "src/cis-entry.js",
+        "assets": True,
+    },
+}
+# Only descriptor names already reviewed in the owner's dashboard. The read
+# never requests a secret value or emits a remote descriptor name.
+CORE_SECRETS = {"AGENT_CARD_SIGNING_KEY", "STATS_TOKEN"}
+CIS_REVIEWED_SECRETS = {"CIS_REVIEW_EMAIL_WEBHOOK_SECRET", "CIS_REVIEW_EMAIL_WEBHOOK_URL", "GLEIF_ENABLED"}
+CIS_SNAPSHOT_ROUTE = "sanctions-index." + ZONE + "/sanctions-name-index-compact.json"
+UUID = re.compile(r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}")
+MAX_BYTES = 1024 * 1024
+
+
+class UnsafeResponse(Exception):
+    pass
+
+
+def unique(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise UnsafeResponse
+    return obj
+
+
+def reject_number(_):
+    raise UnsafeResponse
+
+
+def authorized(env):
+    sha = env.get("GITHUB_SHA", "")
+    return (
+        env.get("GITHUB_ACTIONS") == "true"
+        and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        and env.get("GITHUB_REPOSITORY") == REPOSITORY
+        and env.get("GITHUB_REF") == REF
+        and env.get("GITHUB_WORKFLOW_REF") == f"{REPOSITORY}/{WORKFLOW}@{REF}"
+        and env.get("GITHUB_RUN_ATTEMPT") == "1"
+        and re.fullmatch(r"[a-f0-9]{40}", sha)
+        and sha == env.get("REVIEWED_SHA") == env.get("GITHUB_WORKFLOW_SHA")
+        and env.get("READ_TARGET") in TARGETS
+    )
+
+
+def path_for(target_name, kind, version=None):
+    target = TARGETS[target_name]
+    worker = target["worker"]
+    script = "/scripts/" + worker
+    paths = {
+        "deployments": script + "/deployments?per_page=1&page=1",
+        "versions": script + "/versions?per_page=1&page=1",
+        "worker": "/workers/" + worker,
+        "service": "/services/" + worker,
+        "schedules": script + "/schedules",
+        "domains": "/domains/records?page=0&per_page=5&service=" + worker + "&environment=production",
+        "routes": script + "/routes?show_zonename=true",
+        "subdomain": script + "/subdomain",
+        "settings": script + "/settings",
+    }
+    if kind == "version":
+        if not isinstance(version, str) or not UUID.fullmatch(version):
+            raise UnsafeResponse
+        return script + "/versions/" + version
+    if version is not None:
+        raise UnsafeResponse
+    return paths[kind]
+
+
+def read(target_name, kind, account, token, version=None):
+    if (
+        not re.fullmatch(r"[a-f0-9]{32}", account)
+        or hashlib.sha256(account.encode("ascii")).hexdigest() != ACCOUNT_SHA256
+        or not re.fullmatch(r"[A-Za-z0-9_-]{20,200}", token)
+    ):
+        raise UnsafeResponse
+    path = "/client/v4/accounts/" + account + "/workers" + path_for(target_name, kind, version)
+    # No proxies, redirects, retries, body logging, arbitrary hosts or writes.
+    conn = http.client.HTTPSConnection("api.cloudflare.com", timeout=15, context=ssl.create_default_context())
+    try:
+        conn.request("GET", path, headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
+        response = conn.getresponse()
+        if (
+            response.status != 200
+            or response.getheader("Location") is not None
+            or response.getheader("Content-Encoding", "identity") != "identity"
+            or response.headers.get_content_type() != "application/json"
+        ):
+            raise UnsafeResponse
+        body = response.read(MAX_BYTES + 1)
+        if len(body) > MAX_BYTES:
+            raise UnsafeResponse
+        data = json.loads(body.decode("utf-8"), object_pairs_hook=unique, parse_constant=reject_number)
+        if (
+            not isinstance(data, dict)
+            or data.get("success") is not True
+            or data.get("errors") != []
+            or data.get("messages") != []
+            or not isinstance(data.get("result"), (dict, list))
+        ):
+            raise UnsafeResponse
+        return data["result"]
+    finally:
+        conn.close()
+
+
+def configuration(raw, target_name):
+    config = tomllib.loads(raw.decode("utf-8"))
+    target = TARGETS[target_name]
+    row = config["env"][target["environment"]]
+    if (
+        config["name"] != TOP_LEVEL_NAME
+        or row["name"] != target["worker"]
+        or row["main"] != target["entry"]
+        or row["workers_dev"] is not True
+        or config["compatibility_date"] != "2026-05-22"
+        or config.get("compatibility_flags", []) != []
+        or row["vars"]["AGENT_PROFILE"] != target["profile"]
+        or any(
+            row["vars"].get(k) != v
+            for k, v in {"BILLING_MODE": "pay_per_call", "X402_STANDARD": "1", "TASK_SCOPE_AUTH_REQUIRED": "1"}.items()
+        )
+        or row["triggers"]["crons"] != []
+    ):
+        raise UnsafeResponse
+    if target["assets"]:
+        if row["vars"]["SNAPSHOT_EU_PACKAGE_22_HOLD"] != "1" or row["assets"] != {
+            "directory": "../snapshot-worker-assets",
+            "binding": "SNAPSHOT_ASSETS",
+            "run_worker_first": True,
+            "html_handling": "none",
+            "not_found_handling": "none",
+        }:
+            raise UnsafeResponse
+    elif (
+        "assets" in row
+        or {
+            "binding": "CORRIDOR_SANCTIONS_LOOKUP",
+            "service": "cis-secondary-sanctions-a2a",
+            "entrypoint": "CisSnapshotLookup",
+        }
+        not in row["services"]
+    ):
+        raise UnsafeResponse
+    if {"binding": "VIZIER", "service": "vizier"} not in row["services"]:
+        raise UnsafeResponse
+    # Limit resource descriptor expectations to committed config; unknown shapes
+    # produce a mismatch, rather than an inferred default or new access grant.
+    expected = {}
+    for name, value in row["vars"].items():
+        expected[name] = {"name": name, "type": "plain_text", "text": value}
+    for kind, field, key, foreign in (
+        ("d1", "d1_databases", "database_id", "database_id"),
+        ("kv_namespace", "kv_namespaces", "id", "namespace_id"),
+    ):
+        for item in row[field]:
+            name = item["binding"]
+            expected[name] = {"name": name, "type": kind, foreign: item[key]}
+    name = row["version_metadata"]["binding"]
+    expected[name] = {"name": name, "type": "version_metadata"}
+    for item in row["services"]:
+        if set(item) - {"binding", "service", "entrypoint"}:
+            raise UnsafeResponse
+        name = item["binding"]
+        expected[name] = {"name": name, "type": "service", "service": item["service"], "environment": "production"}
+        if "entrypoint" in item:
+            expected[name]["entrypoint"] = item["entrypoint"]
+    if target["assets"]:
+        expected["SNAPSHOT_ASSETS"] = {"name": "SNAPSHOT_ASSETS", "type": "assets"}
+    return expected
+
+
+def single(items):
+    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
+        raise UnsafeResponse
+    return items[0]
+
+
+def state(deployments, versions):
+    deployment = single(deployments["deployments"])
+    version = single(deployment["versions"])
+    latest = single(versions["items"])
+    if (
+        deployment["strategy"] != "percentage"
+        or type(version["percentage"]) not in (int, float)
+        or version["percentage"] != 100
+    ):
+        raise UnsafeResponse
+    ids = (deployment["id"], version["version_id"], latest["id"])
+    if not all(isinstance(x, str) and UUID.fullmatch(x) for x in ids):
+        raise UnsafeResponse
+    return ids
+
+
+def classify_schedules(body):
+    rows = body["schedules"]
+    if rows == []:
+        return "none"
+    if len(rows) == 1 and isinstance(rows[0], dict) and rows[0].get("cron") == "17 * * * *":
+        return "hourly_17"
+    return "other_unreviewed"
+
+
+def domain_matches(body, target):
+    if not isinstance(body, list):
+        return False
+    if len(body) != len(target["domains"]):
+        return False
+    return all(
+        isinstance(item, dict)
+        and item.get("zone_name") == ZONE
+        and item.get("enabled") is True
+        and item.get("previews_enabled") is False
+        and isinstance(item.get("hostname"), str)
+        for item in body
+    ) and sorted(item["hostname"] for item in body) == sorted(target["domains"])
+
+
+def binding_checks(body, expected, target, *, version=False):
+    items = body.get("bindings") if isinstance(body, dict) else None
+    if not isinstance(items, list):
+        return {"descriptors_match": False, "secret_shapes_safe": False}
+    if any(isinstance(x, dict) and x.get("type") == "secret_text" and set(x) != {"name", "type"} for x in items):
+        # Includes any extra field, not merely a known secret-value field.
+        raise UnsafeResponse
+    if not all(
+        isinstance(x, dict) and isinstance(x.get("name"), str) and isinstance(x.get("type"), str) for x in items
+    ):
+        return {"descriptors_match": False, "secret_shapes_safe": False}
+    indexed = {x["name"]: x for x in items}
+    if len(indexed) != len(items):
+        return {"descriptors_match": False, "secret_shapes_safe": True}
+    secrets = {name for name, binding in indexed.items() if binding["type"] == "secret_text"}
+    reviewed = CORE_SECRETS | (CIS_REVIEWED_SECRETS if target["assets"] else set())
+
+    def matches(binding):
+        actual = indexed.get(binding["name"])
+        if actual is None:
+            return False
+        actual = dict(actual)
+        # Documented aliases are accepted only if they do not disagree.
+        if binding["type"] == "d1" and "id" in actual:
+            value = actual.pop("id")
+            if actual.get("database_id", value) != value:
+                return False
+            actual["database_id"] = value
+        if version and binding["type"] == "service" and "environment" not in actual:
+            actual["environment"] = "production"
+        return actual == binding
+
+    nonsecret = {name for name in indexed if name not in secrets}
+    result = {
+        "descriptors_match": nonsecret == set(expected) and all(matches(item) for item in expected.values()),
+        "secret_shapes_safe": True,
+        "reviewed_secret_descriptors_match": secrets == reviewed,
+        "secret_descriptor_runtime_rpc_present": "BASE_RPC_URL" in secrets,
+    }
+    if target["assets"]:
+        result["snapshot_asset_descriptor_matches"] = matches(expected["SNAPSHOT_ASSETS"])
+        result["eu_package_hold_matches"] = matches(expected["SNAPSHOT_EU_PACKAGE_22_HOLD"])
+    else:
+        result["named_lookup_binding_matches"] = matches(expected["CORRIDOR_SANCTIONS_LOOKUP"])
+    return result
+
+
+def route_classification(body, target):
+    if not isinstance(body, list):
+        return "other_unreviewed"
+    if not target["assets"]:
+        return "none" if body == [] else "other_unreviewed"
+    if len(body) != 1 or not isinstance(body[0], dict):
+        return "other_unreviewed"
+    row = body[0]
+    if row.get("zone_name") != ZONE:
+        return "other_unreviewed"
+    if "script" not in row:
+        return (
+            "snapshot_route_worker_field_absent"
+            if row.get("pattern") in (CIS_SNAPSHOT_ROUTE, "https://" + CIS_SNAPSHOT_ROUTE)
+            else "other_unreviewed"
+        )
+    if row["script"] != target["worker"]:
+        return "other_unreviewed"
+    if row.get("pattern") == CIS_SNAPSHOT_ROUTE:
+        return "snapshot_route_host_path"
+    if row.get("pattern") == "https://" + CIS_SNAPSHOT_ROUTE:
+        return "snapshot_route_https_path"
+    return "other_unreviewed"
+
+
+def service_tag_observation(body, target):
+    # Wrangler 4.176.0 uses /services/<worker> and can PATCH non-versioned
+    # grouping tags during versions upload. Predict exactly that tag update
+    # without disclosing other tag values or treating absent evidence as equal.
+    if not isinstance(body, dict) or not isinstance(body.get("default_environment"), dict):
+        return {"metadata_environment_matches": False, "tag_shape": "malformed", "reconciliation_no_write": False}
+    environment = body["default_environment"]
+    script = environment.get("script")
+    production = environment.get("environment") == "production"
+    if not isinstance(script, dict):
+        return {"metadata_environment_matches": production, "tag_shape": "malformed", "reconciliation_no_write": False}
+    tags = script.get("tags")
+    if tags is None:
+        return {"metadata_environment_matches": production, "tag_shape": "absent", "reconciliation_no_write": False}
+    if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+        return {"metadata_environment_matches": production, "tag_shape": "malformed", "reconciliation_no_write": False}
+    next_tags = [tag for tag in tags if not tag.startswith(("cf:service=", "cf:environment="))]
+    next_tags += ["cf:service=" + TOP_LEVEL_NAME, "cf:environment=" + target["environment"]]
+    return {
+        "metadata_environment_matches": production,
+        "tag_shape": "observed",
+        "reconciliation_no_write": production and tags == next_tags,
+    }
+
+
+def observe(target_name, expected, query):
+    target = TARGETS[target_name]
+    first = state(query("deployments"), query("versions"))
+    settings = query("settings")
+    live = binding_checks(settings, expected, target)
+    version_doc = query("version", first[1])
+    if version_doc.get("id") != first[1]:
+        raise UnsafeResponse
+    resources = version_doc["resources"]
+    saved = binding_checks(resources, expected, target, version=True)
+    runtime = resources["script_runtime"]
+    worker = query("worker")
+    if worker.get("name") != target["worker"]:
+        raise UnsafeResponse
+    # Missing optional metadata stays unknown instead of inheriting a value.
+    ob = worker.get("observability")
+    ob = ob if isinstance(ob, dict) else {}
+    logs = ob.get("logs") if isinstance(ob.get("logs"), dict) else {}
+    traces = ob.get("traces") if isinstance(ob.get("traces"), dict) else {}
+    obs = {
+        "enabled": ob.get("enabled") is True,
+        "sampled_all": type(ob.get("head_sampling_rate")) in (int, float) and ob.get("head_sampling_rate") == 1,
+        "redaction_off": ob.get("redact_query_string") is False,
+        "logs_enabled": logs.get("enabled") is True
+        and logs.get("invocation_logs") is True
+        and logs.get("persist") is True,
+        "logs_sampled_all": type(logs.get("head_sampling_rate")) in (int, float)
+        and logs.get("head_sampling_rate") == 1,
+        "traces_expected_state_matches": traces.get("enabled") is target["assets"],
+        "cis_trace_persistence_matches": traces.get("persist") is True if target["assets"] else None,
+        "cis_trace_sample_matches": (
+            type(traces.get("head_sampling_rate")) in (int, float) and traces.get("head_sampling_rate") == 0.1
+            if target["assets"]
+            else None
+        ),
+        "issues_state": (
+            "absent"
+            if "issues" not in ob
+            else (
+                "disabled"
+                if isinstance(ob["issues"], dict) and ob["issues"].get("enabled") is False
+                else "other_unreviewed"
+            )
+        ),
+        "log_destination_state": (
+            "absent" if "destinations" not in logs else "empty" if logs["destinations"] == [] else "other_unreviewed"
+        ),
+        "trace_destination_state": (
+            "absent"
+            if "destinations" not in traces
+            else "empty" if traces["destinations"] == [] else "other_unreviewed"
+        ),
+        "logpush_off": worker.get("logpush") is False,
+        "no_tail_consumers": worker.get("tail_consumers") == [],
+    }
+    service = service_tag_observation(query("service"), target)
+    schedule = classify_schedules(query("schedules"))
+    domains = domain_matches(query("domains"), target)
+    routes = route_classification(query("routes"), target)
+    subdomain = query("subdomain")
+    second = state(query("deployments"), query("versions"))
+    out = {
+        "status": "observed_not_authorized",
+        "target": target_name,
+        "active_latest_same": first[1] == first[2],
+        "deployment_stable": first == second,
+        "schedule_class": schedule,
+        "custom_domains_match": domains,
+        "worker_route_class": routes,
+        "worker_subdomain_enabled": subdomain.get("enabled") is True,
+        "worker_previews_enabled": subdomain.get("previews_enabled") is True,
+        "compatibility_matches": settings.get("compatibility_date") == "2026-05-22"
+        and settings.get("compatibility_flags") == [],
+        "active_version_compatibility_matches": runtime.get("compatibility_date") == "2026-05-22"
+        and runtime.get("compatibility_flags", []) == [],
+        "live_bindings": live,
+        "active_version_bindings": saved,
+        "observability": obs,
+        "service_tags": service,
+    }
+    if target["assets"]:
+        named = resources.get("script", {}).get("named_handlers")
+        out["named_snapshot_export_present"] = isinstance(named, list) and any(
+            isinstance(item, dict) and item.get("name") == "CisSnapshotLookup" for item in named
+        )
+        # The API's version detail does not assert the actual asset bytes.
+        # Any missing metadata cannot be treated as a matching asset contract.
+        out["asset_content_and_routing_verified"] = False
+    return out
+
+
+def main():
+    # Authorization here supplements the workflow's protected environment.
+    if len(sys.argv) != 1 or not authorized(os.environ):
+        print('{"status":"protected_dispatch_required"}')
+        return 2
+    target = os.environ["READ_TARGET"]
+    account = os.environ.pop("CLOUDFLARE_ACCOUNT_ID", "")
+    token = os.environ.pop("CLOUDFLARE_API_TOKEN", "")
+    try:
+        expected = configuration(CONFIG.read_bytes(), target)
+        result = observe(target, expected, lambda kind, version=None: read(target, kind, account, token, version))
+    except Exception:
+        # Never include response data, exception strings, secrets or IDs.
+        print(json.dumps({"status": "observation_incomplete", "target": target}))
+        return 1
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

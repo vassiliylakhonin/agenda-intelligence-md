@@ -1,0 +1,323 @@
+"""Offline-only, no production identifiers/credentials in fixtures."""
+
+import contextlib
+import email.message
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("middle_cis_readonly", ROOT / "scripts/middle_cis_readonly.py")
+probe = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(probe)
+SHA = "b" * 40
+ACTIVE = "11111111-1111-4111-8111-111111111111"
+DEPLOY = "22222222-2222-4222-8222-222222222222"
+OTHER = "33333333-3333-4333-8333-333333333333"
+MARK = "PRIVATE_FIXTURE_NEVER_EMIT"
+ACCOUNT = "a" * 32
+ENV = {
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_EVENT_NAME": "workflow_dispatch",
+    "GITHUB_REPOSITORY": probe.REPOSITORY,
+    "GITHUB_REF": probe.REF,
+    "GITHUB_WORKFLOW_REF": f"{probe.REPOSITORY}/{probe.WORKFLOW}@{probe.REF}",
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_SHA": SHA,
+    "GITHUB_WORKFLOW_SHA": SHA,
+    "REVIEWED_SHA": SHA,
+    "READ_TARGET": "cis-secondary",
+    "CLOUDFLARE_ACCOUNT_ID": ACCOUNT,
+    "CLOUDFLARE_API_TOKEN": MARK,
+}
+
+
+def fixture(name):
+    target = probe.TARGETS[name]
+    expected = probe.configuration(probe.CONFIG.read_bytes(), name)
+    secrets = probe.CORE_SECRETS | (probe.CIS_REVIEWED_SECRETS if target["assets"] else set())
+    bindings = list(expected.values()) + [{"name": s, "type": "secret_text"} for s in secrets]
+    routes = (
+        [{"zone_name": probe.ZONE, "pattern": probe.CIS_SNAPSHOT_ROUTE, "script": target["worker"]}]
+        if target["assets"]
+        else []
+    )
+    worker = {
+        "name": target["worker"],
+        "logpush": False,
+        "tail_consumers": [],
+        "observability": {
+            "enabled": True,
+            "head_sampling_rate": 1,
+            "redact_query_string": False,
+            "logs": {"enabled": True, "invocation_logs": True, "persist": True, "head_sampling_rate": 1},
+            "traces": {"enabled": target["assets"], "persist": True, "head_sampling_rate": 0.1},
+        },
+    }
+    version = {
+        "id": ACTIVE,
+        "resources": {
+            "bindings": json.loads(json.dumps(bindings)),
+            "script": {"named_handlers": [{"name": "CisSnapshotLookup"}] if target["assets"] else []},
+            "script_runtime": {"compatibility_date": "2026-05-22"},
+        },
+    }
+    values = {
+        "deployments": {
+            "deployments": [
+                {"strategy": "percentage", "id": DEPLOY, "versions": [{"version_id": ACTIVE, "percentage": 100}]}
+            ]
+        },
+        "versions": {"items": [{"id": ACTIVE}]},
+        "settings": {"bindings": bindings, "compatibility_date": "2026-05-22", "compatibility_flags": []},
+        "worker": worker,
+        "service": {
+            "default_environment": {
+                "environment": "production",
+                "script": {
+                    "tags": [MARK, "cf:service=" + probe.TOP_LEVEL_NAME, "cf:environment=" + target["environment"]]
+                },
+            }
+        },
+        "version": version,
+        "subdomain": {"enabled": True, "previews_enabled": True},
+        "schedules": {"schedules": [{"cron": "17 * * * *"}]},
+        "domains": [
+            {"hostname": d, "zone_name": probe.ZONE, "enabled": True, "previews_enabled": False}
+            for d in target["domains"]
+        ],
+        "routes": routes,
+    }
+    return expected, values
+
+
+class ProbeTests(unittest.TestCase):
+    def test_only_exact_protected_dispatch(self):
+        self.assertTrue(probe.authorized(ENV))
+        for key, value in {
+            "GITHUB_REF": "refs/heads/other",
+            "GITHUB_RUN_ATTEMPT": "2",
+            "GITHUB_WORKFLOW_SHA": "c" * 40,
+            "REVIEWED_SHA": "c" * 40,
+            "GITHUB_EVENT_NAME": "pull_request",
+            "READ_TARGET": "all",
+            "GITHUB_REPOSITORY": "other/repo",
+        }.items():
+            self.assertFalse(probe.authorized({**ENV, key: value}), key)
+
+    def test_fixed_paths_and_constrained_version(self):
+        for name, target in probe.TARGETS.items():
+            for kind in (
+                "settings",
+                "schedules",
+                "domains",
+                "routes",
+                "subdomain",
+                "deployments",
+                "versions",
+                "worker",
+                "service",
+            ):
+                path = probe.path_for(name, kind)
+                self.assertIn(target["worker"], path)
+                self.assertNotIn("\n", path)
+        with self.assertRaises(probe.UnsafeResponse):
+            probe.path_for("cis-secondary", "version", "../other/worker")
+        with self.assertRaises(KeyError):
+            probe.path_for("all", "settings")
+        with self.assertRaises(probe.UnsafeResponse):
+            probe.path_for("middle-corridor", "worker", ACTIVE)
+
+    def test_actual_config_keeps_route_profile_and_hold(self):
+        raw = probe.CONFIG.read_bytes()
+        for bad in [
+            raw.replace(b'SNAPSHOT_EU_PACKAGE_22_HOLD = "1"', b'SNAPSHOT_EU_PACKAGE_22_HOLD = "0"'),
+            raw.replace(b"run_worker_first = true", b"run_worker_first = false"),
+            raw.replace(b'html_handling = "none"', b'html_handling = "auto-trailing-slash"'),
+        ]:
+            with self.assertRaises(probe.UnsafeResponse):
+                probe.configuration(bad, "cis-secondary")
+        with self.assertRaises(probe.UnsafeResponse):
+            probe.configuration(
+                raw.replace(b'entrypoint = "CisSnapshotLookup"', b'entrypoint = "Other"'), "middle-corridor"
+            )
+
+    def test_fixture_observations_not_deploy_authorization(self):
+        for name in probe.TARGETS:
+            expected, values = fixture(name)
+            seen = []
+
+            def query(kind, version=None):
+                seen.append((kind, version))
+                return values[kind]
+
+            report = probe.observe(name, expected, query)
+            self.assertEqual(report["status"], "observed_not_authorized")
+            self.assertTrue(report["active_latest_same"])
+            self.assertTrue(report["deployment_stable"])
+            self.assertEqual(report["schedule_class"], "hourly_17")
+            self.assertTrue(report["custom_domains_match"])
+            self.assertTrue(report["observability"]["traces_expected_state_matches"])
+            self.assertTrue(report["service_tags"]["reconciliation_no_write"])
+            self.assertNotIn(MARK, json.dumps(report))
+            self.assertTrue(report["live_bindings"]["descriptors_match"])
+            self.assertTrue(report["active_version_bindings"]["reviewed_secret_descriptors_match"])
+            self.assertEqual(seen[3], ("version", ACTIVE))
+            self.assertEqual(seen[-2:], [("deployments", None), ("versions", None)])
+            if name == "cis-secondary":
+                self.assertTrue(report["named_snapshot_export_present"])
+                self.assertTrue(report["live_bindings"]["snapshot_asset_descriptor_matches"])
+                self.assertFalse(report["asset_content_and_routing_verified"])
+                self.assertEqual(report["worker_route_class"], "snapshot_route_host_path")
+            else:
+                self.assertTrue(report["live_bindings"]["named_lookup_binding_matches"])
+                self.assertEqual(report["worker_route_class"], "none")
+            serialized = json.dumps(report)
+            for forbidden in (
+                ACTIVE,
+                DEPLOY,
+                "AGENT_CARD_SIGNING_KEY",
+                "CIS_REVIEW_EMAIL_WEBHOOK_URL",
+                "SNAPSHOT_EU_PACKAGE_22_HOLD",
+            ):
+                self.assertNotIn(forbidden, serialized)
+
+    def test_unreviewed_route_and_schedule_detected(self):
+        expected, values = fixture("cis-secondary")
+        values["routes"].append({"pattern": MARK})
+        values["schedules"] = {"schedules": [{"cron": MARK}]}
+        report = probe.observe("cis-secondary", expected, lambda k, v=None: values[k])
+        self.assertEqual(report["worker_route_class"], "other_unreviewed")
+        self.assertEqual(report["schedule_class"], "other_unreviewed")
+        self.assertNotIn(MARK, json.dumps(report))
+
+    def test_wrong_or_absent_bindings_and_unknown_secret_not_printed(self):
+        for name in probe.TARGETS:
+            expected, values = fixture(name)
+            values["settings"]["bindings"].append({"name": MARK, "type": "secret_text"})
+            values["settings"]["bindings"] = [x for x in values["settings"]["bindings"] if x["name"] != "VIZIER"]
+            report = probe.observe(name, expected, lambda k, v=None: values[k])
+            self.assertFalse(report["live_bindings"]["descriptors_match"])
+            self.assertFalse(report["live_bindings"]["reviewed_secret_descriptors_match"])
+            self.assertNotIn(MARK, json.dumps(report))
+
+    def test_any_value_bearing_secret_descriptor_stops_before_next_read(self):
+        expected, values = fixture("cis-secondary")
+        values["settings"]["bindings"].append({"name": MARK, "type": "secret_text", "unexpected": MARK})
+        seen = []
+
+        def query(kind, version=None):
+            seen.append(kind)
+            return values[kind]
+
+        with self.assertRaises(probe.UnsafeResponse):
+            probe.observe("cis-secondary", expected, query)
+        self.assertEqual(seen, ["deployments", "versions", "settings"])
+
+    def test_grouping_tag_reconciliation_exact_and_redacted(self):
+        for name, target in probe.TARGETS.items():
+            expected, values = fixture(name)
+            script = values["service"]["default_environment"]["script"]
+            script["tags"].reverse()  # same tags, but Wrangler would reconcile order
+            report = probe.observe(name, expected, lambda k, v=None: values[k])
+            self.assertFalse(report["service_tags"]["reconciliation_no_write"])
+            self.assertNotIn(MARK, json.dumps(report))
+            script.pop("tags")
+            report = probe.observe(name, expected, lambda k, v=None: values[k])
+            self.assertEqual(report["service_tags"]["tag_shape"], "absent")
+            self.assertFalse(report["service_tags"]["reconciliation_no_write"])
+            script["tags"] = [False, MARK]
+            report = probe.observe(name, expected, lambda k, v=None: values[k])
+            self.assertEqual(report["service_tags"]["tag_shape"], "malformed")
+            self.assertFalse(report["service_tags"]["reconciliation_no_write"])
+            self.assertNotIn(MARK, json.dumps(report))
+
+    def test_active_latest_drift_and_version_race_are_not_hidden(self):
+        expected, values = fixture("middle-corridor")
+        values["versions"] = {"items": [{"id": OTHER}]}
+        count = 0
+
+        def query(kind, version=None):
+            nonlocal count
+            if kind == "deployments":
+                count += 1
+                if count == 2:
+                    return {
+                        "deployments": [
+                            {
+                                "strategy": "percentage",
+                                "id": OTHER,
+                                "versions": [{"version_id": OTHER, "percentage": 100}],
+                            }
+                        ]
+                    }
+            return values[kind]
+
+        report = probe.observe("middle-corridor", expected, query)
+        self.assertFalse(report["active_latest_same"])
+        self.assertFalse(report["deployment_stable"])
+
+    def test_read_only_http_and_no_redirect(self):
+        response = Mock(status=200)
+        response.headers = email.message.Message()
+        response.headers["Content-Type"] = "application/json"
+        response.getheader.side_effect = lambda n, default=None: response.headers.get(n, default)
+        response.read.return_value = b'{"success":true,"errors":[],"messages":[],"result":{"ok":true}}'
+        conn = Mock()
+        conn.getresponse.return_value = response
+        with (
+            patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
+            patch.object(probe.http.client, "HTTPSConnection", return_value=conn) as factory,
+        ):
+            self.assertEqual(probe.read("cis-secondary", "settings", ACCOUNT, MARK), {"ok": True})
+            self.assertEqual(factory.call_args.args[0], "api.cloudflare.com")
+            args = conn.request.call_args.args
+            self.assertEqual(args[0], "GET")
+            self.assertEqual(
+                args[1], "/client/v4/accounts/" + ACCOUNT + "/workers/scripts/cis-secondary-sanctions-a2a/settings"
+            )
+            response.status = 302
+            with self.assertRaises(probe.UnsafeResponse):
+                probe.read("middle-corridor", "settings", ACCOUNT, MARK)
+            self.assertEqual(conn.request.call_count, 2)
+
+    def test_workflow_manual_only_and_immutable_digests(self):
+        workflow = (ROOT / probe.WORKFLOW).read_text()
+        self.assertEqual(workflow.count("workflow_dispatch:"), 1)
+        self.assertNotIn("\n  push:", workflow)
+        self.assertNotIn("\n  pull_request:", workflow)
+        self.assertNotIn("\n  schedule:", workflow)
+        self.assertNotIn("wrangler", workflow.replace("deploy/cloudflare-worker/wrangler.toml", "config"))
+        self.assertNotIn("id-token:", workflow)
+        self.assertEqual(workflow.count("secrets.CLOUDFLARE_"), 2)
+        self.assertEqual(workflow.count("persist-credentials: false"), 2)
+        self.assertEqual(workflow.count("github.run_attempt == '1'"), 2)
+        for path in (ROOT / "scripts/middle_cis_readonly.py", probe.CONFIG):
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(workflow.count(digest), 2)
+        self.assertEqual(workflow.count("run: python3 -I -B -S scripts/middle_cis_readonly.py"), 1)
+
+    def test_main_never_prints_exception_or_environment(self):
+        with (
+            patch.dict(os.environ, ENV, clear=True),
+            patch.object(sys, "argv", ["probe"]),
+            patch.object(probe, "read", side_effect=RuntimeError(MARK)),
+        ):
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                self.assertEqual(probe.main(), 1)
+            self.assertEqual(
+                json.loads(stream.getvalue()), {"status": "observation_incomplete", "target": "cis-secondary"}
+            )
+            self.assertNotIn(MARK, stream.getvalue())
+            self.assertNotIn("CLOUDFLARE_API_TOKEN", os.environ)
+
+
+if __name__ == "__main__":
+    unittest.main()
