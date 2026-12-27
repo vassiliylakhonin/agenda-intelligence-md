@@ -1146,3 +1146,40 @@ test("production auth, administrative URLs and legacy preflight retain their pri
     assert.notEqual(r.headers.get("access-control-allow-methods"), "POST, OPTIONS");
   }
 });
+
+for (const [profile, host, path] of [
+  ['kazakhstan','middle-corridor-deal-risk-gate','/v1/middle-corridor/deal-risk'],
+  ['cis_secondary_sanctions','cis-secondary-sanctions','/v1/cis-secondary-sanctions/exposure'],
+]) {
+  test(profile + ' verifier-facing REST quote, mocked settlement and exact replay', async t => {
+    const env = {...environment(), AGENT_PROFILE: profile};
+    const origin = `https://${host}.agendamcp.dpdns.org`, endpoint = origin+path;
+    const mock = network({amount:'10000', pending:true});
+    t.mock.method(globalThis,'fetch',mock.fetch);
+    const manifest = await (await handleRequest(new Request(origin+'/.well-known/x402'),env)).json();
+    const resource = manifest.resources.find(r=>r.url===endpoint);
+    const body = JSON.stringify(resource.extensions.bazaar.info.input.body);
+    const headers = {'content-type':'application/json'};
+    const post = () => handleRequest(new Request(endpoint,{method:'POST',headers,body}),env);
+    const quote = await post();
+    assert.equal(quote.status,402);
+    const challenge = decodeX402(quote.headers.get('payment-required'));
+    assert.deepEqual(challenge.accepts,resource.accepts);
+    headers['x-payment-trace-id'] = quote.headers.get('x-payment-trace-id');
+    headers['payment-signature'] = encodeX402(payload(new Request(endpoint,{method:'POST'}),0.01));
+    const pending = await post();
+    assert.equal(pending.status,503);
+    assert.equal((await pending.json()).code,'x402_settlement_pending');
+    mock.state.confirmed = true;
+    const result = await post(), replay = await post();
+    assert.equal(result.status,200);assert.equal(replay.status,200);
+    assert.equal(result.headers.get('x-payment-replayed'),'0');
+    assert.equal(replay.headers.get('x-payment-replayed'),'1');
+    assert.equal(decodeX402(result.headers.get('payment-response')).transaction,tx);
+    const product = await result.json();
+    assert.deepEqual(await replay.json(),product);
+    assert.equal(product.human_review_required,true);
+    assert.equal(product.authorization_granted,false);
+    assert.deepEqual(mock.counts,{verify:1,settle:1});
+  });
+}
