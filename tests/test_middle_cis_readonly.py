@@ -1,5 +1,7 @@
 """Offline-only, no production identifiers/credentials in fixtures."""
+
 import contextlib
+import email.message
 import hashlib
 import importlib.util
 import io
@@ -9,7 +11,6 @@ import pathlib
 import sys
 import unittest
 from unittest.mock import Mock, patch
-import email.message
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("middle_cis_readonly", ROOT / "scripts/middle_cis_readonly.py")
@@ -22,12 +23,18 @@ OTHER = "33333333-3333-4333-8333-333333333333"
 MARK = "PRIVATE_FIXTURE_NEVER_EMIT"
 ACCOUNT = "a" * 32
 ENV = {
-    "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
-    "GITHUB_REPOSITORY": probe.REPOSITORY, "GITHUB_REF": probe.REF,
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_EVENT_NAME": "workflow_dispatch",
+    "GITHUB_REPOSITORY": probe.REPOSITORY,
+    "GITHUB_REF": probe.REF,
     "GITHUB_WORKFLOW_REF": f"{probe.REPOSITORY}/{probe.WORKFLOW}@{probe.REF}",
-    "GITHUB_RUN_ATTEMPT": "1", "GITHUB_SHA": SHA, "GITHUB_WORKFLOW_SHA": SHA,
-    "REVIEWED_SHA": SHA, "READ_TARGET": "cis-secondary",
-    "CLOUDFLARE_ACCOUNT_ID": ACCOUNT, "CLOUDFLARE_API_TOKEN": MARK,
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_SHA": SHA,
+    "GITHUB_WORKFLOW_SHA": SHA,
+    "REVIEWED_SHA": SHA,
+    "READ_TARGET": "cis-secondary",
+    "CLOUDFLARE_ACCOUNT_ID": ACCOUNT,
+    "CLOUDFLARE_API_TOKEN": MARK,
 }
 
 
@@ -36,29 +43,47 @@ def fixture(name):
     expected = probe.configuration(probe.CONFIG.read_bytes(), name)
     secrets = probe.CORE_SECRETS | (probe.CIS_REVIEWED_SECRETS if target["assets"] else set())
     bindings = list(expected.values()) + [{"name": s, "type": "secret_text"} for s in secrets]
-    routes = [{"zone_name": probe.ZONE, "pattern": probe.CIS_SNAPSHOT_ROUTE, "script": target["worker"]}] if target["assets"] else []
+    routes = (
+        [{"zone_name": probe.ZONE, "pattern": probe.CIS_SNAPSHOT_ROUTE, "script": target["worker"]}]
+        if target["assets"]
+        else []
+    )
     worker = {
-        "name": target["worker"], "logpush": False, "tail_consumers": [],
+        "name": target["worker"],
+        "logpush": False,
+        "tail_consumers": [],
         "observability": {
-            "enabled": True, "head_sampling_rate": 1, "redact_query_string": False,
+            "enabled": True,
+            "head_sampling_rate": 1,
+            "redact_query_string": False,
             "logs": {"enabled": True, "invocation_logs": True, "persist": True, "head_sampling_rate": 1},
             "traces": {"enabled": target["assets"], "persist": True, "head_sampling_rate": 0.1},
         },
     }
     version = {
-        "id": ACTIVE, "resources": {
+        "id": ACTIVE,
+        "resources": {
             "bindings": json.loads(json.dumps(bindings)),
             "script": {"named_handlers": [{"name": "CisSnapshotLookup"}] if target["assets"] else []},
             "script_runtime": {"compatibility_date": "2026-05-22"},
         },
     }
     values = {
-        "deployments": {"deployments": [{"strategy": "percentage", "id": DEPLOY, "versions": [{"version_id": ACTIVE, "percentage": 100}]}]},
+        "deployments": {
+            "deployments": [
+                {"strategy": "percentage", "id": DEPLOY, "versions": [{"version_id": ACTIVE, "percentage": 100}]}
+            ]
+        },
         "versions": {"items": [{"id": ACTIVE}]},
         "settings": {"bindings": bindings, "compatibility_date": "2026-05-22", "compatibility_flags": []},
-        "worker": worker, "version": version, "subdomain": {"enabled": True, "previews_enabled": True},
+        "worker": worker,
+        "version": version,
+        "subdomain": {"enabled": True, "previews_enabled": True},
         "schedules": {"schedules": [{"cron": "17 * * * *"}]},
-        "domains": [{"hostname": d, "zone_name": probe.ZONE, "enabled": True, "previews_enabled": False} for d in target["domains"]],
+        "domains": [
+            {"hostname": d, "zone_name": probe.ZONE, "enabled": True, "previews_enabled": False}
+            for d in target["domains"]
+        ],
         "routes": routes,
     }
     return expected, values
@@ -68,16 +93,28 @@ class ProbeTests(unittest.TestCase):
     def test_only_exact_protected_dispatch(self):
         self.assertTrue(probe.authorized(ENV))
         for key, value in {
-            "GITHUB_REF": "refs/heads/other", "GITHUB_RUN_ATTEMPT": "2",
-            "GITHUB_WORKFLOW_SHA": "c" * 40, "REVIEWED_SHA": "c" * 40,
-            "GITHUB_EVENT_NAME": "pull_request", "READ_TARGET": "all",
+            "GITHUB_REF": "refs/heads/other",
+            "GITHUB_RUN_ATTEMPT": "2",
+            "GITHUB_WORKFLOW_SHA": "c" * 40,
+            "REVIEWED_SHA": "c" * 40,
+            "GITHUB_EVENT_NAME": "pull_request",
+            "READ_TARGET": "all",
             "GITHUB_REPOSITORY": "other/repo",
         }.items():
             self.assertFalse(probe.authorized({**ENV, key: value}), key)
 
     def test_fixed_paths_and_constrained_version(self):
         for name, target in probe.TARGETS.items():
-            for kind in ("settings", "schedules", "domains", "routes", "subdomain", "deployments", "versions", "worker"):
+            for kind in (
+                "settings",
+                "schedules",
+                "domains",
+                "routes",
+                "subdomain",
+                "deployments",
+                "versions",
+                "worker",
+            ):
                 path = probe.path_for(name, kind)
                 self.assertIn(target["worker"], path)
                 self.assertNotIn("\n", path)
@@ -90,21 +127,27 @@ class ProbeTests(unittest.TestCase):
 
     def test_actual_config_keeps_route_profile_and_hold(self):
         raw = probe.CONFIG.read_bytes()
-        for bad in [raw.replace(b'SNAPSHOT_EU_PACKAGE_22_HOLD = "1"', b'SNAPSHOT_EU_PACKAGE_22_HOLD = "0"'),
-                    raw.replace(b'run_worker_first = true', b'run_worker_first = false'),
-                    raw.replace(b'html_handling = "none"', b'html_handling = "auto-trailing-slash"')]:
+        for bad in [
+            raw.replace(b'SNAPSHOT_EU_PACKAGE_22_HOLD = "1"', b'SNAPSHOT_EU_PACKAGE_22_HOLD = "0"'),
+            raw.replace(b"run_worker_first = true", b"run_worker_first = false"),
+            raw.replace(b'html_handling = "none"', b'html_handling = "auto-trailing-slash"'),
+        ]:
             with self.assertRaises(probe.UnsafeResponse):
                 probe.configuration(bad, "cis-secondary")
         with self.assertRaises(probe.UnsafeResponse):
-            probe.configuration(raw.replace(b'entrypoint = "CisSnapshotLookup"', b'entrypoint = "Other"'), "middle-corridor")
+            probe.configuration(
+                raw.replace(b'entrypoint = "CisSnapshotLookup"', b'entrypoint = "Other"'), "middle-corridor"
+            )
 
     def test_fixture_observations_not_deploy_authorization(self):
         for name in probe.TARGETS:
             expected, values = fixture(name)
             seen = []
+
             def query(kind, version=None):
                 seen.append((kind, version))
                 return values[kind]
+
             report = probe.observe(name, expected, query)
             self.assertEqual(report["status"], "observed_not_authorized")
             self.assertTrue(report["active_latest_same"])
@@ -125,7 +168,13 @@ class ProbeTests(unittest.TestCase):
                 self.assertTrue(report["live_bindings"]["named_lookup_binding_matches"])
                 self.assertEqual(report["worker_route_class"], "none")
             serialized = json.dumps(report)
-            for forbidden in (ACTIVE, DEPLOY, "AGENT_CARD_SIGNING_KEY", "CIS_REVIEW_EMAIL_WEBHOOK_URL", "SNAPSHOT_EU_PACKAGE_22_HOLD"):
+            for forbidden in (
+                ACTIVE,
+                DEPLOY,
+                "AGENT_CARD_SIGNING_KEY",
+                "CIS_REVIEW_EMAIL_WEBHOOK_URL",
+                "SNAPSHOT_EU_PACKAGE_22_HOLD",
+            ):
                 self.assertNotIn(forbidden, serialized)
 
     def test_unreviewed_route_and_schedule_detected(self):
@@ -151,9 +200,11 @@ class ProbeTests(unittest.TestCase):
         expected, values = fixture("cis-secondary")
         values["settings"]["bindings"].append({"name": MARK, "type": "secret_text", "unexpected": MARK})
         seen = []
+
         def query(kind, version=None):
             seen.append(kind)
             return values[kind]
+
         with self.assertRaises(probe.UnsafeResponse):
             probe.observe("cis-secondary", expected, query)
         self.assertEqual(seen, ["deployments", "versions", "settings"])
@@ -162,13 +213,23 @@ class ProbeTests(unittest.TestCase):
         expected, values = fixture("middle-corridor")
         values["versions"] = {"items": [{"id": OTHER}]}
         count = 0
+
         def query(kind, version=None):
             nonlocal count
             if kind == "deployments":
                 count += 1
                 if count == 2:
-                    return {"deployments": [{"strategy": "percentage", "id": OTHER, "versions": [{"version_id": OTHER, "percentage": 100}]}]}
+                    return {
+                        "deployments": [
+                            {
+                                "strategy": "percentage",
+                                "id": OTHER,
+                                "versions": [{"version_id": OTHER, "percentage": 100}],
+                            }
+                        ]
+                    }
             return values[kind]
+
         report = probe.observe("middle-corridor", expected, query)
         self.assertFalse(report["active_latest_same"])
         self.assertFalse(report["deployment_stable"])
@@ -181,12 +242,17 @@ class ProbeTests(unittest.TestCase):
         response.read.return_value = b'{"success":true,"errors":[],"messages":[],"result":{"ok":true}}'
         conn = Mock()
         conn.getresponse.return_value = response
-        with patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()), patch.object(probe.http.client, "HTTPSConnection", return_value=conn) as factory:
+        with (
+            patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
+            patch.object(probe.http.client, "HTTPSConnection", return_value=conn) as factory,
+        ):
             self.assertEqual(probe.read("cis-secondary", "settings", ACCOUNT, MARK), {"ok": True})
             self.assertEqual(factory.call_args.args[0], "api.cloudflare.com")
             args = conn.request.call_args.args
             self.assertEqual(args[0], "GET")
-            self.assertEqual(args[1], "/client/v4/accounts/" + ACCOUNT + "/workers/scripts/cis-secondary-sanctions-a2a/settings")
+            self.assertEqual(
+                args[1], "/client/v4/accounts/" + ACCOUNT + "/workers/scripts/cis-secondary-sanctions-a2a/settings"
+            )
             response.status = 302
             with self.assertRaises(probe.UnsafeResponse):
                 probe.read("middle-corridor", "settings", ACCOUNT, MARK)
@@ -209,11 +275,17 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(workflow.count("run: python3 -I -B -S scripts/middle_cis_readonly.py"), 1)
 
     def test_main_never_prints_exception_or_environment(self):
-        with patch.dict(os.environ, ENV, clear=True), patch.object(sys, "argv", ["probe"]), patch.object(probe, "read", side_effect=RuntimeError(MARK)):
+        with (
+            patch.dict(os.environ, ENV, clear=True),
+            patch.object(sys, "argv", ["probe"]),
+            patch.object(probe, "read", side_effect=RuntimeError(MARK)),
+        ):
             stream = io.StringIO()
             with contextlib.redirect_stdout(stream):
                 self.assertEqual(probe.main(), 1)
-            self.assertEqual(json.loads(stream.getvalue()), {"status": "observation_incomplete", "target": "cis-secondary"})
+            self.assertEqual(
+                json.loads(stream.getvalue()), {"status": "observation_incomplete", "target": "cis-secondary"}
+            )
             self.assertNotIn(MARK, stream.getvalue())
             self.assertNotIn("CLOUDFLARE_API_TOKEN", os.environ)
 

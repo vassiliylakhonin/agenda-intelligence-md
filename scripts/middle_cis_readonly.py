@@ -3,6 +3,7 @@
 Not a deploy gate. Never emit remote metadata, identifiers, secrets, or raw
 errors. An observation does not authorize rollout, even if all checks match.
 """
+
 import hashlib
 import http.client
 import json
@@ -148,19 +149,31 @@ def configuration(raw, target_name):
         or config["compatibility_date"] != "2026-05-22"
         or config.get("compatibility_flags", []) != []
         or row["vars"]["AGENT_PROFILE"] != target["profile"]
-        or any(row["vars"].get(k) != v for k, v in {"BILLING_MODE": "pay_per_call", "X402_STANDARD": "1", "TASK_SCOPE_AUTH_REQUIRED": "1"}.items())
+        or any(
+            row["vars"].get(k) != v
+            for k, v in {"BILLING_MODE": "pay_per_call", "X402_STANDARD": "1", "TASK_SCOPE_AUTH_REQUIRED": "1"}.items()
+        )
         or row["triggers"]["crons"] != []
     ):
         raise UnsafeResponse
     if target["assets"]:
         if row["vars"]["SNAPSHOT_EU_PACKAGE_22_HOLD"] != "1" or row["assets"] != {
-            "directory": "../snapshot-worker-assets", "binding": "SNAPSHOT_ASSETS",
-            "run_worker_first": True, "html_handling": "none", "not_found_handling": "none",
+            "directory": "../snapshot-worker-assets",
+            "binding": "SNAPSHOT_ASSETS",
+            "run_worker_first": True,
+            "html_handling": "none",
+            "not_found_handling": "none",
         }:
             raise UnsafeResponse
-    elif "assets" in row or {
-        "binding": "CORRIDOR_SANCTIONS_LOOKUP", "service": "cis-secondary-sanctions-a2a", "entrypoint": "CisSnapshotLookup"
-    } not in row["services"]:
+    elif (
+        "assets" in row
+        or {
+            "binding": "CORRIDOR_SANCTIONS_LOOKUP",
+            "service": "cis-secondary-sanctions-a2a",
+            "entrypoint": "CisSnapshotLookup",
+        }
+        not in row["services"]
+    ):
         raise UnsafeResponse
     if {"binding": "VIZIER", "service": "vizier"} not in row["services"]:
         raise UnsafeResponse
@@ -200,7 +213,11 @@ def state(deployments, versions):
     deployment = single(deployments["deployments"])
     version = single(deployment["versions"])
     latest = single(versions["items"])
-    if deployment["strategy"] != "percentage" or type(version["percentage"]) not in (int, float) or version["percentage"] != 100:
+    if (
+        deployment["strategy"] != "percentage"
+        or type(version["percentage"]) not in (int, float)
+        or version["percentage"] != 100
+    ):
         raise UnsafeResponse
     ids = (deployment["id"], version["version_id"], latest["id"])
     if not all(isinstance(x, str) and UUID.fullmatch(x) for x in ids):
@@ -222,11 +239,14 @@ def domain_matches(body, target):
         return False
     if len(body) != len(target["domains"]):
         return False
-    return (
-        all(isinstance(item, dict) and item.get("zone_name") == ZONE and item.get("enabled") is True
-            and item.get("previews_enabled") is False and isinstance(item.get("hostname"), str) for item in body)
-        and sorted(item["hostname"] for item in body) == sorted(target["domains"])
-    )
+    return all(
+        isinstance(item, dict)
+        and item.get("zone_name") == ZONE
+        and item.get("enabled") is True
+        and item.get("previews_enabled") is False
+        and isinstance(item.get("hostname"), str)
+        for item in body
+    ) and sorted(item["hostname"] for item in body) == sorted(target["domains"])
 
 
 def binding_checks(body, expected, target, *, version=False):
@@ -236,7 +256,9 @@ def binding_checks(body, expected, target, *, version=False):
     if any(isinstance(x, dict) and x.get("type") == "secret_text" and set(x) != {"name", "type"} for x in items):
         # Includes any extra field, not merely a known secret-value field.
         raise UnsafeResponse
-    if not all(isinstance(x, dict) and isinstance(x.get("name"), str) and isinstance(x.get("type"), str) for x in items):
+    if not all(
+        isinstance(x, dict) and isinstance(x.get("name"), str) and isinstance(x.get("type"), str) for x in items
+    ):
         return {"descriptors_match": False, "secret_shapes_safe": False}
     indexed = {x["name"]: x for x in items}
     if len(indexed) != len(items):
@@ -285,7 +307,11 @@ def route_classification(body, target):
     if row.get("zone_name") != ZONE:
         return "other_unreviewed"
     if "script" not in row:
-        return "snapshot_route_worker_field_absent" if row.get("pattern") in (CIS_SNAPSHOT_ROUTE, "https://" + CIS_SNAPSHOT_ROUTE) else "other_unreviewed"
+        return (
+            "snapshot_route_worker_field_absent"
+            if row.get("pattern") in (CIS_SNAPSHOT_ROUTE, "https://" + CIS_SNAPSHOT_ROUTE)
+            else "other_unreviewed"
+        )
     if row["script"] != target["worker"]:
         return "other_unreviewed"
     if row.get("pattern") == CIS_SNAPSHOT_ROUTE:
@@ -318,14 +344,35 @@ def observe(target_name, expected, query):
         "enabled": ob.get("enabled") is True,
         "sampled_all": type(ob.get("head_sampling_rate")) in (int, float) and ob.get("head_sampling_rate") == 1,
         "redaction_off": ob.get("redact_query_string") is False,
-        "logs_enabled": logs.get("enabled") is True and logs.get("invocation_logs") is True and logs.get("persist") is True,
-        "logs_sampled_all": type(logs.get("head_sampling_rate")) in (int, float) and logs.get("head_sampling_rate") == 1,
+        "logs_enabled": logs.get("enabled") is True
+        and logs.get("invocation_logs") is True
+        and logs.get("persist") is True,
+        "logs_sampled_all": type(logs.get("head_sampling_rate")) in (int, float)
+        and logs.get("head_sampling_rate") == 1,
         "traces_expected_state_matches": traces.get("enabled") is target["assets"],
         "cis_trace_persistence_matches": traces.get("persist") is True if target["assets"] else None,
-        "cis_trace_sample_matches": type(traces.get("head_sampling_rate")) in (int, float) and traces.get("head_sampling_rate") == 0.1 if target["assets"] else None,
-        "issues_state": "absent" if "issues" not in ob else "disabled" if isinstance(ob["issues"], dict) and ob["issues"].get("enabled") is False else "other_unreviewed",
-        "log_destination_state": "absent" if "destinations" not in logs else "empty" if logs["destinations"] == [] else "other_unreviewed",
-        "trace_destination_state": "absent" if "destinations" not in traces else "empty" if traces["destinations"] == [] else "other_unreviewed",
+        "cis_trace_sample_matches": (
+            type(traces.get("head_sampling_rate")) in (int, float) and traces.get("head_sampling_rate") == 0.1
+            if target["assets"]
+            else None
+        ),
+        "issues_state": (
+            "absent"
+            if "issues" not in ob
+            else (
+                "disabled"
+                if isinstance(ob["issues"], dict) and ob["issues"].get("enabled") is False
+                else "other_unreviewed"
+            )
+        ),
+        "log_destination_state": (
+            "absent" if "destinations" not in logs else "empty" if logs["destinations"] == [] else "other_unreviewed"
+        ),
+        "trace_destination_state": (
+            "absent"
+            if "destinations" not in traces
+            else "empty" if traces["destinations"] == [] else "other_unreviewed"
+        ),
         "logpush_off": worker.get("logpush") is False,
         "no_tail_consumers": worker.get("tail_consumers") == [],
     }
@@ -344,8 +391,10 @@ def observe(target_name, expected, query):
         "worker_route_class": routes,
         "worker_subdomain_enabled": subdomain.get("enabled") is True,
         "worker_previews_enabled": subdomain.get("previews_enabled") is True,
-        "compatibility_matches": settings.get("compatibility_date") == "2026-05-22" and settings.get("compatibility_flags") == [],
-        "active_version_compatibility_matches": runtime.get("compatibility_date") == "2026-05-22" and runtime.get("compatibility_flags", []) == [],
+        "compatibility_matches": settings.get("compatibility_date") == "2026-05-22"
+        and settings.get("compatibility_flags") == [],
+        "active_version_compatibility_matches": runtime.get("compatibility_date") == "2026-05-22"
+        and runtime.get("compatibility_flags", []) == [],
         "live_bindings": live,
         "active_version_bindings": saved,
         "observability": obs,

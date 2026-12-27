@@ -45,7 +45,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
           case "$READ_TARGET" in middle-corridor|cis-secondary) ;; *) exit 1 ;; esac
-          printf '%s  %s\n' '50b9ee3b66bb4ec123239bd7f13ec578bf1b4badfa5afc7ddf673924725e2694' scripts/middle_cis_readonly.py | sha256sum --check --status
+          printf '%s  %s\n' '703ac5c2d4cd7950ce147e59c87215cbb29ff9af94c85119aa73b052562820d9' scripts/middle_cis_readonly.py | sha256sum --check --status
           printf '%s  %s\n' 'ef466bef6b872479dc598f9e187f470eec6050912876920823cff66d695bfe87' deploy/cloudflare-worker/wrangler.toml | sha256sum --check --status
       - name: Run offline fixtures only
         run: python3 -I -B -S tests/test_middle_cis_readonly.py
@@ -75,7 +75,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
           case "$READ_TARGET" in middle-corridor|cis-secondary) ;; *) exit 1 ;; esac
-          printf '%s  %s\n' '50b9ee3b66bb4ec123239bd7f13ec578bf1b4badfa5afc7ddf673924725e2694' scripts/middle_cis_readonly.py | sha256sum --check --status
+          printf '%s  %s\n' '703ac5c2d4cd7950ce147e59c87215cbb29ff9af94c85119aa73b052562820d9' scripts/middle_cis_readonly.py | sha256sum --check --status
           printf '%s  %s\n' 'ef466bef6b872479dc598f9e187f470eec6050912876920823cff66d695bfe87' deploy/cloudflare-worker/wrangler.toml | sha256sum --check --status
       - name: Fixed redacted observation (GET only; no deployment or change)
         env:
