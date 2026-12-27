@@ -32,7 +32,6 @@ EXPECTED = [
     BASE + "/workers/" + WORKER,
     PREFIX + "/schedules",
     PREFIX + "/settings",
-    BASE + "/domains?service=" + WORKER + "&environment=production",
     ACTIVE,
 ]
 ENV = {
@@ -48,7 +47,7 @@ ENV = {
     "GITHUB_WORKFLOW_SHA": SHA,
     "REVIEWED_SHA": SHA,
     "CLOUDFLARE_AGENDA_ACCOUNT_ID": ACCOUNT,
-    "CLOUDFLARE_AGENDA_READ_TOKEN": TOKEN,
+    "CLOUDFLARE_TRUST_READ_TOKEN": TOKEN,
     "HTTPS_PROXY": "https://invalid.example",
 }
 CONFIG = b"""
@@ -113,12 +112,9 @@ def fixture():
         worker,
         {"schedules": [{"cron": "17 * * * *"}]},
         settings,
-        [{**domain, "enabled": True, "previews_enabled": False, "service": WORKER, "environment": "production"}],
         {"deployments": [json.loads(json.dumps(deployment))]},
     ]
-    pages = [{"success": True, "messages": [], "errors": [], "result": value} for value in results]
-    pages[4]["result_info"] = {"page": 1, "count": 1, "total_pages": 1}
-    return pages
+    return [{"success": True, "messages": [], "errors": [], "result": value} for value in results]
 
 
 class Response:
@@ -179,14 +175,20 @@ class TrustTest(unittest.TestCase):
         for key, value in out.items():
             if key not in ("status", "check", "scope_for_separate_review"):
                 self.assertIs(type(value), bool)
+        for flag in ("domain_routing_verified", "domain_previews_verified", "zone_routes_verified", "deployment_ready"):
+            self.assertIs(out.pop(flag), False)
         return out
 
     def test_exact_egress_and_bounded_claim(self):
         out = self.invoke()
-        self.assertEqual(self.count, 6)
+        self.assertEqual(self.count, 5)
+        self.assertEqual(set(probe.READS), {"active", "worker", "cron", "settings"})
+        self.assertEqual({BASE + path for path in probe.READS.values()}, set(EXPECTED))
         self.assertEqual(out.pop("status"), "zone_routes_unverified")
-        self.assertFalse(out.pop("zone_routes_verified"))
-        self.assertFalse(out.pop("deployment_ready"))
+        self.assertTrue(out["active_version_stable"])
+        self.assertTrue(out["domain_reference_matches"])
+        self.assertNotIn("custom_domain_matches", out)
+        self.assertNotIn("domain_previews_match", out)
         self.assertTrue(all(out.values()))
 
     def test_context_and_no_fallback(self):
@@ -200,7 +202,7 @@ class TrustTest(unittest.TestCase):
             {"GITHUB_EVENT_NAME": "pull_request"},
             {"GITHUB_WORKFLOW_SHA": "0" * 40},
             {"CLOUDFLARE_AGENDA_ACCOUNT_ID": "1" * 32},
-            {"CLOUDFLARE_AGENDA_READ_TOKEN": TOKEN + "\n"},
+            {"CLOUDFLARE_TRUST_READ_TOKEN": TOKEN + "\n"},
         ):
             self.invoke(env=overrides)
             self.assertEqual(self.count, 0)
@@ -209,23 +211,47 @@ class TrustTest(unittest.TestCase):
         self.invoke(digest="0" * 64)
         self.assertEqual(self.count, 0)
 
+    def test_trust_token_only(self):
+        legacy = {"CLOUDFLARE_AGENDA_READ_TOKEN": TOKEN + "legacy", "CLOUDFLARE_API_TOKEN": TOKEN + "other"}
+        missing = self.invoke(env={**legacy, "CLOUDFLARE_TRUST_READ_TOKEN": ""})
+        self.assertEqual(missing, {"status": "missing_environment_credentials"})
+        self.assertEqual(self.count, 0)
+        self.invoke(env={**legacy, "CLOUDFLARE_TRUST_READ_TOKEN": "invalid"})
+        self.assertEqual(self.count, 0)
+        self.invoke(env=legacy)
+        self.assertEqual(self.count, 5)
+
+    def test_domain_reference_is_not_routing_evidence(self):
+        pages = fixture()
+        pages[1]["result"]["references"]["domains"][0].update(enabled=True, previews_enabled=False)
+        self.assertEqual(self.invoke(pages)["status"], "zone_routes_unverified")
+        self.assertEqual(self.count, 5)
+
     def test_no_arbitrary_path(self):
         with (
             patch.object(probe.http.client, "HTTPSConnection") as tls,
             patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
         ):
-            for kind in ("../settings", "https://invalid.example", "domain?service=other", "routes"):
+            for kind in (
+                "../settings",
+                "https://invalid.example",
+                "domain",
+                "/domains",
+                "domain?service=other",
+                "routes",
+            ):
                 with self.assertRaises(KeyError):
                     probe.read(kind, ACCOUNT, TOKEN)
             tls.assert_not_called()
 
     def test_denials_stop_without_fallback(self):
-        for i in range(6):
+        for i in range(len(EXPECTED)):
             pages = fixture()
             pages[i] = Response({"message": MARK})
             pages[i].status = 403 if i % 2 == 0 else 401
-            scope = "account_workers_metadata_read_only" if i == 4 else "trust_individual_workers_metadata_read_only"
-            self.assertEqual(self.invoke(pages), {"status": "access_denied", "scope_for_separate_review": scope})
+            scope = "trust_individual_workers_metadata_read_only"
+            out = self.invoke(pages, env={"CLOUDFLARE_AGENDA_READ_TOKEN": TOKEN + "legacy"})
+            self.assertEqual(out, {"status": "access_denied", "scope_for_separate_review": scope})
             self.assertEqual(self.count, i + 1)
 
     def test_transport_and_envelopes(self):
@@ -254,14 +280,13 @@ class TrustTest(unittest.TestCase):
             (lambda p: p[3]["result"]["bindings"][4].update(text="other"), "plain_bindings_match"),
             (lambda p: p[3]["result"]["bindings"].append({"type": "unknown", "name": MARK}), "binding_shapes_match"),
             (lambda p: p[2]["result"]["schedules"][0].update(cron="0 * * * *"), "schedule_matches"),
-            (lambda p: p[4]["result"][0].update(previews_enabled=True), "domain_previews_match"),
-            (lambda p: p[4]["result"][0].update(zone_id="0" * 32), "custom_domain_matches"),
-            (lambda p: p[4]["result"][0].update(service=MARK), "custom_domain_matches"),
+            (lambda p: p[1]["result"]["references"]["domains"][0].update(hostname=MARK), "domain_reference_matches"),
+            (lambda p: p[1]["result"]["references"]["domains"][0].update(zone_name=MARK), "domain_reference_matches"),
             (lambda p: p[1]["result"]["subdomain"].update(previews_enabled=False), "worker_previews_match"),
             (lambda p: p[1]["result"]["observability"].update(redact_query_string=True), "logging_matches"),
             (lambda p: p[1]["result"]["observability"].update(head_sampling_rate=True), "logging_matches"),
             (
-                lambda p: p[5]["result"]["deployments"][0]["versions"][0].update(
+                lambda p: p[4]["result"]["deployments"][0]["versions"][0].update(
                     version_id="00000000-0000-4000-8000-000000000003"
                 ),
                 "active_version_stable",
@@ -283,9 +308,8 @@ class TrustTest(unittest.TestCase):
             lambda p: p[2]["result"]["schedules"].append({"cron": MARK}),
             lambda p: p[3]["result"]["bindings"].pop(0),
             lambda p: p[3]["result"]["bindings"].append(p[3]["result"]["bindings"][0]),
-            lambda p: p[4]["result_info"].update(total_pages=2),
-            lambda p: p[4].update(result=[]),
-            lambda p: p[5]["result"].update(deployments=[]),
+            lambda p: p[1]["result"]["references"]["domains"].append({}),
+            lambda p: p[4]["result"].update(deployments=[]),
         ):
             pages = fixture()
             mutate(pages)
@@ -317,6 +341,9 @@ class TrustTest(unittest.TestCase):
         self.assertIn("needs: verify", before)
         self.assertIn("environment:\n      name: agenda-ga-readonly", before)
         self.assertEqual(last.count("secrets."), 2)
+        self.assertIn("CLOUDFLARE_TRUST_READ_TOKEN: ${{ secrets.CLOUDFLARE_TRUST_READ_TOKEN }}", last)
+        self.assertIn("CLOUDFLARE_AGENDA_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_AGENDA_ACCOUNT_ID }}", last)
+        self.assertNotIn("CLOUDFLARE_AGENDA_READ_TOKEN", text + SCRIPT.read_text())
         self.assertTrue(last.endswith("run: python3 -I -B -S scripts/trust_readonly.py\n"))
 
 

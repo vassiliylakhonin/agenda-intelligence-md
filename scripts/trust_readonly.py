@@ -25,7 +25,6 @@ READS = {
     "worker": "/workers/" + WORKER,
     "cron": SCRIPT + "/schedules",
     "settings": SCRIPT + "/settings",
-    "domain": "/domains?service=" + WORKER + "&environment=production",
 }
 
 
@@ -88,10 +87,6 @@ def read(kind, account, token):
         data = json.loads(body.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid)
         if data["success"] is not True or data["errors"] != [] or data.get("messages") != []:
             raise ValueError
-        if kind == "domain":
-            page = data["result_info"]
-            if not all(type(page[k]) is int and page[k] == 1 for k in ("count", "page", "total_pages")):
-                raise ValueError
         return data["result"]
     finally:
         connection.close()
@@ -193,13 +188,12 @@ def diagnose():
     if target["name"] != WORKER:
         raise ValueError
     account = os.environ.pop("CLOUDFLARE_AGENDA_ACCOUNT_ID", "")
-    token = os.environ.pop("CLOUDFLARE_AGENDA_READ_TOKEN", "")
+    token = os.environ.pop("CLOUDFLARE_TRUST_READ_TOKEN", "")
     if not account or not token:
         return {"status": "missing_environment_credentials"}
     first = None
-    domain = {}
-    out = {"zone_routes_verified": False, "deployment_ready": False}
-    for kind in ("active", "worker", "cron", "settings", "domain", "active"):
+    out = {}
+    for kind in ("active", "worker", "cron", "settings", "active"):
         try:
             data = read(kind, account, token)
             if kind == "active":
@@ -230,29 +224,14 @@ def diagnose():
                 out["compatibility_matches"] = (
                     data["compatibility_date"] == config["compatibility_date"] and data["compatibility_flags"] == []
                 )
-            elif kind == "domain":
-                row = single(data)
-                out["custom_domain_matches"] = (
-                    row["service"] == WORKER
-                    and row["environment"] == "production"
-                    and row["hostname"] == DOMAIN
-                    and row["zone_name"] == "agendamcp.dpdns.org"
-                    and row["enabled"] is True
-                    and all(row[k] == domain[k] and re.fullmatch("[a-f0-9]{32}", row[k]) for k in ("id", "zone_id"))
-                )
-                out["domain_previews_match"] = row["previews_enabled"] is False
         except Denied:
-            scope = (
-                "account_workers_metadata_read_only"
-                if kind == "domain"
-                else "trust_individual_workers_metadata_read_only"
-            )
-            return {"status": "access_denied", "scope_for_separate_review": scope}
+            return {
+                "status": "access_denied",
+                "scope_for_separate_review": "trust_individual_workers_metadata_read_only",
+            }
         except Exception:
             return {**out, "status": "unverified", "check": kind}
-    # There is no documented Worker-only GET for ordinary zone routes.
-    matches = all(v for k, v in out.items() if k not in ("zone_routes_verified", "deployment_ready"))
-    return {**out, "status": "zone_routes_unverified" if matches else "mismatch"}
+    return {**out, "status": "zone_routes_unverified" if all(out.values()) else "mismatch"}
 
 
 def main():
@@ -260,6 +239,14 @@ def main():
         result = diagnose()
     except Exception:
         result = {"status": "blocked"}
+    # A domain reference cannot establish routing or custom-domain previews.
+    # Keep coverage explicit even on a denied or malformed response.
+    result.update(
+        domain_routing_verified=False,
+        domain_previews_verified=False,
+        zone_routes_verified=False,
+        deployment_ready=False,
+    )
     print(json.dumps(result, sort_keys=True))
     # Never turn incomplete scope into a green release check.
     return 2
