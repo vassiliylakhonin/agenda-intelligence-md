@@ -89,9 +89,11 @@ ENVELOPE_FLAGS = {
     "errors_present",
     "errors_array",
     "errors_empty",
+    "errors_null",
     "messages_present",
     "messages_array",
     "messages_empty",
+    "messages_null",
     "messages_well_formed",
     "result_present",
     "result_object",
@@ -161,9 +163,11 @@ def envelope_shape(data):
         "errors_present": "errors" in value,
         "errors_array": isinstance(value.get("errors"), list),
         "errors_empty": value.get("errors") == [],
+        "errors_null": "errors" in value and value["errors"] is None,
         "messages_present": "messages" in value,
         "messages_array": isinstance(value.get("messages"), list),
         "messages_empty": value.get("messages") == [],
+        "messages_null": "messages" in value and value["messages"] is None,
         "messages_well_formed": valid_messages(value.get("messages")),
         "result_present": "result" in value,
         "result_object": isinstance(result, dict),
@@ -265,13 +269,20 @@ def read(target_name, kind, account, token, version=None, *, version_envelopes=N
         except (ValueError, UnsafeResponse):
             raise ObservationFailure(kind, "malformed_json") from None
         shape = envelope_shape(data)
+        # Observational compatibility only, for this exact legacy versions-list
+        # GET. Cloudflare/api-schemas#47 reports both fields explicitly null on
+        # successful versions responses. The schema still requires arrays;
+        # never treat absent keys, mixed null/array, arbitrary falsy values,
+        # nonempty errors or another endpoint's null pair as equivalent.
+        null_pair = kind == "versions" and shape["errors_null"] and shape["messages_null"]
+        documented_arrays = (
+            shape["errors_empty"] and shape["messages_well_formed"] and (kind == "versions" or shape["messages_empty"])
+        )
         if (
             not shape["object"]
             or not shape["success_true"]
-            or not shape["errors_empty"]
             or not (shape["result_object"] or shape["result_array"])
-            or not shape["messages_well_formed"]
-            or (kind != "versions" and not shape["messages_empty"])
+            or not (documented_arrays or null_pair)
         ):
             raise ObservationFailure(kind, "malformed_envelope", shape)
         if kind == "versions":

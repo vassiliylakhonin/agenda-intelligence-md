@@ -453,6 +453,56 @@ class ProbeTests(unittest.TestCase):
             self.assertEqual(report["envelope"], {"messages_present": False})
             self.assertNotIn(MARK, stream.getvalue())
 
+    def test_legacy_version_list_explicit_null_pair_only(self):
+        response = Mock(status=200)
+        response.headers = email.message.Message()
+        response.headers["Content-Type"] = "application/json"
+        response.getheader.side_effect = lambda n, default=None: response.headers.get(n, default)
+        conn = Mock()
+        conn.getresponse.return_value = response
+        valid = {"success": True, "errors": None, "messages": None, "result": {"items": [{"id": ACTIVE}]}}
+        flags = []
+        with (
+            patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
+            patch.object(probe.http.client, "HTTPSConnection", return_value=conn),
+        ):
+            response.read.return_value = json.dumps(valid).encode()
+            self.assertEqual(
+                probe.read("middle-corridor", "versions", ACCOUNT, MARK, version_envelopes=flags), valid["result"]
+            )
+            self.assertTrue(flags[0]["errors_null"])
+            self.assertTrue(flags[0]["messages_null"])
+            self.assertTrue(flags[0]["single_version_uuid"])
+            self.assertNotIn(ACTIVE, json.dumps(flags))
+            for kind in probe.READ_STAGES - {"versions"}:
+                with self.assertRaises(probe.ObservationFailure) as caught:
+                    probe.read("middle-corridor", kind, ACCOUNT, MARK, ACTIVE if kind == "version" else None)
+                self.assertEqual(caught.exception.category, "malformed_envelope")
+            for field in ("errors", "messages"):
+                for invalid in (False, True, 0, {}, [], "", MARK, [{"code": 1000, "message": MARK}]):
+                    response.read.return_value = json.dumps({**valid, field: invalid}).encode()
+                    with self.assertRaises(probe.ObservationFailure) as caught:
+                        probe.read("middle-corridor", "versions", ACCOUNT, MARK)
+                    self.assertEqual(caught.exception.category, "malformed_envelope")
+                    self.assertFalse(caught.exception.envelope[field + "_null"])
+                    self.assertNotIn(MARK, json.dumps(caught.exception.envelope))
+                response.read.return_value = json.dumps({k: v for k, v in valid.items() if k != field}).encode()
+                with self.assertRaises(probe.ObservationFailure) as caught:
+                    probe.read("middle-corridor", "versions", ACCOUNT, MARK)
+                self.assertFalse(caught.exception.envelope[field + "_null"])
+                self.assertFalse(caught.exception.envelope[field + "_present"])
+            for update in (
+                {"success": False},
+                {"success": 1},
+                {"result": None},
+                {"result": {"items": []}},
+                {"result": {"items": [{"id": MARK}]}},
+            ):
+                response.read.return_value = json.dumps({**valid, **update}).encode()
+                with self.assertRaises(probe.ObservationFailure):
+                    probe.read("middle-corridor", "versions", ACCOUNT, MARK)
+            self.assertEqual(len(flags), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
