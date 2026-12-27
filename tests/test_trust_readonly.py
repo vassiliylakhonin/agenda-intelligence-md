@@ -1,0 +1,324 @@
+"""No real credentials, connections or production binding IDs in fixtures."""
+
+import contextlib
+import email.message
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts/trust_readonly.py"
+WORKFLOW = ROOT / ".github/workflows/trust-readonly.yml"
+SPEC = importlib.util.spec_from_file_location("trust_readonly", SCRIPT)
+probe = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(probe)
+
+ACCOUNT = "a" * 32
+MARK = "FIXTURE_NEVER_EMIT"
+TOKEN = "cfat_" + MARK * 2
+SHA = "b" * 40
+WORKER = "agentic-interaction-trust-a2a"
+BASE = "/client/v4/accounts/" + ACCOUNT + "/workers"
+PREFIX = BASE + "/scripts/" + WORKER
+ACTIVE = PREFIX + "/deployments?per_page=1&page=1"
+EXPECTED = [
+    ACTIVE,
+    BASE + "/workers/" + WORKER,
+    PREFIX + "/schedules",
+    PREFIX + "/settings",
+    BASE + "/domains?service=" + WORKER + "&environment=production",
+    ACTIVE,
+]
+ENV = {
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_EVENT_NAME": "workflow_dispatch",
+    "GITHUB_REPOSITORY": "vassiliylakhonin/agenda-intelligence-md",
+    "GITHUB_REF": "refs/heads/main",
+    "GITHUB_WORKFLOW_REF": (
+        "vassiliylakhonin/agenda-intelligence-md/" ".github/workflows/trust-readonly.yml@refs/heads/main"
+    ),
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_SHA": SHA,
+    "GITHUB_WORKFLOW_SHA": SHA,
+    "REVIEWED_SHA": SHA,
+    "CLOUDFLARE_AGENDA_ACCOUNT_ID": ACCOUNT,
+    "CLOUDFLARE_AGENDA_READ_TOKEN": TOKEN,
+    "HTTPS_PROXY": "https://invalid.example",
+}
+CONFIG = b"""
+compatibility_date = "2026-05-22"
+[env.agentic-interaction-trust]
+name = "agentic-interaction-trust-a2a"
+vars = { EXAMPLE = "FIXTURE_NEVER_EMIT" }
+services = [{ binding = "VIZIER", service = "vizier" }]
+version_metadata = { binding = "CF_VERSION_METADATA" }
+kv_namespaces = [{ binding = "AGENDA_USAGE", id = "test-kv" }]
+d1_databases = [{ binding = "PAYMENT_LEDGER", database_id = "test-db" }]
+"""
+
+
+def fixture():
+    domain = {
+        "id": "c" * 32,
+        "zone_id": "d" * 32,
+        "zone_name": "agendamcp.dpdns.org",
+        "hostname": "interaction-trust.agendamcp.dpdns.org",
+    }
+    worker = {
+        "name": WORKER,
+        "references": {"domains": [domain]},
+        "subdomain": {"enabled": True, "previews_enabled": True},
+        "observability": {
+            "enabled": True,
+            "head_sampling_rate": 1,
+            "redact_query_string": False,
+            "issues": {"enabled": False},
+            "logs": {
+                "enabled": True,
+                "head_sampling_rate": 1,
+                "invocation_logs": True,
+                "persist": True,
+                "destinations": [],
+            },
+            "traces": {"enabled": False, "destinations": []},
+        },
+        "logpush": False,
+        "tail_consumers": [],
+    }
+    settings = {
+        "bindings": [
+            {"type": "d1", "name": "PAYMENT_LEDGER", "database_id": "test-db"},
+            {"type": "kv_namespace", "name": "AGENDA_USAGE", "namespace_id": "test-kv"},
+            {"type": "version_metadata", "name": "CF_VERSION_METADATA"},
+            {"type": "service", "name": "VIZIER", "service": "vizier", "environment": "production"},
+            {"type": "plain_text", "name": "EXAMPLE", "text": MARK},
+        ],
+        "compatibility_date": "2026-05-22",
+        "compatibility_flags": [],
+    }
+    deployment = {
+        "strategy": "percentage",
+        "id": "00000000-0000-4000-8000-000000000001",
+        "created_on": "2026-12-25T16:55:33.123Z",
+        "versions": [{"version_id": "00000000-0000-4000-8000-000000000002", "percentage": 100}],
+    }
+    results = [
+        {"deployments": [deployment]},
+        worker,
+        {"schedules": [{"cron": "17 * * * *"}]},
+        settings,
+        [{**domain, "enabled": True, "previews_enabled": False, "service": WORKER, "environment": "production"}],
+        {"deployments": [json.loads(json.dumps(deployment))]},
+    ]
+    pages = [{"success": True, "messages": [], "errors": [], "result": value} for value in results]
+    pages[4]["result_info"] = {"page": 1, "count": 1, "total_pages": 1}
+    return pages
+
+
+class Response:
+    def __init__(self, page):
+        self.status = 200
+        self.headers = email.message.Message()
+        self.headers["Content-Type"] = "application/json"
+        self.getheader = self.headers.get
+        self.body = json.dumps(page).encode()
+
+    def read(self, n):
+        return self.body[:n]
+
+
+class TrustTest(unittest.TestCase):
+    def invoke(self, pages=None, env=None, argv=None, digest=None):
+        pages = fixture() if pages is None else pages
+        replies = [Response(p) if isinstance(p, dict) else p for p in pages]
+        connections = [Mock() for _ in replies]
+        for conn, response in zip(connections, replies):
+            conn.getresponse.side_effect = [response]
+        output = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            enter = stack.enter_context
+            enter(patch.dict(os.environ, {**ENV, **(env or {})}, clear=True))
+            enter(patch.object(sys, "argv", argv or ["probe"]))
+            enter(patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()))
+            enter(patch.object(probe, "CONFIG", Mock(read_bytes=Mock(return_value=CONFIG))))
+            enter(patch.object(probe, "CONFIG_SHA256", digest or hashlib.sha256(CONFIG).hexdigest()))
+            tls = enter(patch.object(probe.http.client, "HTTPSConnection", side_effect=connections))
+            enter(contextlib.redirect_stdout(output))
+            enter(contextlib.redirect_stderr(output))
+            self.assertEqual(probe.main(), 2)
+        self.count = tls.call_count
+        self.assertLessEqual(self.count, len(EXPECTED))
+        for i, call in enumerate(tls.call_args_list):
+            self.assertEqual(call.args, ("api.cloudflare.com",))
+            self.assertTrue(call.kwargs["context"].check_hostname)
+            self.assertLessEqual(call.kwargs["timeout"], 15)
+            connections[i].request.assert_called_once_with(
+                "GET", EXPECTED[i], headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json"}
+            )
+            connections[i].close.assert_called_once_with()
+        for sentinel in (
+            ACCOUNT,
+            MARK,
+            "test-db",
+            "test-kv",
+            WORKER,
+            "00000000-",
+            "17 *",
+            "agendamcp",
+            "Traceback",
+            "::",
+        ):
+            self.assertNotIn(sentinel, output.getvalue())
+        out = json.loads(output.getvalue())
+        for key, value in out.items():
+            if key not in ("status", "check", "scope_for_separate_review"):
+                self.assertIs(type(value), bool)
+        return out
+
+    def test_exact_egress_and_bounded_claim(self):
+        out = self.invoke()
+        self.assertEqual(self.count, 6)
+        self.assertEqual(out.pop("status"), "zone_routes_unverified")
+        self.assertFalse(out.pop("zone_routes_verified"))
+        self.assertFalse(out.pop("deployment_ready"))
+        self.assertTrue(all(out.values()))
+
+    def test_context_and_no_fallback(self):
+        for key in ENV.keys() - {"HTTPS_PROXY"}:
+            with self.subTest(key=key):
+                self.invoke(env={key: "", "CLOUDFLARE_API_TOKEN": TOKEN})
+                self.assertEqual(self.count, 0)
+        for overrides in (
+            {"GITHUB_RUN_ATTEMPT": "2"},
+            {"GITHUB_REF": "refs/tags/main"},
+            {"GITHUB_EVENT_NAME": "pull_request"},
+            {"GITHUB_WORKFLOW_SHA": "0" * 40},
+            {"CLOUDFLARE_AGENDA_ACCOUNT_ID": "1" * 32},
+            {"CLOUDFLARE_AGENDA_READ_TOKEN": TOKEN + "\n"},
+        ):
+            self.invoke(env=overrides)
+            self.assertEqual(self.count, 0)
+        self.invoke(argv=["probe", "--extra"])
+        self.assertEqual(self.count, 0)
+        self.invoke(digest="0" * 64)
+        self.assertEqual(self.count, 0)
+
+    def test_no_arbitrary_path(self):
+        with (
+            patch.object(probe.http.client, "HTTPSConnection") as tls,
+            patch.object(probe, "ACCOUNT_SHA256", hashlib.sha256(ACCOUNT.encode()).hexdigest()),
+        ):
+            for kind in ("../settings", "https://invalid.example", "domain?service=other", "routes"):
+                with self.assertRaises(KeyError):
+                    probe.read(kind, ACCOUNT, TOKEN)
+            tls.assert_not_called()
+
+    def test_denials_stop_without_fallback(self):
+        for i in range(6):
+            pages = fixture()
+            pages[i] = Response({"message": MARK})
+            pages[i].status = 403 if i % 2 == 0 else 401
+            scope = "account_workers_metadata_read_only" if i == 4 else "trust_individual_workers_metadata_read_only"
+            self.assertEqual(self.invoke(pages), {"status": "access_denied", "scope_for_separate_review": scope})
+            self.assertEqual(self.count, i + 1)
+
+    def test_transport_and_envelopes(self):
+        for status in (301, 302, 307, 308, 404, 429, 500):
+            bad = Response({})
+            bad.status = status
+            bad.headers["Location"] = "https://invalid.example/" + MARK
+            self.assertEqual(self.invoke([bad])["status"], "unverified")
+            self.assertEqual(self.count, 1)
+        bad = Response({})
+        bad.headers.replace_header("Content-Type", "text/html")
+        for error in (bad, TimeoutError(MARK), OSError("::error::" + MARK), {"success": True, "errors": [MARK]}):
+            self.assertEqual(self.invoke([error])["status"], "unverified")
+            self.assertEqual(self.count, 1)
+        for raw in (b'{"success":true,"success":true}', b'{"result": NaN}', b"\xff", b" " * (probe.MAX_BYTES + 1)):
+            bad = Response({})
+            bad.body = raw
+            self.assertEqual(self.invoke([bad])["status"], "unverified")
+
+    def test_conflicting_bindings_and_semantics(self):
+        for mutate, key in (
+            (lambda p: p[3]["result"]["bindings"][0].update(id="other"), "database_matches"),
+            (lambda p: p[3]["result"]["bindings"][1].update(namespace_id="other"), "namespace_matches"),
+            (lambda p: p[3]["result"]["bindings"][2].update(type="other"), "metadata_matches"),
+            (lambda p: p[3]["result"]["bindings"][3].update(environment="other"), "service_matches"),
+            (lambda p: p[3]["result"]["bindings"][4].update(text="other"), "plain_bindings_match"),
+            (lambda p: p[3]["result"]["bindings"].append({"type": "unknown", "name": MARK}), "binding_shapes_match"),
+            (lambda p: p[2]["result"]["schedules"][0].update(cron="0 * * * *"), "schedule_matches"),
+            (lambda p: p[4]["result"][0].update(previews_enabled=True), "domain_previews_match"),
+            (lambda p: p[4]["result"][0].update(zone_id="0" * 32), "custom_domain_matches"),
+            (lambda p: p[4]["result"][0].update(service=MARK), "custom_domain_matches"),
+            (lambda p: p[1]["result"]["subdomain"].update(previews_enabled=False), "worker_previews_match"),
+            (lambda p: p[1]["result"]["observability"].update(redact_query_string=True), "logging_matches"),
+            (lambda p: p[1]["result"]["observability"].update(head_sampling_rate=True), "logging_matches"),
+            (
+                lambda p: p[5]["result"]["deployments"][0]["versions"][0].update(
+                    version_id="00000000-0000-4000-8000-000000000003"
+                ),
+                "active_version_stable",
+            ),
+        ):
+            with self.subTest(check=key):
+                pages = fixture()
+                mutate(pages)
+                out = self.invoke(pages)
+                self.assertFalse(out[key])
+                self.assertEqual(out["status"], "mismatch")
+
+    def test_missing_split_ambiguous(self):
+        for mutate in (
+            lambda p: p[0]["result"]["deployments"][0]["versions"][0].update(percentage=50),
+            lambda p: p[1]["result"]["references"].update(domains=[]),
+            lambda p: p[1]["result"].update(name=MARK),
+            lambda p: p[2]["result"].update(schedules=[]),
+            lambda p: p[2]["result"]["schedules"].append({"cron": MARK}),
+            lambda p: p[3]["result"]["bindings"].pop(0),
+            lambda p: p[3]["result"]["bindings"].append(p[3]["result"]["bindings"][0]),
+            lambda p: p[4]["result_info"].update(total_pages=2),
+            lambda p: p[4].update(result=[]),
+            lambda p: p[5]["result"].update(deployments=[]),
+        ):
+            pages = fixture()
+            mutate(pages)
+            self.assertEqual(self.invoke(pages)["status"], "unverified")
+
+    def test_pinned_dispatch_only(self):
+        text = WORKFLOW.read_text()
+        self.assertEqual(text.split("on:\n", 1)[1].split("permissions:", 1)[0].count("  workflow_dispatch:"), 1)
+        for pattern in (
+            "pull_request",
+            "workflow_call",
+            "push:",
+            "permissions: write",
+            "continue-on-error",
+            "upload-artifact",
+        ):
+            self.assertNotIn(pattern, text)
+        self.assertIn("permissions:\n  contents: read\n", text)
+        self.assertEqual(text.count("uses:"), 2)
+        self.assertEqual(text.count("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"), 2)
+        self.assertEqual(text.count("persist-credentials: false"), 2)
+        self.assertEqual(text.count("ref: ${{ github.sha }}"), 2)
+        self.assertEqual(text.count('test "$REVIEWED_SHA" = "$GITHUB_SHA"'), 2)
+        self.assertEqual(text.count("github.ref == 'refs/heads/main'"), 2)
+        self.assertEqual(text.count(hashlib.sha256(SCRIPT.read_bytes()).hexdigest()), 2)
+        self.assertEqual(text.count(probe.CONFIG_SHA256), 2)
+        before, last = text.split("      - name: Redacted assertions only")
+        self.assertNotIn("secrets.", before)
+        self.assertIn("needs: verify", before)
+        self.assertIn("environment:\n      name: agenda-ga-readonly", before)
+        self.assertEqual(last.count("secrets."), 2)
+        self.assertTrue(last.endswith("run: python3 -I -B -S scripts/trust_readonly.py\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()
