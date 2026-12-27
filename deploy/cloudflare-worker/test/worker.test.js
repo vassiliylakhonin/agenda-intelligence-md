@@ -7518,6 +7518,7 @@ function directV1Example(route) {
 }
 
 for (const [endpoint, route] of Object.entries(DIRECT_V1_ROUTES)) {
+  const routeEnv = route.onlyProfile ? { AGENT_PROFILE: route.onlyProfile, VIZIER_DISABLED:"1" } : {};
   test(`canonical endpoint ${endpoint} accepts the example it advertises`, async () => {
     const response = await handleRequest(
       new Request(`https://agenda-intelligence-a2a.example.workers.dev${endpoint}`, {
@@ -7525,7 +7526,7 @@ for (const [endpoint, route] of Object.entries(DIRECT_V1_ROUTES)) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(directV1Example(route))
       }),
-      { AGENT_CARD_SIGNING_KEY: "" }
+      { ...routeEnv, AGENT_CARD_SIGNING_KEY: "" }
     );
 
     assert.equal(response.status, 200);
@@ -7541,7 +7542,7 @@ for (const [endpoint, route] of Object.entries(DIRECT_V1_ROUTES)) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: "{}"
-      })
+      }), routeEnv
     );
 
     assert.equal(response.status, 400);
@@ -7559,7 +7560,7 @@ for (const [endpoint, route] of Object.entries(DIRECT_V1_ROUTES)) {
 
   test(`canonical endpoint ${endpoint} is documented in the OpenAPI spec`, () => {
     const spec = openApiDocument(
-      new Request("https://agenda-intelligence-a2a.example.workers.dev/api/openapi.json")
+      new Request("https://agenda-intelligence-a2a.example.workers.dev/api/openapi.json"), routeEnv
     );
     const path = spec.paths[endpoint];
     assert.ok(path, `${endpoint} is served but missing from the spec`);

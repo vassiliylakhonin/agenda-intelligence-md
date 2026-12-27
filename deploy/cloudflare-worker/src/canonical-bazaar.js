@@ -10,6 +10,14 @@ const OV = {
 };
 const SPECIALISTS = [
   {
+    profile: "kazakhstan",
+    tool: "middle_corridor_deal_risk",
+    url: "https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/v1/middle-corridor/deal-risk",
+    serviceName: "Agenda Middle Corridor Deal-Risk Review",
+    description: "Review supplied shipment and counterparty evidence for documentation gaps before qualified human review; not sanctions clearance, authorization or live route guidance.",
+    tags: ["middle-corridor", "shipment-evidence", "evidence-review"],
+  },
+  {
     publicRest: true,
     profile: "agentic_interaction_trust",
     url: "https://interaction-trust.agendamcp.dpdns.org/v1/agentic-interaction/trust",
