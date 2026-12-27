@@ -447,7 +447,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
     <li><a href="https://interaction-trust.agendamcp.dpdns.org/#independent-paid-interaction-trust">Interaction Trust: Settled</a></li></ul>
     <p>Historical verification tests, not organic sales, endorsements, or a guarantee of service. They do not test browser checkout, free A2A evaluation or other Agenda APIs. Human review remains required.</p>
   </section>` : ''}
-  <p><a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/?source=agenda-home&amp;example=1#worked-example">See the Aktau–Baku shipment example</a></p>
+  <p><a href="${AGENDA_PUBLIC_ORIGIN}/find-capability">Find a capability or request a missing one</a> · <a href="#profile-console">Help me choose a review</a> · <a href="#memo-example">Check a drafted risk memo</a> · <a href="#review-directory" onclick="document.getElementById('review-directory').open = true">Browse all review tools</a> · <a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/?source=agenda-home&amp;example=1#worked-example">See the Aktau–Baku shipment example</a></p>
   <section class="home-research" aria-labelledby="published-research">
     <h2 id="published-research">Published research cases</h2>
     <ul>${publishedCaseListHtml(escapeHtml)}</ul>
@@ -849,7 +849,8 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
 
   <section class="card" aria-labelledby="capability-request-title">
     <h2 id="capability-request-title">Request a missing capability</h2>
-    <p>Missing a tool? POST what you need to /v1/request-capability on any of my workers - free, and I read requests daily and build what's asked.</p>
+    <p>Missing a tool? Submit an explicit, free missing-capability request for operator review. No response or delivery is guaranteed.</p>
+    <p><a href="${AGENDA_PUBLIC_ORIGIN}/find-capability">Find the existing review first, or request what is missing</a></p>
     <p><a href="/v1/request-capability">Get the request contract</a></p>
   </section>
   <footer>

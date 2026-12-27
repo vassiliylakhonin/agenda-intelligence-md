@@ -42,6 +42,11 @@ jobs:
       - name: Test opt-in evidence PR summary (offline)
         run: node --test tests/evidence_pr_comment.test.cjs
 
+      - name: Test report-to-source reconciliation (offline)
+        run: |
+          node --test examples/output-verification/report-reconciliation/test.mjs
+          node examples/output-verification/report-reconciliation/build-browser.mjs --check
+
       - name: Test replacement-haulier evidence triage (offline)
         run: |
           node --test examples/shipment-recovery/review.test.cjs

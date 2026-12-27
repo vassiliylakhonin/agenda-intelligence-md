@@ -1,0 +1,6 @@
+metric_id,period,scope,unit,value,reference
+participants,2026-Q4,Central Asia,people,120,Report p.7
+workshops,2026-Q4,Central Asia,count,8,Report p.8
+cost,2026-Q4,Central Asia,USD,50000,Report p.9
+women,2026-Q4,Central Asia,people,57,Report p.10
+reach,2026-Q4,Central Asia,people,200,Report p.11

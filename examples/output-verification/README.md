@@ -23,6 +23,16 @@ human review. See the [contract](../../docs/integrations/rag-output.md) and
 The local adapter uses `check_evidence_packet`, separate from the hosted
 compatibility gate below; it does not consume hosted trial quota.
 
+## Reconcile report metrics with source records (offline)
+
+For a report with explicit metric IDs, compare its numeric rows with the
+source ledger instead of preparing claim/evidence JSON by hand. The
+[local report reconciliation workflow](report-reconciliation/README.md)
+includes a standalone browser page, dependency-free CLI and CSV/JSON
+repair queue with source references and exact differences. It does not
+extract arbitrary text or verify source authenticity. No wallet, hosted
+evaluation or upload is needed.
+
 ## First hosted MCP check without a wallet
 
 Follow the [native MCP trial walkthrough](../../docs/deployment/output-evaluation-receipts.md#first-hosted-mcp-check-without-a-wallet)

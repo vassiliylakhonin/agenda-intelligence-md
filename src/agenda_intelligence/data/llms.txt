@@ -146,7 +146,7 @@ Hosted MCP connection:
 
 ## Request a missing capability
 - [Capability-request inbox](https://agendamcp.dpdns.org/v1/request-capability): free, unauthenticated POST on any fleet worker. JSON body requires `capability` (3-2000 characters); optional `details` (up to 4000), HTTPS-only `callback_url` (up to 500), `contact` (up to 254), and `agent` (up to 200). Maximum body 8 KB; rate limited to 5 requests per address per hour and 100 per day fleet-wide; GET returns the exact contract. Requests are reviewed by the operator daily; no response is guaranteed. Do not send payment material, secrets or personal data.
-- Missing a tool? POST what you need to /v1/request-capability on any of my workers - free, and I read requests daily and build what's asked.
+- [Find a capability](https://agendamcp.dpdns.org/find-capability): choose a published existing review and inspect its tool, sample and pricing. [Exact-operation JSON contract](https://agendamcp.dpdns.org/find-capability.json): GET choices or POST an exact operation identifier; no evaluation, payment, trial, storage or external request. If no suitable operation exists, voluntarily submit a separate missing-capability request using the intake contract. No response or delivery is guaranteed.
 
 ## Native agent access
 
