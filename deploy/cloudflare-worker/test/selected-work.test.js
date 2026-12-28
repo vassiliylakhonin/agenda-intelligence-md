@@ -28,8 +28,10 @@ test('published DOI citations remain bounded and present on the existing related
   const power='https://doi.org/10.5281/zenodo.25662601';
   const read=async(path)=>{const r=await get(path);assert.equal(r.status,200);return r.text();};
   const portfolio=await read(SELECTED_WORK_PATH);
-  for(const doi of [effect,vizier,power]) assert.ok(portfolio.includes('href="'+doi+'"'),doi);
-  assert.deepEqual(JSON.parse(portfolio.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]).citation,[effect,vizier,power]);
+  const payment='https://doi.org/10.5281/zenodo.25703944',agentdojo='https://doi.org/10.5281/zenodo.25705614';
+  for(const doi of [effect,vizier,power,payment,agentdojo]) assert.ok(portfolio.includes('href="'+doi+'"'),doi);
+  assert.deepEqual(JSON.parse(portfolio.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]).citation,[effect,vizier,power,payment,agentdojo]);
+  for(const v of ['https://www.alphaxiv.org/abs/2612.x402-payment-reconciliation-http-failures','https://huggingface.co/datasets/vassiliylakhonin/agentdojo-outcome-oracle-audit','not a benchmark-wide estimate']) assert.ok(portfolio.includes(v),v);
   for(const [path,doi,phrases] of [
     ['/research/agent-effect-acceptance',effect,['AI-assisted synthetic evidence artifact','not a production audit or certification']],
     ['/research/ai-agent-security-gateway',vizier,['12 of 12 synthetic cases','actual SDK v0.5.18','distinct from this page’s 20-case benchmark','does not certify a live system']],

@@ -11,6 +11,8 @@ const SETTLED = 'https://settled.tools/e/14272471';
 const CHAIN = 'https://basescan.org/tx/0x4f169c4a66be114ba44353e8567f0278a8d6d5e1a48c6d34729c317d44bb2420';
 const CORE = 'https://automationworkflows.io/product/agent-payment-evidence-assurance-kit-core';
 const TEAM = 'https://automationworkflows.io/product/agent-payment-evidence-assurance-kit-team';
+const PREPRINT = 'https://www.alphaxiv.org/abs/2612.x402-payment-reconciliation-http-failures';
+const ARCHIVE = 'https://doi.org/10.5281/zenodo.25703944';
 
 const scenarios = [
   {id:'completed-exact-request',test:'successful standard payment returns a recoverable result exactly once',http:'200 → 200 replay',evaluations:'1',facilitator_settle_calls:'1',finding:'Original result replayed with X-Payment-Replayed: 1; same synthetic request is evaluated once.'},
@@ -34,13 +36,16 @@ export function paymentRecoveryEvidence() {
 export function paymentRecoveryCaseHtml(origin,escapeHtml) {
   const e=escapeHtml,url=origin+PAYMENT_RECOVERY_CASE_PATH;
   const rows=scenarios.map(s=>'<tr><th scope="row">'+e(s.id)+'</th><td>'+e(s.http)+'</td><td>'+e(s.evaluations)+'</td><td>'+e(s.facilitator_settle_calls)+'</td><td>'+e(s.finding)+'</td></tr>').join('');
-  const article={'@context':'https://schema.org','@type':'Article',headline:PAYMENT_RECOVERY_CASE_TITLE,description:DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',datePublished:'2026-12-26'};
+  const article={'@context':'https://schema.org','@type':'Article',headline:PAYMENT_RECOVERY_CASE_TITLE,description:DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',datePublished:'2026-12-26',citation:[PREPRINT,ARCHIVE]};
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(PAYMENT_RECOVERY_CASE_TITLE)} | Agenda Intelligence</title><meta name="description" content="${e(DESCRIPTION)}"><link rel="canonical" href="${e(url)}"><meta property="og:type" content="article"><meta property="og:title" content="${e(PAYMENT_RECOVERY_CASE_TITLE)}"><meta property="og:description" content="${e(DESCRIPTION)}"><meta property="og:url" content="${e(url)}"><script type="application/ld+json">${JSON.stringify(article).replace(/</g,'\\u003c')}</script>
 <style>${agendaEditorialCss}${agendaNavCss}article{max-width:78ch}section{border-top:1px solid #cbd1c7;padding-top:1.1rem;margin-block:1.4rem}h2{font-family:var(--agenda-serif)}a{color:#185743;text-underline-offset:.2em}.table-wrap{overflow-x:auto}table{border-collapse:collapse;text-align:left;width:100%}th,td{border:1px solid #cbd1c7;padding:.5rem;vertical-align:top}code{overflow-wrap:anywhere}.fine{color:#45544c}</style></head>
 <body class="agenda-editorial">${agendaNavHtml('projects')}<main><article><p class="agenda-kicker">Agenda Intelligence · Payment and delivery evidence</p>
 <h1>${e(PAYMENT_RECOVERY_CASE_TITLE)}</h1>
 <p>A payment may have settled even if an agent receives HTTP 503, a timeout or no saved result. HTTP status, a settlement receipt and delivery of the requested result are different facts. Do not infer that another payment is needed or that an operation completed. First reconcile the exact authorized request, payment evidence and the observed result.</p>
+<section id="research-preprint"><h2>Payment settled but the API returned 503: what should an agent check?</h2>
+<p>Treat the missing response as an unresolved outcome, not proof of failed payment. Compare four records for the original logical request: expected price and recipient, HTTP attempts with payment references, the confirmed settlement event, and separately observed delivery. A matching set is evidence for review, not authorization to retry or repay.</p>
+<p><strong>Related preprint:</strong> <a href="${PREPRINT}">Paid but Not Delivered: Verifying x402 Agent Payments After HTTP Failures</a>, by Vassiliy Lakhonin, published 27 December 2026 on alphaXiv AI Track; <a href="${ARCHIVE}">archived research artifact (Zenodo DOI)</a>. In 21 constructed synthetic cases, the reconciliation rule matched the four intended positive cases and held all seventeen intended review cases. The simpler HTTP-plus-settlement diagnostic falsely accepted thirteen review cases. These are selected regression cases, not production incident rates, peer review, independently verified settlement or an exactly-once guarantee.</p></section>
 <section id="replay"><h2>Offline synthetic test evidence</h2>
 <p>The existing x402 test suite exercises the deployed payment/recovery implementation with a simulated chain, facilitator and ledger. These outcomes are tests, not real transactions or a promise of zero duplicate charges.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Case</th><th scope="col">HTTP sequence</th><th scope="col">Evaluations</th><th scope="col">Mock settlement requests</th><th scope="col">Observed test finding</th></tr></thead><tbody>${rows}</tbody></table></div>

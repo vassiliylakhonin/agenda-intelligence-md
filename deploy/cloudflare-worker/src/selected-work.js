@@ -11,11 +11,15 @@ const DATASET='https://huggingface.co/datasets/vassiliylakhonin/ai-evidence-eval
 const LINKEDIN='https://www.linkedin.com/in/vassiliy-lakhonin/';
 const GITHUB='https://github.com/vassiliylakhonin';
 const ORCID='https://orcid.org/0000-0002-7967-8150';
+const PAYMENT_DOI='https://doi.org/10.5281/zenodo.25703944';
+const PAYMENT_PREPRINT='https://www.alphaxiv.org/abs/2612.x402-payment-reconciliation-http-failures';
+const AGENTDOJO_DOI='https://doi.org/10.5281/zenodo.25705614';
+const AGENTDOJO_DATASET='https://huggingface.co/datasets/vassiliylakhonin/agentdojo-outcome-oracle-audit';
 
 export function selectedWorkHtml(origin,escapeHtml,contactEmail) {
   const e=escapeHtml,url=origin+SELECTED_WORK_PATH;
   const schema={'@context':'https://schema.org','@type':'CollectionPage',name:TITLE,description:DESCRIPTION,url,
-    about:{'@id':origin+PROFILE+'#person'},citation:['https://doi.org/10.5281/zenodo.25661816','https://doi.org/10.5281/zenodo.25662451','https://doi.org/10.5281/zenodo.25662601'],mainEntity:{'@type':'ItemList',itemListElement:[
+    about:{'@id':origin+PROFILE+'#person'},citation:['https://doi.org/10.5281/zenodo.25661816','https://doi.org/10.5281/zenodo.25662451','https://doi.org/10.5281/zenodo.25662601',PAYMENT_DOI,AGENTDOJO_DOI],mainEntity:{'@type':'ItemList',itemListElement:[
       {'@type':'ListItem',position:1,item:{'@type':'WebPage',name:'Donor report evidence check',url:origin+DONOR}},
       {'@type':'ListItem',position:2,item:{'@type':'WebPage',name:'AI Agent Evidence Lab',url:HF}},
       {'@type':'ListItem',position:3,item:{'@type':'WebPage',name:'Aktau Port financing evidence',url:origin+'/research/aktau-port-financing'}}
@@ -36,6 +40,7 @@ export function selectedWorkHtml(origin,escapeHtml,contactEmail) {
 <p><strong>Public work:</strong> Agenda Intelligence and Vizier demonstrate how evidence and authorization gaps can be made reviewable. The Hugging Face AI Agent Evidence Lab replays 24 synthetic regression fixtures covering citation and action-effect evidence. The test dataset and public examples make the expected checks inspectable. The results do not certify a live AI system, establish factual truth, or measure production readiness.</p>
 <p><strong>Citeable public artifacts:</strong> <a href="https://doi.org/10.5281/zenodo.25661816">Agenda Effect Acceptance v1.0.0 (Zenodo DOI)</a> and <a href="https://doi.org/10.5281/zenodo.25662451">Vizier Signed Agent Authorization (Zenodo DOI)</a>. The latter used the actual Vizier SDK v0.5.18 and records 12 of 12 synthetic cases; it is separate from the 20-case gateway benchmark and is not certification. Both are AI-assisted research artifacts by Vassiliy Lakhonin (<a href="${ORCID}">ORCID</a>).</p>
 <p>An x402 payment may settle without a delivered result. Published offline tests compare exact-request replay, pending settlement and mismatched evidence; a separate public 26 December paid-delivery checker record is not proof of error recovery or repeat-payment prevention.</p>
+<p><strong>Further reproducible research:</strong> <a href="${PAYMENT_PREPRINT}">Paid but Not Delivered (alphaXiv preprint)</a> · <a href="${PAYMENT_DOI}">archived payment evidence study (DOI)</a>. The 21 constructed synthetic scenarios evaluate matching supplied records, not live recovery. <a href="${AGENTDOJO_DOI}">AgentDojo Outcome Oracle Audit (DOI)</a> · <a href="${AGENTDOJO_DATASET}">paired outcome-audit fixtures</a> documents a bounded native mutation study, not a benchmark-wide estimate, independent production assessment, or peer-reviewed result.</p>
 <p class="links"><a href="${HF}">AI Agent Evidence Lab (24 recorded fixtures)</a><a href="${DATASET}">Synthetic evaluation fixture dataset</a><a href="/research/ai-agent-security-gateway">20-case synthetic authorization and effect benchmark</a><a href="${PAYMENT}">Payment recovery evidence case</a><a href="/research/agent-effect-acceptance">Recorded action-effect acceptance checks</a></p></section>
 <section class="work" id="infrastructure-evidence"><p class="agenda-kicker">03 · Technology and infrastructure research</p><h2>Distinguish announced capacity or financing from evidence of delivery</h2>
 <p><strong>Public-source research:</strong> the Aktau Port financing case is based on my November 2026 research draft. The EBRD project summary discloses a €55 million total cost, up to €35 million in lending and up to €10 million in grant financing. Different published amounts and scopes cannot establish the actual funding gap or disbursement.</p>
