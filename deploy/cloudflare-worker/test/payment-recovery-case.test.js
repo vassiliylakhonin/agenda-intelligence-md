@@ -43,3 +43,12 @@ test('payment case discovery provides one read-only route, not a new payment too
   const map=await(await req('/entitymap.json')).json();
   assert.equal(map.entities.find(x=>x.slug==='payment-recovery-evidence').url,origin+PAYMENT_RECOVERY_CASE_PATH);
 });
+
+test('existing payment page links the verified preprint and archived study without changing JSON or adding a payment action',async()=>{
+ const html=await(await req(PAYMENT_RECOVERY_CASE_PATH)).text();
+ const preprint='https://www.alphaxiv.org/abs/2612.x402-payment-reconciliation-http-failures',doi='https://doi.org/10.5281/zenodo.25703944';
+ for(const v of [preprint,doi,'21 constructed synthetic cases','four intended positive cases','seventeen intended review cases','not production incident rates'])assert.ok(html.includes(v),v);
+ const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);assert.deepEqual(schema.citation,[preprint,doi]);
+ assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'POST')).status,405);
+ assert.equal(paymentRecoveryEvidence().public_proof_of_independent_503_recovery,'not_established');
+});
