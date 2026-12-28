@@ -8,6 +8,7 @@ import { MINERAL_WORKFLOW_CLIENT_SCRIPT } from './mineral-workflow-client.js';
 import { WORKED_EXAMPLES, FOCUSED_WORKED_EXAMPLES } from "./worked-examples.js";
 import { CATALOG_CASES } from "./catalog-cases.js";
 import { firstResultHtml, memoExampleHtml } from './landing-first-result.js';
+import { workerBuyerGuideHtml } from './worker-buyer-guide.js';
 import { MEMO_QUALITY_TOOL } from "./memo-quality-gate.js";
 import { PAYMENT_CLIENT_SCRIPT } from "./payment-client.js";
 import { hostedAccess, rateLimitPerHour } from "./hosted-access.js";
@@ -353,6 +354,8 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
   ${agendaHome ? '<p class="agenda-kicker">Evidence review tools by Vassiliy Lakhonin</p>' : ''}
   <h1>${agendaPublicPage ? 'Kazakhstan and Central Asia research &amp; AI report evidence review' : agendaHome ? 'Check an eCMR handoff before go-live' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
+  ${!agendaHome ? `<p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>
+    ${workerBuyerGuideHtml(profile, previewFixture, escapeHtml, consoleId)}` : ''}
   ${agendaHome ? `${agendaPublicPage ? '<h2>Check an eCMR handoff before go-live</h2>' : ''}<div class="home-freight-actions">
     <a class="primary-action primary-action-main" href="/research/ecmr-d25a-handoff?source=agenda-home#ecmr-review">See the discrepancies in one exchange</a>
     <a class="primary-action" href="/work-with-vassiliy#freight-handoff-review">Request a quote for one eCMR exchange</a>
@@ -479,8 +482,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
          <a class="primary-action" href="/?example=1#worked-example" onclick="showWorkedExample(); return false;">${escapeHtml(savedLabel)}</a>
          ${counterpartyLookup ? '<a class="primary-action" href="#counterparty-lookup-guide">Check one name via MCP or A2A · see worked result</a>' : ''}`}
     ${browserCheckout ? '<a class="primary-action" href="#profile-console">Check for $0.01 USDC with a wallet</a>' : ''}
-  </div>
-  <p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>`}
+  </div>`}
   ${profile === 'agent_output_verification' && origin === OUTPUT_CHECKOUT_ORIGIN ? `<section class="card" id="independent-paid-verification" aria-labelledby="independent-paid-verification-title">
     <h2 id="independent-paid-verification-title">Independently paid and delivered on Base</h2>
     <p>Two independent testers each paid 0.01 USDC and received HTTP 200 on the Output Verification REST endpoint (26 December 2026, Almaty time).</p>
