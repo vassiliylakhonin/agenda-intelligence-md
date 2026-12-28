@@ -46,7 +46,7 @@ export function counterpartyName(value) {
 export function counterpartyLookupTool(origin) {
   return {
     name: COUNTERPARTY_LOOKUP,
-    description,
+    description: "Use for an initial name-only screening of one counterparty, before building a Middle Corridor deal file. Supply {name}; returns candidate string matches and dated source information from the OFAC, EU and UK public-list snapshot. No fees or trial consumption. Zero candidates or an unavailable source is not clearance; resolve legal identity and current restrictions with a human reviewer. For a shipment with dated evidence choose middle_corridor_deal_risk.",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["name"],
       properties: { name: { type: "string", minLength: 2, maxLength: 160, description: "One counterparty name." } }
