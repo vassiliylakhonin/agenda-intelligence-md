@@ -15678,6 +15678,14 @@ function robotsTxt(request, env = {}) {
     "User-agent: PerplexityBot",
     "Allow: /",
     "",
+    // ExaSearchBot respects robots.txt; ExaUser is the on-demand fetcher.
+    // Explicitly mirror the existing public crawl policy on the Agenda site only.
+    ...(origin === AGENDA_PUBLIC_ORIGIN ? [
+      "User-agent: ExaSearchBot",
+      "Allow: /",
+      "Content-Signal: ai-train=no, search=yes, ai-input=yes",
+      ""
+    ] : []),
     `Agentmap: ${origin}/.well-known/ai-catalog.json`,
     `Sitemap: ${publicSiteOrigin(request, env)}/sitemap.xml`
   ].join("\n");

@@ -69,6 +69,40 @@ test('search discovery connects public project pages without changing general ro
   assert.ok(!(await (await get(specialist,'/sitemap.xml')).text()).includes('/project-directory'));
 });
 
+test('Agenda explicitly allows ExaSearchBot without changing the existing crawl policy or other hosts', async () => {
+  const knownGroups = ['*', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot'];
+  const signal = 'Content-Signal: ai-train=no, search=yes, ai-input=yes';
+  for (const host of [root, specialist]) {
+    const response = await get(host, '/robots.txt');
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^text\/plain/);
+    const oldGroups = knownGroups.map(bot => `User-agent: ${bot}\nAllow: /${bot === '*' ? '\n' + signal : ''}\n\n`).join('');
+    const exaGroup = host === root ? `User-agent: ExaSearchBot\nAllow: /\n${signal}\n\n` : '';
+    const tail = `Agentmap: ${host}/.well-known/ai-catalog.json\nSitemap: ${host}/sitemap.xml`;
+    assert.equal(await response.text(), oldGroups + exaGroup + tail);
+    const head = await get(host, '/robots.txt', 'HEAD');
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), '');
+  }
+  // These user-agent strings exercise only ordinary public document access;
+  // they do not establish real Exa identity or bypass any access controls.
+  for (const bot of ['ExaUser', 'ExaSearchBot']) {
+    for (const path of ['/', '/selected-work', '/project-directory']) {
+      const response = await handleRequest(new Request(root + path, {
+        headers: { accept: 'text/html', 'user-agent': `Mozilla/5.0 (compatible; ${bot}/1.0)` }
+      }));
+      assert.equal(response.status, 200, bot + ' ' + path);
+      assert.match(response.headers.get('content-type'), /^text\/html/);
+      assert.match(await response.text(), /<main[\s>]/i);
+    }
+    const denied = await handleRequest(new Request(root + '/stats', {
+      headers: { 'user-agent': `Mozilla/5.0 (compatible; ${bot}/1.0)` }
+    }), { STATS_TOKEN: 'synthetic-token' });
+    assert.equal(denied.status, 401);
+    assert.equal(denied.headers.get('cache-control'), 'no-store');
+  }
+});
+
 test('indexable document workspaces use their root canonicals, legal pages use their serving host', async () => {
   for(const path of ['/supplier-desk','/document-archive','/archive-review','/supplier-review']){
     for(const host of [root,specialist]){
