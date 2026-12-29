@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
-import {spawnSync,execFileSync} from "node:child_process";
+import {spawnSync} from "node:child_process";
 import {assertProofDispatch,assertPinnedInputs,checkModuleResponse,runProof} from "../scripts/market-module-byte-proof.js";
+
+import {assertCurrentStagePinContract} from "../test-support/stage-proof-history.js";
 
 const file=new URL("../scripts/market-module-byte-proof.js",import.meta.url);
 const account="a".repeat(32),env={CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:"TOKEN_CANARY"};
@@ -69,8 +71,7 @@ test("production pin rejects synthetic account, real reference rejects fixture b
 test("exact reviewed workflow and pinned tracked source trees; reject any drift before transport",()=>{
   const sha="1".repeat(40),e={GITHUB_ACTIONS:"true",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_RUN_ATTEMPT:"1",GITHUB_WORKFLOW_REF:"vassiliylakhonin/agenda-intelligence-md/.github/workflows/market-module-byte-proof.yml@refs/heads/main",GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"vassiliylakhonin/agenda-intelligence-md",GITHUB_SHA:sha,REVIEWED_SHA:sha,GITHUB_WORKFLOW_SHA:sha,CONFIRM_READ_ONLY:"true"};
   assert.doesNotThrow(()=>assertProofDispatch(e));for(const k of Object.keys(e))assert.throws(()=>assertProofDispatch({...e,[k]:"CANARY"}),/proof stopped/);
-  const git=args=>execFileSync("/usr/bin/git",args,{encoding:"utf8",cwd:new URL("../../",import.meta.url)}).trim();
-  assert.doesNotThrow(()=>assertPinnedInputs(git));assert.throws(()=>assertPinnedInputs(()=>("1".repeat(40))),/proof stopped/);
+  assertCurrentStagePinContract(assertPinnedInputs,{includeStageScript:false});
 });
 test("single documented staged module GET, exact state/metadata before-after, only fixed report",async()=>{
   const h=fixture(),r=await run(h);assert.equal(r.status,"staged_executable_matches_reference");

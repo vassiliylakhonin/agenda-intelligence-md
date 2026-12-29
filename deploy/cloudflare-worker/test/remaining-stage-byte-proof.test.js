@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
-import {spawnSync,execFileSync} from "node:child_process";
+import {spawnSync} from "node:child_process";
 import {assertProofDispatch,assertPinnedInputs,createRemainingProof} from "../scripts/remaining-stage-byte-proof.js";
+
+import {assertCurrentStagePinContract} from "../test-support/stage-proof-history.js";
 
 const file=new URL("../scripts/remaining-stage-byte-proof.js",import.meta.url);
 const hash=x=>createHash("sha256").update(x).digest("hex");
@@ -77,8 +79,7 @@ test("real pins reject synthetic account/module and unauthorized CLI",async()=>{
 test("dispatch pins and git source trees",()=>{
   const sha="1".repeat(40),e={GITHUB_ACTIONS:"true",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_RUN_ATTEMPT:"1",GITHUB_WORKFLOW_REF:"vassiliylakhonin/agenda-intelligence-md/.github/workflows/remaining-stage-byte-proof.yml@refs/heads/main",GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"vassiliylakhonin/agenda-intelligence-md",GITHUB_SHA:sha,REVIEWED_SHA:sha,GITHUB_WORKFLOW_SHA:sha,CONFIRM_READ_ONLY:"true"};
   assert.doesNotThrow(()=>assertProofDispatch(e));for(const k of Object.keys(e))assert.throws(()=>assertProofDispatch({...e,[k]:"CANARY"}),/proof stopped/);
-  const git=args=>execFileSync("/usr/bin/git",args,{encoding:"utf8",cwd:new URL("../../",import.meta.url)}).trim();
-  assert.doesNotThrow(()=>assertPinnedInputs(git));assert.throws(()=>assertPinnedInputs(()=>("1".repeat(40))),/proof stopped/);
+  assertCurrentStagePinContract(assertPinnedInputs);
 });
 test("exact observed UUIDs, receipt, metadata, config and executable verified by one GA GET",async()=>{
   const h=fixture(),r=await run(h);
