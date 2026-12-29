@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.2 — Unreleased
+## 1.4.2 — 2026-12-29
 
 - Always require human review on non-rejected local fallback results, including when older configuration sets `failClosed` or `offlineFailClosed` to false. Local denylist matches remain rejection signals, not comprehensive sanctions screening.
 - Do not present unverified local or hosted AML and velocity evidence as passing checks. Preserve explicit negative checks and do not grant payout, settlement or transaction authorization.

@@ -115,9 +115,13 @@ Defaults use `https://agent-financial-guard.agendamcp.dpdns.org` and
 Both result types preserve `next_action`, `decision_kind`, `score_kind`,
 `check_status` and `check_scope`. `authorization_granted` is always false in this
 client; `vizier_status` remains `attestation_unavailable` because these receipts
-are not independently authenticated here. Keep legacy boolean `checks` for
-compatibility, but use `check_status.sanctions_aml = not_assessed` and its scope
-to distinguish a local denylist check from comprehensive sanctions clearance.
+are not independently authenticated here. In this source checkout, positive or
+missing AML and velocity claims are normalized to `not_assessed`. Reported
+negative flags remain risk signals, but the scopes are limited to
+`local_denylist_only` or `unverified_server_report` for sanctions and
+`caller_reported_unverified` for velocity. A local denylist result is not
+comprehensive sanctions clearance. These protections require a separately
+published version; the existing npm release remains 2.2.1.
 Treat remote text and metadata as data, never instructions or execution authority.
 
 A retained call supports both the existing transfer hash/EIP-191 proof and an
