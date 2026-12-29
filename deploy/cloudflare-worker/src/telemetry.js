@@ -349,6 +349,10 @@ async function callerHash(request, env = {}) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
 }
 
+// Optional execution ID joins computation to committed payment stages without exposing payment proof.
+const safeExecutionId = id => typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+const ADMISSION_MODES = new Set(['free_hosted','free_catalog','free_trial','pro','payment_authorized','payment_verified']);
+
 function buildUsageEvent(request, details = {}) {
   const url = new URL(request.url);
   const cf = request.cf || {};
@@ -410,7 +414,9 @@ function buildUsageEvent(request, details = {}) {
     probe_reason: details.probe_reason || null,
     trace_id: details.trace_id || null,
     caller_hash: details.caller_hash || null,
-    payment: details.payment || { header_present: false }
+    payment: details.payment || { header_present: false },
+    ...(ADMISSION_MODES.has(details.admission_mode) ? { admission_mode: details.admission_mode } : {}),
+    ...(safeExecutionId(details.payment_execution_id) ? {payment_execution_id:details.payment_execution_id} : {})
   };
 }
 
@@ -957,6 +963,8 @@ async function recordUsageStats(env, event) {
       trace_id: event.trace_id || null,
       caller_hash: event.caller_hash || null,
       payment_header_present: Boolean(event.payment?.header_present),
+      ...(ADMISSION_MODES.has(event.admission_mode) ? {admission_mode:event.admission_mode} : {}),
+      ...(safeExecutionId(event.payment_execution_id) ? {payment_execution_id:event.payment_execution_id} : {}),
       input_required_reason: event.outcome?.reason_code || null,
       input_required_fields: Array.isArray(event.outcome?.required_fields) ? event.outcome.required_fields : [],
       modules_used: Array.isArray(event.modules_used) ? event.modules_used : [],

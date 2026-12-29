@@ -863,71 +863,66 @@ function aiCatalogHeaders(request) {
 }
 
 function agentProfile(request, env = {}) {
+  // Deployment configuration is authoritative; hostname inference is only for
+  // unconfigured local/legacy contexts. Keep registered compatibility aliases.
+  if (Object.hasOwn(env,'AGENT_PROFILE')) {
+    const configured = env.AGENT_PROFILE;
+    return typeof configured === 'string' && Object.hasOwn(PROFILE_REGISTRY, configured) &&
+      configured !== 'confidential_project_room' ? PROFILE_REGISTRY[configured].profile_key : 'agenda';
+  }
   const host = new URL(request.url).host.toLowerCase();
   if (
-    env.AGENT_PROFILE === "cis_secondary_sanctions" ||
     host.includes("cis-secondary-sanctions-a2a")
   ) {
     return "cis_secondary_sanctions";
   }
   if (
-    env.AGENT_PROFILE === "agentic_interaction_trust" ||
     host.includes("agentic-interaction-trust-a2a") ||
     host.includes("agentic-trust-gate-a2a")
   ) {
     return "agentic_interaction_trust";
   }
   if (
-    env.AGENT_PROFILE === "agent_output_verification" ||
     host.includes("agent-output-verification-a2a")
   ) {
     return "agent_output_verification";
   }
   if (
-    env.AGENT_PROFILE === "gulf_maritime_exposure" ||
     host.includes("gulf-maritime-exposure-a2a")
   ) {
     return "gulf_maritime_exposure";
   }
   if (
-    env.AGENT_PROFILE === "market_entry_readiness" ||
     host.includes("kazakhstan-market-entry-readiness-a2a")
   ) {
     return "market_entry_readiness";
   }
   if (
-    env.AGENT_PROFILE === "critical_minerals_due_diligence" ||
-    env.AGENT_PROFILE === "critical_minerals" ||
     host.includes("critical-minerals-due-diligence-a2a")
   ) {
     return "critical_minerals_due_diligence";
   }
   if (
-    env.AGENT_PROFILE === "dual_use_technology_export" ||
     host.includes("dual-use-technology-export-a2a")
   ) {
     return "dual_use_technology_export";
   }
   if (
-    env.AGENT_PROFILE === "corridor_sanctions_assistant" ||
     host.includes("corridor-sanctions-assistant-a2a")
   ) {
     return "corridor_sanctions_assistant";
   }
   if (
-    env.AGENT_PROFILE === "kazakhstan" ||
     host.includes("middle-corridor-deal-risk-gate-a2a")
   ) {
     return "kazakhstan";
   }
   if (
-    env.AGENT_PROFILE === "agent_financial_guard" ||
     host.includes("agent-financial-guard-a2a")
   ) {
     return "agent_financial_guard";
   }
   if (
-    env.AGENT_PROFILE === "m2m_escrow_arbiter" ||
     host.includes("m2m-escrow-arbiter-a2a")
   ) {
     return "m2m_escrow_arbiter";
@@ -1033,11 +1028,12 @@ function clientIpFromRequest(request) {
   return raw.split(",")[0].trim() || "unknown";
 }
 
-// Returns { limited, limit, count }. Fails open: a KV hiccup never blocks a
-// legitimate call. Buckets per profile + client IP + UTC hour.
+// Returns { limited, limit, count }. Existing general quotas are best-effort;
+// explicitly strict Output quotas reject unavailable storage. Buckets are per
+// profile + client IP + UTC hour.
 const paidRequestEntitlements = new WeakMap();
 
-async function checkRateLimit(request, env, profile, billingProfile = profile, freeRouting = false) {
+async function checkRateLimit(request, env, profile, billingProfile = profile, freeRouting = false, strictQuota = false) {
   const limit = rateLimitPerHour(env);
   const kv = env?.AGENDA_USAGE;
   // Paid entitlements are enforced even when the free hourly limiter is off.
@@ -1064,7 +1060,9 @@ async function checkRateLimit(request, env, profile, billingProfile = profile, f
   if (request.headers.has("x-payment-tx")) return { limited: true, limit, count: 0, reason: "signed_payment_required" };
   if (!freeRouting && env.BILLING_MODE === "pay_per_call") return { limited: true, limit, count: 0, reason: "payment_required" };
 
-  if (!limit || !kv) return { limited: false, limit, count: 0 };
+  if (!limit || !kv) return strictQuota && limit
+    ? { limited: true, limit, count: 0, reason: 'quota_store_unavailable' }
+    : { limited: false, limit, count: 0 };
   const ip = clientIpFromRequest(request);
   const hour = new Date().toISOString().slice(0, 13); // YYYY-MM-DDTHH
   const key = `rate:${profile || "unknown"}:${ip}:${hour}`;
@@ -1074,7 +1072,9 @@ async function checkRateLimit(request, env, profile, billingProfile = profile, f
     await kv.put(key, String(current + 1), { expirationTtl: 7200 });
     return { limited: false, limit, count: current + 1 };
   } catch (_error) {
-    return { limited: false, limit, count: 0 };
+    return strictQuota
+      ? { limited: true, limit, count: 0, reason: 'quota_store_unavailable' }
+      : { limited: false, limit, count: 0 };
   }
 }
 
@@ -2101,10 +2101,10 @@ function transportResponseSchema(path) {
   return schema;
 }
 
-function directV1OpenApiPaths(profile) {
+function directV1OpenApiPaths(profile, env = {}) {
   const paths = {};
   for (const [endpoint, route] of Object.entries(DIRECT_V1_ROUTES)) {
-    if (route.onlyProfile && route.onlyProfile !== profile) continue;
+    if ((route.onlyProfile && route.onlyProfile !== profile) || !outputRestRouteAllowed(endpoint, profile, env)) continue;
     const guide = route.guide || GATE_REQUEST_GUIDES[route.guideProfile];
     paths[endpoint] = {
       post: {
@@ -2599,8 +2599,9 @@ function openApiDocument(request, env = {}) {
           }
         }
       },
-      ...directV1OpenApiPaths(agentProfile(request, env)),
+      ...directV1OpenApiPaths(agentProfile(request, env), env),
       ...trialOpenApiPaths(request, env),
+      ...(outputRestRouteAllowed('/v1/evidence-packet/check', agentProfile(request, env), env) ? {
       "/v1/evidence-packet/check": {
         post: {
           tags: ["gates"],
@@ -2641,6 +2642,7 @@ function openApiDocument(request, env = {}) {
           }
         }
       },
+      } : {}),
       "/message/send": {
         post: {
           tags: ["jsonrpc"],
@@ -12309,8 +12311,40 @@ const {
 
 function logUsageEvent(request, details, env) {
   const context = paidContext(request);
+  const mode = details.agent_profile === 'agent_output_verification'
+    ? details.admission_mode || outputAdmissionMode(request) : undefined;
+  const observed = mode ? {...details,admission_mode:mode,payment_execution_id:context?.telemetry_execution_id} : details;
   return logUsageEventBase(request, context?.x402_authorized
-    ? {...details,payment:{header_present:true,method:'x402_v2_authorization'}} : details,env);
+    ? {...observed,payment:{header_present:true,method:'x402_v2_authorization'}} : observed,env);
+}
+
+// This records the computation, not payment settlement or client receipt.
+async function recordOutputComputation(request, env, tool, structured, result, admission, ctx = {}, completed = true) {
+  try {
+    const chars = safeJsonLength(structured);
+    const probe = actionProbeReason(request, chars);
+    const event = await logUsageEvent(request, {
+      agent_profile: 'agent_output_verification',
+      tool_name: tool,
+      jsonrpc_method: admission === 'free_catalog' ? 'tools/call' : undefined,
+      jsonrpc_id_present: admission === 'free_catalog',
+      prompt_chars: chars, structured_chars: chars,
+      modules_used: ['agent_output_verification'],
+      likely_probe: Boolean(probe), probe_reason: probe,
+      admission_mode: admission,
+      outcome: { decision: completed ? result.verdict || 'completed' : 'diagnostic', status: completed ? 'completed' : 'diagnostic', score: result.readiness_score ?? null }
+    }, env);
+    const saved = recordUsageStats(env, event).catch(() => {});
+    if (typeof ctx.waitUntil === 'function') ctx.waitUntil(saved);
+    else await saved;
+  } catch { console.warn('Output computation telemetry unavailable'); }
+}
+
+function outputAdmissionMode(request) {
+  const paid = paidContext(request);
+  if (paid) return paid.x402_authorized ? 'payment_authorized' : 'payment_verified';
+  if (paidRequestEntitlements.get(request)?.pro) return 'pro';
+  return 'free_hosted';
 }
 
 function routingMarkdown(text, modules, profile = "agenda", triageOverride = null, extras = {}) {
@@ -13632,7 +13666,7 @@ function openAiOutputTool() {
     description: OPENAI_OUTPUT_INSTRUCTIONS};
 }
 
-async function runOpenAiOutputTool(request, env, params, id) {
+async function runOpenAiOutputTool(request, env, params, id, ctx) {
   const args = params.arguments;
   if (["x-payment-tx", "x-payment-signature", "payment-signature", "x-payment"].some(key => request.headers.has(key)) ||
       params._meta?.["x402/payment"] !== undefined || containsInlinePayment(args)) {
@@ -13643,11 +13677,14 @@ async function runOpenAiOutputTool(request, env, params, id) {
   }
   const {value, errors} = workerTrialAdapter("agent_output_verification").validate(args);
   if (errors.length) return mcpToolResult({code:"invalid_input", errors, evaluation_performed:false}, true);
-  const rate = await checkRateLimit(request, env, "openai-output-verification", "agent_output_verification", true);
+  const rate = await checkRateLimit(request, env, "openai-output-verification", "agent_output_verification", true, true);
   if (rate.limited) {
-    return mcpToolResult({code:"hourly_limit_reached", limit_per_hour:rate.limit, evaluation_performed:false}, true);
+    return mcpToolResult({code:rate.reason === 'quota_store_unavailable' ? 'quota_unavailable' : 'hourly_limit_reached',
+      limit_per_hour:rate.limit, evaluation_performed:false}, true);
   }
-  return mcpToolResult(agentOutputVerificationResult(value).response);
+  const result = agentOutputVerificationResult(value).response;
+  await recordOutputComputation(request,env,'agent_output_verification',value,result,'free_catalog',ctx);
+  return mcpToolResult(result);
 }
 
 function openAiOutputLanding() {
@@ -13793,7 +13830,7 @@ async function handleMcpJsonRpc(payload, request, env = {}, ctx = {}) {
         const tool_hint = mcpCallRecovery(originFromRequest(request) + path, [openAiOutputTool()]);
         return jsonRpcError(id, -32602, "Unknown tool", { available: tool_hint.available_tools, tool_hint });
       }
-      return respond(id, await runOpenAiOutputTool(request, env, params, id));
+      return respond(id, await runOpenAiOutputTool(request, env, params, id, ctx));
     }
     if (name === COUNTERPARTY_LOOKUP) {
       const result = await runCounterpartyLookup(request, env, profile, params.arguments, params);
@@ -15782,7 +15819,17 @@ function buildRepairPromptJs(packet, response) {
   return lines.join("\n");
 }
 
-async function handleEvidencePacketCheck(request, env) {
+async function admitEvidenceHelper(request, env) {
+  const profile = agentProfile(request, env);
+  const rate = await checkRateLimit(request, env, profile, 'agent_output_verification', false, true);
+  if (rate.reason === 'quota_store_unavailable') return jsonResponse({code:'quota_unavailable',evaluation_performed:false},503,{'cache-control':'no-store'});
+  if (rate.limited) return generateX402PaymentResponse('agent_output_verification',request,env,'quota_exceeded');
+  return null;
+}
+
+async function handleEvidencePacketCheck(request, env, ctx) {
+  const refused = await admitEvidenceHelper(request,env);
+  if (refused) return refused;
   let body;
   try {
     body = await readBoundedJson(request);
@@ -15795,6 +15842,7 @@ async function handleEvidencePacketCheck(request, env) {
   }
   const verification = agentOutputVerificationResult(packet).response;
   const prompt = buildRepairPromptJs(packet, verification);
+  await recordOutputComputation(request,env,'evidence_packet_check',packet,verification,outputAdmissionMode(request),ctx);
   return jsonResponse(
     {
       valid: true,
@@ -15808,11 +15856,13 @@ async function handleEvidencePacketCheck(request, env) {
         endpoint: "/v1/evidence-packet/check"
       }
     },
-    200
+    200, { "cache-control":"no-store" }
   );
 }
 
-async function handleEvidencePacketRepairPrompt(request, env) {
+async function handleEvidencePacketRepairPrompt(request, env, ctx) {
+  const refused = await admitEvidenceHelper(request,env);
+  if (refused) return refused;
   let body;
   try {
     body = await readBoundedJson(request);
@@ -15827,13 +15877,15 @@ async function handleEvidencePacketRepairPrompt(request, env) {
     return jsonResponse({ ok: false, error: "Expected evidence packet or verification response" }, 400);
   }
   const prompt = buildRepairPromptJs(packet, verification);
+  // A supplied response is formatting only, not a new evaluation.
+  if (!body.response) await recordOutputComputation(request,env,'evidence_packet_repair_prompt',packet,verification,outputAdmissionMode(request),ctx);
   return jsonResponse(
     {
       valid: true,
       packet_status: verification.readiness_label || "not_decision_ready",
       repair_prompt: prompt
     },
-    200
+    200, { "cache-control":"no-store" }
   );
 }
 
@@ -16403,7 +16455,7 @@ async function sendTest(e) {
 </html>`;
 }
 
-async function handleDirectV1(endpoint, route, request, env) {
+async function handleDirectV1(endpoint, route, request, env, ctx) {
   // Authorize the deployment profile, as MCP/A2A do; all REST aliases inherit it.
   // Discovery remains public.
   const profile = agentProfile(request, env);
@@ -16413,7 +16465,9 @@ async function handleDirectV1(endpoint, route, request, env) {
     });
   }
   const billingProfile = route.guideProfile || profile;
-  const rate = await checkRateLimit(request, env, profile, billingProfile);
+  const outputRoute = billingProfile === 'agent_output_verification';
+  const rate = await checkRateLimit(request, env, profile, billingProfile, false, outputRoute);
+  if (rate.reason === 'quota_store_unavailable') return jsonResponse({code:'quota_unavailable',evaluation_performed:false},503,{'cache-control':'no-store'});
   if (rate.limited) {
     return generateX402PaymentResponse(
       billingProfile,
@@ -16456,7 +16510,11 @@ async function handleDirectV1(endpoint, route, request, env) {
   }
   const provenance = route.provenance ? route.provenance(result) : null;
   const payload=provenance ? { ...result.response, ...provenance } : result.response;
-  return jsonResponse(endpoint.endsWith('/batch')?payload:withEvaluationContract(payload,{profile:billingProfile,request:structured}), 200);
+  if (outputRoute) await recordOutputComputation(request,env,
+    endpoint === '/v1/agent-output/pre-action-check' ? 'decision_check' : 'agent_output_verification',
+    structured,payload,outputAdmissionMode(request),ctx,!result.error && payload.receipt_status !== "unavailable");
+  return jsonResponse(endpoint.endsWith('/batch')?payload:withEvaluationContract(payload,{profile:billingProfile,request:structured}), 200,
+    outputRoute ? {'cache-control':'no-store'} : {});
 }
 
 function isFreeRoutingCall(profile, params, name = null) {
@@ -16826,6 +16884,7 @@ async function executeWorkerTrial(request, env, ctx, profile, readInput, adapter
         structured_chars: chars, modules_used: adapter.module ? [profile,adapter.module] : [profile], likely_probe: Boolean(probe), probe_reason: probe,
         outcome: { decision: verdict.verdict || verdict.triage_recommendation || verdict.decision || verdict.ruling || 'completed',
           status: 'completed', score: verdict.readiness_score ?? verdict.decision_readiness_score },
+        admission_mode: profile === 'agent_output_verification' ? 'free_trial' : undefined,
         payment: { header_present: false } }, env);
       const saved = recordUsageStats(env, event).catch(() => {});
       if (typeof ctx.waitUntil === 'function') ctx.waitUntil(saved);
@@ -16889,6 +16948,13 @@ export async function handleRequest(request, env = {}, ctx = {}) {
     return Response.redirect(url, 308);
   }
   const path = url.pathname;
+  if (!outputRestRouteAllowed(path, agentProfile(request, env), env)) {
+    const profile = agentProfile(request, env);
+    if (request.method === 'POST' && !isProductionAuthorized(request, env, profile)) {
+      return jsonResponse({ok:false,error:'Unauthorized',profile},401,{'www-authenticate':'Bearer','cache-control':'no-store'});
+    }
+    return textResponse('Not found', 404);
+  }
   // Local browser evaluation: serve only static bytes on the canonical root;
   // no billing, usage intake, telemetry, or evaluation executes in this handler.
   if ([REPORT_RECONCILIATION_PATH, REPORT_RECONCILIATION_PATH+'/', REPORT_RECONCILIATION_DOWNLOAD_PATH].includes(path)) {
@@ -16915,6 +16981,24 @@ export async function handleRequest(request, env = {}, ctx = {}) {
   const guided = await firstCallResponse(request, response, profile, env, publicRest);
   const result = await mcpAgentAdmissionResponse(request, guided);
   return publicRest ? paidRestCors(request, result) : result;
+}
+
+// Output's specialist owns its free surface. Existing paid REST aliases
+// retain explicit paid admission, never another deployment's free defaults.
+// Keep the same rule for discovery and execution.
+function outputRestRouteAllowed(path, profile, env = {}) {
+  const owned = path === '/v1/agent-output/verification' ||
+    path === '/v1/agent-output/pre-action-check' ||
+    path === '/v1/evidence-packet/check' ||
+    path === '/v1/evidence-packet/repair-prompt';
+  if (!owned) return true;
+  // An explicitly configured deployment is authoritative for ownership.
+  const owner = env.AGENT_PROFILE || profile;
+  if (owner === 'agent_output_verification' && profile === owner) return true;
+  if (env.BILLING_MODE === 'pay_per_call') return true;
+  // The unconfigured local Agenda adapter retains its historical sandbox.
+  return owner === 'agenda' && profile === owner &&
+    !Object.hasOwn(env,'BILLING_MODE') && !Object.hasOwn(env,'AGENT_PROFILE');
 }
 
 async function handleRequestWithBilling(request, env = {}, ctx = {}) {
@@ -17187,11 +17271,6 @@ async function handleRequestWithBilling(request, env = {}, ctx = {}) {
     emit('payment_required', 'payment_required', 402);
     const legacy = generateX402PaymentResponse(operation.profile, request, env, 'payment_required', trialTerms);
     return reply(x402Enabled(env) ? x402RequiredResponse(request,body,operation.minimum,legacy,trialTerms,exhaustedTrial?.trial.limit_reason) : legacy);
-  }
-  if (path.startsWith('/v1/evidence-packet/') && bearerTokenFromRequest(request).startsWith('agy_pro_')) {
-    const rate = await checkRateLimit(request, env, profile);
-    if (rate.limited) return reply(generateX402PaymentResponse(operation.profile, request, env, 'payment_required',
-      outputTrialEnabled(operation.profile, env) ? outputTrialTerms(operation.profile, env) : null));
   }
   return reply(execute());
 }
@@ -18103,11 +18182,11 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   }
 
   if (request.method === "POST" && url.pathname === "/v1/evidence-packet/check") {
-    return handleEvidencePacketCheck(request, env);
+    return handleEvidencePacketCheck(request, env, ctx);
   }
 
   if (request.method === "POST" && url.pathname === "/v1/evidence-packet/repair-prompt") {
-    return handleEvidencePacketRepairPrompt(request, env);
+    return handleEvidencePacketRepairPrompt(request, env, ctx);
   }
 
   if (url.pathname === "/v1/corridor-bankability/screen") {
@@ -18230,7 +18309,7 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
   }
 
   if (request.method === "POST" && Object.hasOwn(DIRECT_V1_ROUTES, url.pathname)) {
-    return handleDirectV1(url.pathname, DIRECT_V1_ROUTES[url.pathname], request, env);
+    return handleDirectV1(url.pathname, DIRECT_V1_ROUTES[url.pathname], request, env, ctx);
   }
 
   if ((request.method === "GET" || request.method === "HEAD") && Object.hasOwn(DIRECT_V1_ROUTES, url.pathname)) {

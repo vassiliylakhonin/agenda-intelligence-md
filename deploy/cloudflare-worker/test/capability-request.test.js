@@ -288,7 +288,8 @@ test("untrusted request text and callback URLs are stored as data only, never ex
     assert.equal(record.agent, payload.agent);
     assert.equal(record.contact, payload.contact);
     assert.equal(record.callback_url, payload.callback_url);
-    assert.equal(record.profile, "agent_output_verification");
+    // Deployment identity wins over both the supplied profile and host alias.
+    assert.equal(record.profile, "agenda");
     assert.equal(Object.hasOwn(record, "grant"), false);
     assert.equal(Object.hasOwn(record, "recipient"), false);
     assert.equal(Object.hasOwn(record, "repository"), false);

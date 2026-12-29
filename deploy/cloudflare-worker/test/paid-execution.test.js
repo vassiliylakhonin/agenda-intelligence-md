@@ -184,9 +184,12 @@ test('expired result recovery and scheduled purge never reopen the permanent cla
 
 test('payment stages expose refusals, verification and replay without retaining secrets', async () => mocked(0.05, async () => {
   const env = environment();
-  const events = [];
+  const events = [], computations = [];
   const originalLog = console.log;
-  console.log = value => { if (value?.event === 'agenda_intelligence_payment') events.push(value); };
+  console.log = value => {
+    if (value?.event === 'agenda_intelligence_payment') events.push(value);
+    if (value?.event === 'agenda_intelligence_a2a_usage') computations.push(value);
+  };
   try {
     const headers = { 'user-agent': 'Agenda-Plugin-Client-Path/1.0' };
     const plain = () => new Request(endpoint + '?private=secret-query', { method: 'POST', headers, body: JSON.stringify(fixture) });
@@ -203,6 +206,9 @@ test('payment stages expose refusals, verification and replay without retaining 
     const replayed = events.find(e => e.stage === 'execution_replayed');
     assert.match(completed.execution_id, /^[0-9a-f-]{36}$/);
     assert.equal(replayed.execution_id, completed.execution_id);
+    assert.equal(computations.length,1,'the replay is not a new computation');
+    assert.equal(computations[0].admission_mode,'payment_verified');
+    assert.equal(computations[0].payment_execution_id,completed.execution_id);
     assert.match(completed.caller_hash, /^[0-9a-f]{16}$/);
     assert.equal(replayed.caller_hash, completed.caller_hash);
     assert.equal(events.find(e => e.stage === 'payment_required').execution_id, null);
