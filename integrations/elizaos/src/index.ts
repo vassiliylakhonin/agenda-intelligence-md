@@ -151,7 +151,7 @@ export class AgendaGuardClient {
         throw new Error('Missing bounded Financial Guard result');
       }
       return {
-        ...evidenceDiagnostics(verdict, verdict.decision === "reject"),
+        ...evidenceDiagnostics(verdict, verdict.decision === "reject", false, true),
         decision: verdict.decision === "allow" ? "step_up_human_required" : verdict.decision,
         status: "not_decision_ready",
         score: Number.isFinite(verdict.score) && verdict.score >= 0 && verdict.score <= 100 ? verdict.score : 0,

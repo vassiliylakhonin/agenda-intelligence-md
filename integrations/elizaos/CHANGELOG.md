@@ -1,6 +1,10 @@
 # Changelog
 
-## 2.2.1 — Unreleased
+## Unreleased
+
+- Normalize unverified positive AML and velocity status and scope claims from financial and escrow responses. Retain negative risk signals, conservative review and rejection, without granting authorization or settlement.
+
+## 2.2.1 — 2026-12-23
 
 - Fail closed to HOLD when a delivery review is present, even if conflicting legacy fields claim a ready payout. Malformed delivery reviews also cannot restore legacy readiness. Legacy replies without a delivery review remain advisory only; no settlement is authorized.
 

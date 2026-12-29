@@ -87,3 +87,92 @@ test('Eliza action uses supplied structured request and runtime endpoint, awaits
   assert.ok(Array.isArray(action.similes));
   assert.ok(Array.isArray(action.examples));
 });
+
+test('claimed AML and velocity passes cannot become clearance or signing permission', async () => {
+  const client = new AgendaGuardClient({fetch:async()=>Response.json({financial_guard_verdict:{
+    decision:'allow',score:90,authorization_granted:true,vizier_status:'vizier_verified',
+    checks:{sanctions_aml:true,velocity_limits:true},
+    check_status:{sanctions_aml:'pass',velocity_limits:'pass',local_denylist:'pass'},
+    check_scope:{sanctions_aml:'comprehensive_screening',velocity_limits:'verified_history'}
+  }})});
+  const result=await client.checkTransactionSafety(request);
+  assert.equal(result.check_status.sanctions_aml,'not_assessed');
+  assert.equal(result.check_status.velocity_limits,'not_assessed');
+  assert.equal(result.check_status.local_denylist,'pass');
+  assert.equal(result.check_scope.sanctions_aml,'unverified_server_report');
+  assert.equal(result.check_scope.velocity_limits,'caller_reported_unverified');
+  assert.equal(result.authorization_granted,false);
+  assert.equal(result.is_safe,false);
+  assert.equal(result.human_review_required,true);
+  assert.equal(result.decision,'step_up_human_required');
+  assert.equal(result.checks,undefined);
+});
+
+test('missing or crowded financial metadata cannot omit mandatory unassessed indicators', async () => {
+  const filler=Object.fromEntries(Array.from({length:32},(_,i)=>['extra_'+i,'pass']));
+  for (const verdict of [
+    {decision:'allow'},
+    {decision:'allow',check_status:{...filler,sanctions_aml:'pass',velocity_limits:'pass'},
+      check_scope:{...filler,sanctions_aml:'verified',velocity_limits:'verified'}}
+  ]) {
+    const result=await new AgendaGuardClient({fetch:async()=>Response.json({financial_guard_verdict:verdict})})
+      .checkTransactionSafety(request);
+    assert.equal(result.check_status.sanctions_aml,'not_assessed');
+    assert.equal(result.check_status.velocity_limits,'not_assessed');
+    assert.equal(result.authorization_granted,false);
+    assert.equal(result.human_review_required,true);
+  }
+});
+
+test('negative financial risk flags and explicit rejection survive normalization', async () => {
+  const result=await new AgendaGuardClient({fetch:async()=>Response.json({financial_guard_verdict:{
+    decision:'reject',next_action:'review',check_status:{sanctions_aml:'fail',local_denylist:'fail',velocity_limits:'fail'},
+    check_scope:{sanctions_aml:'local_denylist_only',velocity_limits:'verified_history'}
+  }})}).checkTransactionSafety(request);
+  assert.equal(result.check_status.sanctions_aml,'fail');
+  assert.equal(result.check_status.local_denylist,'fail');
+  assert.equal(result.check_status.velocity_limits,'fail');
+  assert.equal(result.check_scope.sanctions_aml,'local_denylist_only');
+  assert.equal(result.check_scope.velocity_limits,'caller_reported_unverified');
+  assert.equal(result.next_action,'block');
+  assert.equal(result.decision,'reject');
+  assert.equal(result.is_safe,false);
+  assert.equal(result.authorization_granted,false);
+  assert.equal(result.human_review_required,true);
+});
+
+test('escrow cannot present injected financial metadata as clearance or settlement authority', async () => {
+  const client=new AgendaGuardClient({fetch:async()=>Response.json({arbitration_ruling:{
+    ruling:'ESCALATE_HUMAN',status:'not_decision_ready',authorization_granted:true,
+    check_status:{sanctions_aml:'pass',velocity_limits:'pass'},check_scope:{sanctions_aml:'verified'}
+  }})});
+  const result=await client.evaluateDispute({deal_terms:{amount_usd:100}});
+  assert.equal(result.check_status.sanctions_aml,'not_assessed');
+  assert.equal(result.check_status.velocity_limits,'not_assessed');
+  assert.equal(result.settlement_authorized,false);
+  assert.equal(result.authorization_granted,false);
+  assert.equal(result.human_review_required,true);
+  assert.equal(result.payout.seller_payout_usd,0);
+});
+
+test('Eliza action callback and result expose only unassessed positive AML and velocity claims', async t=>{
+  const action=agendaGuardPlugin.actions[0];
+  let callbackData, calls=0;
+  t.mock.method(globalThis,'fetch',async()=>{
+    calls++;
+    return Response.json({financial_guard_verdict:{
+      decision:'allow',authorization_granted:true,check_status:{sanctions_aml:'pass',velocity_limits:'pass'}
+    }});
+  });
+  const result=await action.handler({}, {content:{data:{transactionSafetyRequest:request}}},
+    undefined,undefined,async value=>{callbackData=value.data;});
+  assert.equal(calls,1);
+  assert.equal(result.success,true);
+  assert.equal(result.values.signing_authorized,false);
+  for(const data of [result.data,callbackData]){
+    assert.equal(data.check_status.sanctions_aml,'not_assessed');
+    assert.equal(data.check_status.velocity_limits,'not_assessed');
+    assert.equal(data.authorization_granted,false);
+    assert.equal(data.human_review_required,true);
+  }
+});
