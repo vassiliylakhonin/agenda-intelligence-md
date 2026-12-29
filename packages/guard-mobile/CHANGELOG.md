@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.4.1 — Unreleased
+## 1.4.2 — Unreleased
+
+- Always require human review on non-rejected local fallback results, including when older configuration sets `failClosed` or `offlineFailClosed` to false. Local denylist matches remain rejection signals, not comprehensive sanctions screening.
+- Do not present unverified local or hosted AML and velocity evidence as passing checks. Preserve explicit negative checks and do not grant payout, settlement or transaction authorization.
+- Add contract tests for fail-closed fallback and unverified hosted checks. Existing npm installations require this release to receive the changes.
+
+## 1.4.1 — 2026-12-23
 
 - Fail closed to HOLD when a delivery review is present, even if conflicting legacy fields claim a ready payout. Malformed delivery reviews also cannot restore legacy readiness. Legacy replies without a delivery review remain advisory only; no settlement is authorized.
 

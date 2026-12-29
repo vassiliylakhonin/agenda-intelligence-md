@@ -11,6 +11,9 @@ sign or transfer. No latency guarantee is established by the examples.
 npm install @agenda-intelligence/guard-mobile@1.4.1
 ```
 
+Version 1.4.2 is prepared in source but not yet published. Once the separately
+approved npm release is available, install `@agenda-intelligence/guard-mobile@1.4.2`.
+
 Requires Node 20+ or a host providing fetch, AbortController, structuredClone,
 TextEncoder/TextDecoder, atob/btoa and timers. Examples are tested in Node; no
 blanket compatibility claim is made for every mobile JavaScript engine.
