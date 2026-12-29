@@ -231,3 +231,95 @@ test("nonarray named field never collapses to an absent or empty valid shape",as
   assert.equal(d.staged.shapeValid,false);assert.equal(d.delta.comparable,false);
   assert.equal(d.delta.orderOnlyDifference,null);privacy(r);
 });
+
+// Reproduce the incident's 80 unique reviewed names without using any live
+// descriptor. The reference is a fixed public local list in production code.
+const reviewedNames=JSON.parse("["+code.split("const LOCAL_BUNDLE_REFERENCE = new Set([")[1].split("]);")[0]+"]");
+assert.equal(reviewedNames.length,81);assert.equal(new Set(reviewedNames).size,81);
+function reviewedPair(exportName,activeEvents,stagedEvents){
+  const h=fixture(),names=reviewedNames.filter(n=>n!=="verifyMiddleCorridorWithVizier");
+  assert.equal(names.length,80);assert.ok(names.includes(exportName));
+  h.old.resources.script.named_handlers=names.map(name=>({name,handlers:name===exportName?activeEvents:[]}));
+  h.stage.resources.script.named_handlers=names.map(name=>({name,handlers:name===exportName?stagedEvents:[]}));
+  return h;
+}
+const single=r=>r.namedHandlerDetails.singleReviewedChange;
+test("exact one reviewed changed export emits only fixed event labels and precise added/removed counts",async()=>{
+  const h=reviewedPair("handleRequest",["fetch","scheduled"],["queue","scheduled"]);
+  const r=await run(h),x=single(r);
+  assert.equal(x.reported,true);assert.equal(x.exportLabel,"handleRequest");
+  assert.deepEqual(x.before.documentedEvents,[{label:"fetch",count:1},{label:"scheduled",count:1}]);
+  assert.deepEqual(x.after.documentedEvents,[{label:"queue",count:1},{label:"scheduled",count:1}]);
+  assert.deepEqual(x.removed.documentedEvents,[{label:"fetch",count:1}]);
+  assert.deepEqual(x.added.documentedEvents,[{label:"queue",count:1}]);
+  assert.equal(x.allChangedLabelsRecognized,true);assert.equal(x.allBeforeAfterLabelsRecognized,true);
+  assert.equal(r.comparison.namedHandlersEqual,false);assert.equal(r.comparison.stagedMatchesActiveReviewedContract,false);
+  privacy(r);
+});
+test("built-in JS properties and public source-specific object keys are distinct from handler events",async()=>{
+  const h=reviewedPair("PRE_ACTION_CHECK_GUIDE",["title","length","fetch"],["schema","name","fetch"]);
+  const x=single(await run(h));
+  assert.equal(x.reported,true);assert.equal(x.exportLabel,"PRE_ACTION_CHECK_GUIDE");
+  assert.deepEqual(x.removed.sourcePropertyLabels,[{label:"title",count:1}]);
+  assert.deepEqual(x.added.sourcePropertyLabels,[{label:"schema",count:1}]);
+  assert.deepEqual(x.removed.standardJsPropertyLabels,[{label:"length",count:1}]);
+  assert.deepEqual(x.added.standardJsPropertyLabels,[{label:"name",count:1}]);
+  assert.deepEqual(x.removed.documentedEvents,[]);assert.equal(x.allChangedLabelsRecognized,true);
+  // A property name from another public export is not automatically a property
+  // of this export. It must remain unknown rather than being printed.
+  const other=reviewedPair("handleRequest",["title"],["schema"]);
+  const y=single(await run(other));
+  assert.equal(y.removed.unknownEventCount,1);assert.equal(y.added.unknownEventCount,1);
+  assert.equal(y.allChangedLabelsRecognized,false);
+  assert.doesNotMatch(JSON.stringify(y),/"title"|"schema"/);
+});
+test("unknown event canaries and lookalikes are counted only, never emitted or hashed",async()=>{
+  const h=reviewedPair("handleDirectV1",["PRIVATE_EVENT_CANARY","fetch"],["fetch\nPRIVATE_EVENT_CANARY","queue"]);
+  const x=single(await run(h));
+  assert.equal(x.reported,true);assert.equal(x.exportLabel,"handleDirectV1");
+  for(const side of [x.before,x.after,x.added,x.removed]){
+    assert.equal(side.unknownEventCount,1);assert.equal(side.unknownUniqueCount,1);
+  }
+  assert.deepEqual(x.removed.documentedEvents,[{label:"fetch",count:1}]);
+  assert.deepEqual(x.added.documentedEvents,[{label:"queue",count:1}]);
+  assert.equal(x.allChangedLabelsRecognized,false);assert.equal(x.allBeforeAfterLabelsRecognized,false);
+  privacy(x);
+});
+test("unknown but unchanged events do not defeat a fully recognized delta or imply a fully known snapshot",async()=>{
+  const h=reviewedPair("handleRequest",["PRIVATE_EVENT_CANARY","fetch"],["PRIVATE_EVENT_CANARY","scheduled"]);
+  const x=single(await run(h));
+  assert.equal(x.reported,true);assert.equal(x.allChangedLabelsRecognized,true);assert.equal(x.allBeforeAfterLabelsRecognized,false);
+  assert.equal(x.before.unknownEventCount,1);assert.equal(x.after.unknownEventCount,1);
+  assert.equal(x.added.unknownEventCount,0);assert.equal(x.removed.unknownEventCount,0);privacy(x);
+});
+test("nonreviewed single mismatch shape suppresses all labels",async()=>{
+  const mutators=[
+    h=>{h.old.resources.script.named_handlers[0].name="RAW_NAME_CANARY";h.stage.resources.script.named_handlers[0].name="RAW_NAME_CANARY";},
+    h=>{h.stage.resources.script.named_handlers[0].handlers=["queue"];},
+    h=>{h.stage.resources.script.named_handlers[0].name="RAW_NAME_CANARY";},
+    h=>{h.old.resources.script.named_handlers.pop();h.stage.resources.script.named_handlers.pop();},
+    h=>{h.stage.resources.script.named_handlers.find(row=>row.name==="handleRequest").handlers=["fetch","fetch"];},
+    h=>{h.stage.resources.script.named_handlers[0].handlers=null;},
+    h=>{h.old.resources.script.named_handlers[0].name=h.old.resources.script.named_handlers[1].name;h.stage.resources.script.named_handlers[0].name=h.stage.resources.script.named_handlers[1].name;},
+    h=>{h.stage.resources.script.named_handlers.find(row=>row.name==="handleRequest").handlers=["fetch"];}
+  ];
+  for(const mutate of mutators){
+    const h=reviewedPair("handleRequest",["fetch"],["scheduled"]);mutate(h);
+    const x=single(await run(h));assert.equal(x.reported,false);assert.ok(["not_reviewed_single_change_shape","other_reviewed_metadata_differs"].includes(x.reason));assert.equal(Object.keys(x).length,2);privacy(x);
+  }
+});
+test("order-only projection and multiplicity-only variants cannot expose labels or relax deployment predicate",async()=>{
+  const a=reviewedPair("handleRequest",["fetch","scheduled"],["scheduled","fetch"]);
+  assert.equal(single(await run(a)).reported,false);
+  const b=reviewedPair("handleRequest",["fetch"],["fetch","fetch"]);
+  const r=await run(b);assert.equal(single(r).reported,false);assert.equal(r.comparison.stagedMatchesActiveReviewedContract,false);
+});
+
+test("unrelated version descriptor drift suppresses the targeted label report",async()=>{
+  const h=reviewedPair("handleRequest",["fetch"],["scheduled"]);
+  h.stage.resources.script_runtime.limits.cpu_ms=60000;
+  const r=await run(h);
+  assert.deepEqual(single(r),{reported:false,reason:"other_reviewed_metadata_differs"});
+  assert.equal(r.comparison.runtimeEqual,false);assert.equal(r.comparison.stagedMatchesActiveReviewedContract,false);
+  privacy(r);
+});
