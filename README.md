@@ -20,6 +20,8 @@ node examples/output-verification/acceptance-check.mjs --example
 
 [Reproduce the decision with your own local JSON](examples/output-verification/#local-report-acceptance-preflight) · [Read the synthetic case and recorded JSON/CSV](https://agendamcp.dpdns.org/research/donor-report-evidence-check). No account, wallet, model calls or evidence upload for this local route. This checks supplied evidence structure and numeric consistency, not semantic entailment, factual truth or authorization.
 
+**[CSV-to-JSON delivery handoff (offline synthetic example)](examples/output-verification/csv-json-handoff/README.md).** Compare supplied files under an explicit toy field contract, then review claims about that check with Output Verification. The local preflight catches missing, duplicate or changed records; the hosted evidence gate does not ingest or compare CSV and JSON documents. Human review remains required; neither check authorizes release.
+
 [**Replay the AI Agent Evidence Lab**](https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab) · [**Get the evaluation fixtures**](https://huggingface.co/datasets/vassiliylakhonin/ai-evidence-evaluation-fixtures)
 
 Browse recorded results for 24 synthetic regression fixtures. The Space is a replay, not a live evaluation or authorization service.

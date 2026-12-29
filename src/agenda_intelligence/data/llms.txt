@@ -26,6 +26,10 @@ Product MCP tools:
 
 Hosted Output evaluation attestations: docs/deployment/output-evaluation-receipts.md. Native trials and explicitly budgeted x402 v2 evaluations can return an ES256 agenda-output-evaluation+jws receipt binding the exact audit and diagnostic result for five minutes. Verify with a pinned origin/JWKS and your own request. Not a readiness/authorization/payment receipt; human review remains required. Replay: node examples/output-verification/replay.mjs.
 
+Related reproducible evidence checks (read-only references, not hosted tools):
+- [External synthetic checker evaluation](https://agendamcp.dpdns.org/research/agent-effect-acceptance#independent-synthetic-check) — Sealsmith Verify reported PASS on 188 standalone exactly-one-effect cases; our independent offline replay matched 188/188 expected classifications in each of two runs. Not a hosted service evaluation or production audit.
+- [CSV-to-JSON delivery handoff](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/output-verification/csv-json-handoff) — local synthetic file comparison under a toy field contract, followed by claim/evidence review. The hosted evidence gate does not compare CSV and JSON documents; neither check authorizes release.
+
 Commercial discovery discipline:
 - There is no active default commercial wedge in this repository. Do not point users to removed discovery teardowns, profile packs, or public-signal corpus artifacts.
 - Public profiles should be crawlable, claim-addressable evidence packets: source IDs, buyer questions, project/system claims, missing evidence, owner actions, readiness decision, boundary notes, and follow-up signal.
