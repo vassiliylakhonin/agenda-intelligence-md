@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.2
 
 - Normalize unverified positive AML and velocity status and scope claims from financial and escrow responses. Retain negative risk signals, conservative review and rejection, without granting authorization or settlement.
 
