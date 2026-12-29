@@ -24,6 +24,26 @@ test('Agenda serves a crawlable evidence case with bounded claims and reproducib
   assert.doesNotMatch(html, /<script\b|<form\b|noindex/);
 });
 
+test('external synthetic evaluation is bounded and linked from the portfolio', async () => {
+  const html = await (await worker.fetch(new Request(url))).text();
+  const section = html.match(/<section id="independent-synthetic-check"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  for (const phrase of [
+    'Sealsmith Verify: PASS, 188 cases.',
+    'Each of two runs matched all 188 expected classifications, with zero detected input mutations.',
+    'five repeated runs of a 51-case subset (Plus), and 68/68 RED cases with zero findings',
+    'We did not independently reproduce those additional checks.',
+    'not the deployed Output Verification endpoint or the Agenda CI action',
+    'does not establish authorization, settlement, delivery, evidence authenticity, or snapshot completeness',
+  ]) assert.ok(section.includes(phrase), phrase);
+  assert.doesNotMatch(section, /[a-f0-9]{64}|@|<a\b|<script\b|<form\b/);
+  const portfolio = await worker.fetch(new Request(origin + '/selected-work'));
+  assert.equal(portfolio.status, 200);
+  const portfolioHtml = await portfolio.text();
+  assert.ok(portfolioHtml.includes('href="' + path + '#independent-synthetic-check"'));
+  assert.match(portfolioHtml, /188\/188 expected classifications in each of two runs/);
+});
+
 test('case redirects trailing slashes, only serves read methods and is not a specialist route', async () => {
   const slash = await worker.fetch(new Request(url + '/?from=directory'));
   assert.equal(slash.status, 308);

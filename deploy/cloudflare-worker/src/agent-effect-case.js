@@ -2,7 +2,7 @@ import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 
 export const EFFECT_ACCEPTANCE_CASE_PATH = '/research/agent-effect-acceptance';
 const TITLE = 'AI agent execution verification: duplicate tool calls and audit evidence';
-const DESCRIPTION = 'See why a completed AI agent run can create duplicate records, and how to check the actual effect in CI using scoped audit evidence.';
+const DESCRIPTION = 'See why AI agent retries can create duplicate records, how to check effects in CI, and what an 188-case external synthetic checker evaluation establishes.';
 const AGENDA_REPO = 'https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main';
 const ACTION_URL = AGENDA_REPO + '/.github/actions/effect-acceptance';
 
@@ -49,6 +49,12 @@ ${agendaNavHtml('projects', true)}
 <tr><th scope="row"><a href="https://github.com/vassiliylakhonin/vizier/pull/195">Vizier → Agenda CI</a></th><td>One ledger row with the agreed values.</td><td>Vizier exported an actual row from a synthetic SQLite ledger. The separate Agenda action matched it against the correct expectation and failed the same observation when given a deliberately wrong expected value.</td></tr>
 </tbody></table></div>
 <p><strong>Archived publication:</strong> Vassiliy Lakhonin (<a href="https://orcid.org/0000-0002-7967-8150">ORCID</a>), <a href="https://doi.org/10.5281/zenodo.25661816">Agenda Effect Acceptance v1.0.0: deterministic synthetic regression and reproducibility package (Zenodo DOI)</a>. This AI-assisted synthetic evidence artifact is not a production audit or certification.</p>
+<section id="independent-synthetic-check" aria-labelledby="independent-synthetic-check-title">
+<h2 id="independent-synthetic-check-title">External evaluation of a standalone synthetic checker</h2>
+<p><strong>Sealsmith Verify: PASS, 188 cases.</strong> Sealsmith evaluated a standalone exactly-one-effect acceptance checker using supplied synthetic observations. On 29 December 2026, we independently replayed all 188 supplied Verify cases against the original checker with our own offline test harness. Each of two runs matched all 188 expected classifications, with zero detected input mutations. This means a case with an expected rejection or unresolved result can pass the test without confirming the underlying effect.</p>
+<p><strong>Additional Sealsmith-reported results:</strong> agreement in five repeated runs of a 51-case subset (Plus), and 68/68 RED cases with zero findings. We did not independently reproduce those additional checks. Only the permitted aggregate results are presented here; the test suite and private evidence are not published.</p>
+<p><strong>Assurance boundary:</strong> this evaluation concerns the standalone synthetic checker, not the deployed Output Verification endpoint or the Agenda CI action. It is not an endorsement, security certification, or a production audit, and does not establish authorization, settlement, delivery, evidence authenticity, or snapshot completeness.</p>
+</section>
 <h2>Run an after-action check in CI</h2>
 <ol>
 <li>Specify the operation, target, effect type, expected record count (zero or one), and fingerprint of the agreed values when a record is expected.</li>
