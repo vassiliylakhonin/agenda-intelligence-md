@@ -1455,7 +1455,7 @@ function agentCard(request, env = {}) {
   const agenstryExampleUrl = WORKED_EXAMPLES[profile] ? `${origin}/?source=agenstry#${exampleSection}` : null;
   const browserSampleRunUrl = profile === 'kazakhstan' && trial
     ? `${origin}/?source=agenstry#shipment-example-run` : null;
-  const productPageUrl = profile === 'agenda' ? `${origin}/?source=agenstry#memo-example` : browserSampleRunUrl || agenstryExampleUrl;
+  const productPageUrl = profile === 'agenda' ? `${origin}${origin === AGENDA_PUBLIC_ORIGIN ? AGENDA_OVERVIEW_PATH : '/'}?source=agenstry#memo-example` : browserSampleRunUrl || agenstryExampleUrl;
   if (productPageUrl) {
     shaped.x_agenda_intelligence.product_documentation_url = shaped.documentationUrl;
     shaped.documentationUrl = productPageUrl;
