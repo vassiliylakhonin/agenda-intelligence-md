@@ -1,0 +1,119 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import {spawnSync} from "node:child_process";
+import {assertDiagnosticDispatch,runDiagnostic} from "../scripts/market-version-diagnostics.js";
+
+const source=await readFile(new URL("../wrangler.toml",import.meta.url),"utf8");
+const file=new URL("../scripts/market-version-diagnostics.js",import.meta.url);
+const fixtureAccount="a".repeat(32);
+const env={CLOUDFLARE_ACCOUNT_ID:fixtureAccount,CLOUDFLARE_API_TOKEN:"SYNTHETIC_TOKEN_CANARY"};
+// Independently verify the real fixed-account guard rejects synthetic creds.
+// For HTTP fixture coverage, substitute only that immutable account digest in
+// an in-memory test copy. No credential, CLI option or runtime bypass exists
+// in the production module; all requests use an injected mock transport.
+const code=await readFile(file,"utf8");
+const realHash="69e9a7bb977ce35498bf9c5ac2ab501f56131d4a952246b88ddaae48dfebe845";
+assert.equal(code.split(realHash).length,2);
+const fixtureCode=code.replace(realHash,createHash("sha256").update(fixtureAccount).digest("hex"));
+const {runDiagnostic:mockRun}=await import("data:text/javascript;base64,"+Buffer.from(fixtureCode).toString("base64"));
+const active="30f33994-11df-4e45-9e46-670c254d3fa0",staged="cb623239-ff3a-47b0-a31d-a94edd50d661";
+const path="/scripts/kazakhstan-market-entry-readiness-a2a";
+const vars=Object.fromEntries([...source.split("[env.kazakhstan-market-entry-readiness.vars]")[1].split("\n[")[0].matchAll(/^([A-Z][A-Z0-9_]*)\s*=\s*("(?:[^"\\]|\\.)*")$/gm)].map(([,name,value])=>[name,JSON.parse(value)]));
+function version(id){
+  return {id,metadata:{author_email:"PRIVATE_CANARY"},resources:{
+    bindings:[
+      {name:"SECRET_NAME_CANARY",type:"secret_text"},{name:"ANOTHER_SECRET_CANARY",type:"secret_text"},
+      {name:"PAYMENT_LEDGER",type:"d1",id:"fb2d998c-007e-4c16-abb0-207727da1589"},
+      {name:"AGENDA_USAGE",type:"kv_namespace",namespace_id:"d2228183999246ccbec8aa2d5f130bfc"},
+      {name:"CF_VERSION_METADATA",type:"version_metadata"},{name:"VIZIER",type:"service",service:"vizier"},
+      ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text}))
+    ],
+    script:{handlers:["fetch","scheduled"],etag:"ETAG_CANARY"},
+    script_runtime:{compatibility_date:"2026-05-22",limits:{cpu_ms:30000},usage_model:"standard"}
+  }};
+}
+function fixture(){
+  const result={
+    [path+"/deployments?per_page=1&page=1"]:{deployments:[{id:"DEPLOYMENT_CANARY",strategy:"percentage",versions:[{version_id:active,percentage:100}]}]},
+    [path+"/versions?per_page=1&page=1"]:{items:[{id:staged}]},
+    [path+"/versions/"+active]:version(active),[path+"/versions/"+staged]:version(staged)
+  };
+  const calls=[];
+  const fetchImpl=async(url,init)=>{
+    const prefix="https://api.cloudflare.com/client/v4/accounts/"+fixtureAccount+"/workers";
+    assert.equal(init.method,"GET");assert.equal(init.redirect,"error");assert.equal(init.body,undefined);
+    assert.ok(url.startsWith(prefix));assert.equal(init.headers.Authorization,"Bearer "+env.CLOUDFLARE_API_TOKEN);
+    const endpoint=url.slice(prefix.length);assert.ok(Object.hasOwn(result,endpoint));calls.push(endpoint);
+    return Response.json({success:true,errors:[],messages:[],result:result[endpoint]});
+  };
+  return {result,calls,fetchImpl,stage:result[path+"/versions/"+staged],old:result[path+"/versions/"+active]};
+}
+const run=async h=>mockRun({source,env,fetchImpl:h.fetchImpl});
+const privacy=r=>assert.doesNotMatch(JSON.stringify(r),/CANARY|SECRET_NAME|ANOTHER_SECRET|[a-f0-9]{64}|PAYMENT_LEDGER|AGENDA_USAGE|CF_VERSION_METADATA|VIZIER|fb2d998c|d2228183|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/);
+test("real fixed account validation rejects wrong account and source before transport",async()=>{
+  let calls=0;const fetchImpl=()=>{calls++;throw Error("CANARY");};
+  await assert.rejects(runDiagnostic({source,env,fetchImpl}),/^Error: Market diagnostic stopped; metadata unavailable or unverified\.$/);
+  await assert.rejects(mockRun({source:source+"\n",env,fetchImpl}),/Market diagnostic stopped/);assert.equal(calls,0);
+});
+test("actual CLI entry point fails closed without workflow dispatch, never emits arbitrary input",()=>{
+  const p=spawnSync(process.execPath,[file.pathname],{env:{GITHUB_ACTIONS:"false",CLOUDFLARE_API_TOKEN:"CANARY"},encoding:"utf8"});
+  assert.equal(p.status,1);assert.equal(p.stdout,"");assert.equal(p.stderr,"Market diagnostic stopped; no verified redacted report.\n");
+});
+test("manual reviewed immutable gate refuses alternates and reattempts",()=>{
+  const sha="1".repeat(40);
+  const e={GITHUB_ACTIONS:"true",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_RUN_ATTEMPT:"1",GITHUB_WORKFLOW_REF:"vassiliylakhonin/agenda-intelligence-md/.github/workflows/market-entry-version-diagnostics.yml@refs/heads/main",GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"vassiliylakhonin/agenda-intelligence-md",GITHUB_SHA:sha,REVIEWED_SHA:sha,GITHUB_WORKFLOW_SHA:sha,CONFIRM_READ_ONLY:"true"};
+  assert.doesNotThrow(()=>assertDiagnosticDispatch(e));
+  for(const k of Object.keys(e))assert.throws(()=>assertDiagnosticDispatch({...e,[k]:"CANARY"}),/Market diagnostic stopped/);
+});
+test("same descriptors including default service environment and equivalent D1 aliases",async()=>{
+  const h=fixture();h.stage.resources.script.handlers.reverse();h.stage.resources.script_runtime.compatibility_flags=[];
+  h.stage.resources.bindings.find(b=>b.type==="service").environment="production";
+  const db=h.stage.resources.bindings.find(b=>b.type==="d1");db.database_id=db.id;delete db.id;
+  const r=await run(h);assert.equal(r.comparison.stagedMatchesActiveReviewedContract,true);
+  assert.deepEqual(h.calls,[path+"/deployments?per_page=1&page=1",path+"/versions?per_page=1&page=1",path+"/versions/"+active,path+"/versions/"+staged,path+"/deployments?per_page=1&page=1",path+"/versions?per_page=1&page=1"]);
+  assert.deepEqual(r.status,{active:"reviewed_active",latest:"reviewed_staged"});privacy(r);
+});
+test("binding categories reveal shape and value mismatch without raw values",async()=>{
+  const h=fixture();const b=h.stage.resources.bindings;
+  b.find(x=>x.type==="d1").id="PRIVATE_CANARY";
+  b.find(x=>x.type==="service").environment="PRIVATE_CANARY";
+  b.find(x=>x.type==="plain_text").text="PRIVATE_CANARY";
+  b.find(x=>x.type==="kv_namespace").PRIVATE_CANARY="PRIVATE_CANARY";
+  b.push({name:"UNKNOWN_CANARY",type:"UNKNOWN_TYPE_CANARY",value:"PRIVATE_CANARY"});
+  const r=await run(h);
+  assert.equal(r.staged.bindings.valueMismatches.d1,1);assert.equal(r.staged.bindings.valueMismatches.service,1);
+  assert.equal(r.staged.bindings.valueMismatches.plain_text,1);assert.equal(r.staged.bindings.shapeMismatches.kv_namespace,1);
+  assert.equal(r.staged.bindings.otherType,1);assert.equal(r.staged.bindings.unexpected,1);
+  assert.equal(r.comparison.stagedMatchesActiveReviewedContract,false);privacy(r);
+});
+test("secret descriptors compared with no name, raw value or digest emitted",async()=>{
+  const h=fixture();h.stage.resources.bindings[0].name="REPLACEMENT_CANARY";
+  let r=await run(h);assert.equal(r.staged.bindings.secretDescriptorSetValid,true);assert.equal(r.comparison.secretDescriptorSetsEqual,false);privacy(r);
+  h.stage.resources.bindings[0].value="NEVER_LOG_VALUE_CANARY";
+  r=await run(h);assert.equal(r.staged.bindings.invalidSecret,1);assert.equal(r.staged.bindings.secretDescriptorSetValid,false);privacy(r);
+});
+test("unknown resources/runtime and changed known runtime fields distinguished",async()=>{
+  const h=fixture();h.stage.resources.UNKNOWN_CANARY="RAW_CANARY";h.stage.resources.script_runtime.UNKNOWN_CANARY={PRIVATE_CANARY:"RAW_CANARY"};
+  h.stage.resources.script_runtime.limits.cpu_ms=60000;h.stage.resources.script_runtime.usage_model="bundled";
+  h.stage.resources.script.handlers=["fetch"];h.stage.resources.script.named_handlers=[{name:"NAMED_CANARY",handlers:["HANDLER_CANARY"]}];
+  const r=await run(h);assert.equal(r.staged.unknownResourceFields,1);assert.equal(r.staged.unknownRuntimeFields,1);
+  assert.equal(r.staged.scheduledHandler,false);assert.equal(r.comparison.runtimeFieldEqual.limits,false);assert.equal(r.comparison.runtimeFieldEqual.usage_model,false);
+  assert.equal(r.comparison.handlersEqual,false);assert.equal(r.comparison.namedHandlersEqual,false);privacy(r);
+});
+test("stale observed version pair stops before detail reads; change during observation also stops",async()=>{
+  let h=fixture();h.result[path+"/versions?per_page=1&page=1"].items[0].id="UNEXPECTED_CANARY";
+  let r=await run(h);assert.equal(r.comparisonPerformed,false);assert.equal(h.calls.length,2);privacy(r);
+  h=fixture();const orig=h.fetchImpl;h.fetchImpl=async(url,init)=>{if(h.calls.length===4)h.result[path+"/deployments?per_page=1&page=1"].deployments[0].versions[0].version_id=staged;return orig(url,init);};
+  r=await run(h);assert.equal(r.comparisonPerformed,false);assert.equal(h.calls.length,6);privacy(r);
+});
+test("invalid response, redirect, malformed envelope, overlarge result and thrown canary sanitized",async()=>{
+  for(const fetchImpl of [
+    async()=>{throw new Error("RAW_CANARY");},
+    async()=>new Response("RAW_CANARY",{status:302,headers:{location:"https://example.invalid/RAW_CANARY"}}),
+    async()=>Response.json({success:true,result:{RAW_CANARY:true},errors:[{message:"RAW_CANARY"}],messages:[]}),
+    async()=>new Response("RAW_CANARY"),
+    async()=>Response.json({success:true,result:{RAW_CANARY:"x".repeat(1048577)},errors:[],messages:[]})
+  ])await assert.rejects(mockRun({source,env,fetchImpl}),/^Error: Market diagnostic stopped; metadata unavailable or unverified\.$/);
+});
