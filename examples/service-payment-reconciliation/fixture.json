@@ -1,0 +1,52 @@
+{
+  "expected_recipient": "0x1111111111111111111111111111111111111111",
+  "as_of": "2026-12-29",
+  "sanctions_snapshot": {
+    "source_url": "https://example.invalid/synthetic-address-list",
+    "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "list_name": "Synthetic fixture only; not an actual sanctions list",
+    "published_on": "2026-12-18",
+    "address_scope": "evm_exact",
+    "addresses": ["0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+  },
+  "transfers": [
+    {
+      "transaction_hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "log_index": 0,
+      "chain_id": 8453,
+      "asset_contract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payer": "0x2222222222222222222222222222222222222222",
+      "recipient": "0x1111111111111111111111111111111111111111",
+      "amount_atomic": "10000",
+      "direction": "in",
+      "receipt_status": "success",
+      "observation_ref": "fixture-transfer-1"
+    },
+    {
+      "transaction_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "log_index": 0,
+      "chain_id": 8453,
+      "asset_contract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payer": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "recipient": "0x1111111111111111111111111111111111111111",
+      "amount_atomic": "10000",
+      "direction": "in",
+      "receipt_status": "success",
+      "observation_ref": "fixture-transfer-2"
+    }
+  ],
+  "deliveries": [
+    {
+      "transaction_hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "log_index": 0,
+      "chain_id": 8453,
+      "asset_contract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payer": "0x2222222222222222222222222222222222222222",
+      "recipient": "0x1111111111111111111111111111111111111111",
+      "amount_atomic": "10000",
+      "execution_id": "fixture-execution-1",
+      "delivery_status": "completed",
+      "delivery_evidence_ref": "fixture-delivery-1"
+    }
+  ]
+}

@@ -185,6 +185,65 @@ def validate_examples() -> None:
                 or actual.get("verified_missing_listings") is not None
             ):
                 raise SystemExit("EU watermark receipt differs from deterministic non-authorizing evidence")
+        elif path == ROOT / "examples" / "service-payment-reconciliation" / "fixture.json":
+            # Exercise the public read-only diagnostic through its CLI. The
+            # intentional review-required exit is part of the evidence contract.
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "reconcile_service_receipts.py"), str(path)],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            try:
+                report = json.loads(result.stdout)
+            except json.JSONDecodeError as exc:
+                raise SystemExit("Service payment fixture did not produce a JSON report") from exc
+            if (
+                result.returncode != 2
+                or report.get("status") != "review_required"
+                or report.get("human_review_required") is not True
+                or report.get("summary")
+                != {
+                    "delivery_record_count": 1,
+                    "exact_address_warning_count": 1,
+                    "incoming_record_count": 2,
+                    "matched_record_count": 1,
+                }
+                or report.get("transfers")
+                != [
+                    {
+                        "address_screening": {"roles": [], "status": "no_exact_match_in_supplied_snapshot"},
+                        "delivery_index": 0,
+                        "reasons": [],
+                        "status": "records_matched",
+                        "transfer_index": 0,
+                    },
+                    {
+                        "address_screening": {
+                            "roles": ["payer"],
+                            "status": "exact_address_match_in_supplied_snapshot",
+                        },
+                        "reasons": ["unmatched_transfer"],
+                        "status": "review_required",
+                        "transfer_index": 1,
+                    },
+                ]
+                or any(
+                    report.get(field) is not False
+                    for field in (
+                        "authorization_granted",
+                        "payout_authorized",
+                        "refund_authorized",
+                        "settlement_authorized",
+                    )
+                )
+                or any(
+                    report.get(field) != "not_assessed"
+                    for field in ("sanctions_aml", "identity", "source_of_funds", "revenue_recognition")
+                )
+            ):
+                raise SystemExit("Service payment fixture differs from expected non-authorizing evidence")
         elif path == ROOT / "examples" / "product-pilot" / "session-template.json":
             # Only a blank template belongs in public examples. Actual pilot
             # measurements, consent and participant mappings remain private.
