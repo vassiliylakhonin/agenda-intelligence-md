@@ -40,6 +40,8 @@ These are independently funded tests, not endorsements or proof of organic deman
 
 **Agent effect acceptance for CI/CD.** Check an agent's expected action result against a separately exported system-of-record observation; fail on missing, duplicate or mismatched evidence. [GitHub Action](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/.github/actions/effect-acceptance) · [Two-file contract](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/effect-acceptance-input) · [Reproducible Git case](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/git-effect-acceptance) · [Read the action verification case](https://agendamcp.dpdns.org/research/agent-effect-acceptance) · [Request an integration review](https://agendamcp.dpdns.org/work-with-vassiliy#mcp-a2a-review). This is evidence correlation, not execution or authorization.
 
+**[Authorization-to-effect evidence check (Zenodo DOI)](https://doi.org/10.5281/zenodo.25737516).** In 15 synthetic scenarios through pinned Vizier and Agenda source, Output Verification blocked 12 unsupported premature exactly-one-effect claims; all three matching cases still required human review. This is not a CapProof replication, production audit, or factuality certification.
+
 **Agent control assurance (offline reference).** Reconcile a declared operation manifest, SDK-verified synthetic authorization records and an independently exported SQLite effect window; review gaps and mismatches. [Run the example](examples/agent-control-assurance/). A bounded match is not a production completeness or safety certificate.
 
 [![PyPI](https://img.shields.io/pypi/v/agenda-intelligence-md)](https://pypi.org/project/agenda-intelligence-md/)
