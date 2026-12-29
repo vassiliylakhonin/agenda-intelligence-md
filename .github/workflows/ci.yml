@@ -242,6 +242,8 @@ jobs:
 
   worker:
     name: Cloudflare Worker tests
+    needs: archived-stage-proof
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -250,6 +252,12 @@ jobs:
         working-directory: deploy/cloudflare-worker
 
     steps:
+      - name: Require historical artifact verification to succeed
+        working-directory: .
+        env:
+          ARCHIVE_RESULT: ${{ needs.archived-stage-proof.result }}
+        run: test "$ARCHIVE_RESULT" = success
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
