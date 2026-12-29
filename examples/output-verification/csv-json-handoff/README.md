@@ -12,14 +12,15 @@ preflight, not a new hosted tool or a change to the MCP contract.
 From this directory:
 
 ```sh
-python3 preflight.py source.csv correct.json
+python3 preflight.py source.csv correct.json.txt
 # exit 3: hold_for_human_review
-python3 preflight.py source.csv missing.json
+python3 preflight.py source.csv missing.json.txt
 # exit 2: hold_for_repair
 ```
 
-Both examples are invented inventory records. The CLI emits a JSON object
-with local `review` and suggested claim/evidence `packet`; the latter fits the
+Both examples are invented inventory records. The `.json.txt` files contain raw
+JSON deliveries; only the `.packet.json` files are evidence-audit requests.
+The CLI emits a JSON object with local `review` and suggested claim/evidence `packet`; the latter fits the
 existing `agent_output_verification` request. Exit 2 means repair; exit 3
 means human review; incorrect CLI usage exits 64. Neither route authorizes
 release. The included packets can be tested offline at the actual MCP handler:

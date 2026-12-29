@@ -1,4 +1,5 @@
 """Exercise the local example's CLI and existing HTTP evidence contract."""
+
 import copy
 import json
 import subprocess
@@ -10,7 +11,7 @@ import pytest
 from agenda_intelligence import http_api
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "output-verification" / "csv-json-handoff"
-GOLD = json.loads((EXAMPLE / "correct.json").read_text(encoding="utf-8"))
+GOLD = json.loads((EXAMPLE / "correct.json.txt").read_text(encoding="utf-8"))
 
 
 def modified(field, value):
@@ -77,7 +78,7 @@ def test_invalid_source_is_held(tmp_path):
     source = tmp_path / "source.csv"
     source.write_text("sku,label,units,available\nX,a,2,true\nX,b,3,true\n", encoding="utf-8")
     run = subprocess.run(
-        [sys.executable, str(EXAMPLE / "preflight.py"), str(source), str(EXAMPLE / "correct.json")],
+        [sys.executable, str(EXAMPLE / "preflight.py"), str(source), str(EXAMPLE / "correct.json.txt")],
         capture_output=True,
         text=True,
         check=False,
