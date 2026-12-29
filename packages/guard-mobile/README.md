@@ -8,11 +8,12 @@ sign or transfer. No latency guarantee is established by the examples.
 ## Install
 
 ```sh
-npm install @agenda-intelligence/guard-mobile@1.4.2
+npm install @agenda-intelligence/guard-mobile@1.4.3
 ```
 
-Version 1.4.2 is published on npm and includes the fail-closed local fallback
-and unverified AML and velocity metadata protections.
+Versions 1.4.2 and later include the fail-closed local fallback and safeguards
+against unverified AML and velocity metadata. Version 1.4.3 updates the package
+documentation; runtime behavior is unchanged from 1.4.2.
 
 Requires Node 20+ or a host providing fetch, AbortController, structuredClone,
 TextEncoder/TextDecoder, atob/btoa and timers. Examples are tested in Node; no

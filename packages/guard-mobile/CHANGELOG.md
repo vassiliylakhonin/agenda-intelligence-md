@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3
+
+- Correct installation instructions and release status. Documentation-only; no runtime changes.
+
 ## 1.4.2 — 2026-12-29
 
 - Always require human review on non-rejected local fallback results, including when older configuration sets `failClosed` or `offlineFailClosed` to false. Local denylist matches remain rejection signals, not comprehensive sanctions screening.

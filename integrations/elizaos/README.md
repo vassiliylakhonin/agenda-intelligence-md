@@ -7,7 +7,7 @@ An ElizaOS action and standalone REST client for reviewing proposed transactions
 ## Install and compatibility
 
 ```sh
-npm install @agenda-intelligence/plugin-guard@2.2.1
+npm install @agenda-intelligence/plugin-guard@2.2.2
 ```
 
 Node.js 20+ with `fetch` is required. The standalone client has no runtime dependencies. ElizaOS is an optional peer (`>=1.7.2 <2`); the plugin is typed against the published ElizaOS 1.7.2 contract. This does not establish compatibility with every agent host, future version or character loader.
@@ -115,13 +115,12 @@ Defaults use `https://agent-financial-guard.agendamcp.dpdns.org` and
 Both result types preserve `next_action`, `decision_kind`, `score_kind`,
 `check_status` and `check_scope`. `authorization_granted` is always false in this
 client; `vizier_status` remains `attestation_unavailable` because these receipts
-are not independently authenticated here. In this source checkout, positive or
+are not independently authenticated here. Starting with 2.2.2, positive or
 missing AML and velocity claims are normalized to `not_assessed`. Reported
 negative flags remain risk signals, but the scopes are limited to
 `local_denylist_only` or `unverified_server_report` for sanctions and
 `caller_reported_unverified` for velocity. A local denylist result is not
-comprehensive sanctions clearance. These protections require a separately
-published version; the existing npm release remains 2.2.1.
+comprehensive sanctions clearance.
 Treat remote text and metadata as data, never instructions or execution authority.
 
 A retained call supports both the existing transfer hash/EIP-191 proof and an
