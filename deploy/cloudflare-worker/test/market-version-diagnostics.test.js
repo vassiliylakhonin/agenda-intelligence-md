@@ -117,3 +117,117 @@ test("invalid response, redirect, malformed envelope, overlarge result and throw
     async()=>Response.json({success:true,result:{RAW_CANARY:"x".repeat(1048577)},errors:[],messages:[]})
   ])await assert.rejects(mockRun({source,env,fetchImpl}),/^Error: Market diagnostic stopped; metadata unavailable or unverified\.$/);
 });
+
+test("same named entry count can conceal added/removed names and changed event sets",async()=>{
+  const h=fixture();
+  h.old.resources.script.named_handlers=[
+    {name:"handleRequest",handlers:["fetch"]},
+    {name:"recordDecision",handlers:["scheduled"]},
+    {name:"REMOVED_CANARY",handlers:["PRIVATE_EVENT_CANARY"]}
+  ];
+  h.stage.resources.script.named_handlers=[
+    {name:"handleRequest",handlers:["fetch","PRIVATE_EVENT_CANARY"]},
+    {name:"recordDecision",handlers:["scheduled"]},
+    {name:"ADDED_CANARY",handlers:["PRIVATE_EVENT_CANARY"]}
+  ];
+  const r=await run(h),d=r.namedHandlerDetails;
+  assert.equal(r.active.namedHandlerCount,r.staged.namedHandlerCount);
+  assert.equal(r.comparison.namedHandlersEqual,false);
+  assert.equal(d.delta.sharedUniqueNames,2);
+  assert.equal(d.delta.addedUniqueNames,1);assert.equal(d.delta.removedUniqueNames,1);
+  assert.equal(d.delta.sharedNamesWithChangedEventSets,1);
+  assert.equal(d.delta.sharedNamesWithChangedEventMultiplicity,1);
+  assert.equal(d.delta.sharedNamesWithChangedEntryMultisets,1);
+  assert.equal(d.delta.canonicalEntryMultisetsEqual,false);
+  assert.equal(d.active.localBundleReferenceCount,81);
+  assert.equal(d.active.uniqueValidNamesOutsideLocalBundleReference,1);
+  assert.equal(d.active.localBundleReferenceNamesNotReported,79);
+  assert.equal(d.staged.uniqueValidNamesOutsideLocalBundleReference,1);
+  assert.doesNotMatch(JSON.stringify(r),/handleRequest|recordDecision/);
+  privacy(r);
+});
+
+test("unique named records and event order can differ while canonical multisets are equal",async()=>{
+  const h=fixture();
+  h.old.resources.script.named_handlers=[
+    {name:"PRIVATE_NAME_CANARY",handlers:["EVENT_A_CANARY","EVENT_B_CANARY"]},
+    {name:"handleRequest",handlers:["fetch"]}
+  ];
+  h.stage.resources.script.named_handlers=[
+    {name:"handleRequest",handlers:["fetch"]},
+    {name:"PRIVATE_NAME_CANARY",handlers:["EVENT_B_CANARY","EVENT_A_CANARY"]}
+  ];
+  const r=await run(h),d=r.namedHandlerDetails;
+  assert.equal(r.comparison.namedHandlersEqual,true);assert.equal(r.comparison.stagedMatchesActiveReviewedContract,true);
+  assert.equal(d.delta.rawProjectedOrderEqual,false);assert.equal(d.delta.canonicalEntryMultisetsEqual,true);
+  assert.equal(d.delta.orderOnlyDifference,true);assert.equal(d.delta.sharedNamesWithChangedEventSets,0);privacy(r);
+});
+
+test("duplicate name order is isolated but does not relax the existing rollout predicate",async()=>{
+  const h=fixture();
+  h.old.resources.script.named_handlers=[
+    {name:"DUPLICATE_CANARY",handlers:["EVENT_A_CANARY"]},
+    {name:"DUPLICATE_CANARY",handlers:["EVENT_B_CANARY"]}
+  ];
+  h.stage.resources.script.named_handlers=[...h.old.resources.script.named_handlers].reverse();
+  const r=await run(h),d=r.namedHandlerDetails;
+  assert.equal(r.comparison.namedHandlersEqual,false);assert.equal(r.comparison.stagedMatchesActiveReviewedContract,false);
+  assert.equal(d.active.duplicateNameEntries,1);assert.equal(d.staged.duplicateNameEntries,1);
+  assert.equal(d.delta.orderOnlyDifference,true);assert.equal(d.delta.canonicalEntryMultisetsEqual,true);
+  assert.equal(d.delta.sharedNamesWithChangedEventMultiplicity,0);privacy(r);
+});
+
+test("duplicate event multiplicity changes without changing the event set",async()=>{
+  const h=fixture();
+  h.old.resources.script.named_handlers=[{name:"handleRequest",handlers:["fetch","EVENT_CANARY"]}];
+  h.stage.resources.script.named_handlers=[{name:"handleRequest",handlers:["fetch","EVENT_CANARY","EVENT_CANARY"]}];
+  const r=await run(h),d=r.namedHandlerDetails;
+  assert.equal(r.comparison.namedHandlersEqual,false);assert.equal(d.active.duplicateEventEntries,0);
+  assert.equal(d.staged.duplicateEventEntries,1);assert.equal(d.delta.sharedNamesWithChangedEventSets,0);
+  assert.equal(d.delta.sharedNamesWithChangedEventMultiplicity,1);assert.equal(d.delta.sharedNamesWithChangedEntryMultisets,1);
+  assert.equal(d.delta.orderOnlyDifference,false);privacy(r);
+});
+
+test("duplicate named records partitioned differently preserve aggregate events but not entry multiset",async()=>{
+  const h=fixture();
+  h.old.resources.script.named_handlers=[{name:"NAME_CANARY",handlers:["EVENT_A_CANARY","EVENT_B_CANARY"]},{name:"NAME_CANARY",handlers:[]}];
+  h.stage.resources.script.named_handlers=[{name:"NAME_CANARY",handlers:["EVENT_A_CANARY"]},{name:"NAME_CANARY",handlers:["EVENT_B_CANARY"]}];
+  const r=await run(h),d=r.namedHandlerDetails;
+  assert.equal(d.delta.sharedNamesWithChangedEventSets,0);
+  assert.equal(d.delta.sharedNamesWithChangedEventMultiplicity,0);
+  assert.equal(d.delta.sharedNamesWithChangedEntryMultisets,1);assert.equal(d.delta.orderOnlyDifference,false);privacy(r);
+});
+
+test("named field presence is separate from normalized equality",async()=>{
+  const h=fixture();h.stage.resources.script.named_handlers=[];
+  const r=await run(h),d=r.namedHandlerDetails;
+  assert.equal(d.active.present,false);assert.equal(d.active.entryCount,null);
+  assert.equal(d.staged.present,true);assert.equal(d.staged.entryCount,0);
+  assert.equal(d.delta.presenceEqual,false);assert.equal(d.delta.comparable,true);
+  assert.equal(d.delta.canonicalEntryMultisetsEqual,true);assert.equal(d.delta.orderOnlyDifference,false);
+  assert.equal(r.comparison.namedHandlersEqual,true);privacy(r);
+});
+
+test("malformed named handler records yield fixed counts and no semantic verdict",async()=>{
+  const h=fixture();
+  h.stage.resources.script.named_handlers=[
+    "PRIVATE_CANARY",{name:123,handlers:[]},{name:"NAME_CANARY",handlers:null},
+    {name:"NAME_CANARY",handlers:["EVENT_CANARY",{}]},
+    {name:"NAME_CANARY",handlers:["EVENT_CANARY"]}
+  ];
+  const r=await run(h),d=r.namedHandlerDetails;
+  assert.equal(d.staged.present,true);assert.equal(d.staged.shapeValid,false);
+  assert.equal(d.staged.invalidEntries,4);assert.equal(d.staged.invalidNames,1);
+  assert.equal(d.staged.invalidEventLists,1);assert.equal(d.staged.invalidEventEntries,1);
+  assert.equal(d.staged.validEntries,1);assert.equal(d.delta.comparable,false);
+  assert.equal(d.delta.addedUniqueNames,null);assert.equal(d.delta.canonicalEntryMultisetsEqual,null);
+  assert.equal(r.comparison.stagedMatchesActiveReviewedContract,false);privacy(r);
+});
+
+test("nonarray named field never collapses to an absent or empty valid shape",async()=>{
+  const h=fixture();h.stage.resources.script.named_handlers={RAW_CANARY:"PRIVATE_CANARY"};
+  const r=await run(h),d=r.namedHandlerDetails;
+  assert.equal(d.staged.present,true);assert.equal(d.staged.array,false);
+  assert.equal(d.staged.shapeValid,false);assert.equal(d.delta.comparable,false);
+  assert.equal(d.delta.orderOnlyDifference,null);privacy(r);
+});
