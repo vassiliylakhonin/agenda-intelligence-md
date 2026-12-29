@@ -1,0 +1,26 @@
+{
+  "claims": [
+    {
+      "claim": "Local synthetic comparison found no contract discrepancies.",
+      "claim_id": "delivery-complete",
+      "evidence_ids": [
+        "local-result"
+      ],
+      "support_level": "direct",
+      "supporting_quotes": [
+        {
+          "evidence_id": "local-result",
+          "quote": "Local synthetic comparison found no contract discrepancies."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "content": "Local synthetic comparison found no contract discrepancies.",
+      "evidence_id": "local-result",
+      "name": "Caller-supplied local synthetic check",
+      "source_type": "company_material"
+    }
+  ]
+}

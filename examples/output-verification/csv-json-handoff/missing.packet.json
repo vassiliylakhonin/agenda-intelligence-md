@@ -1,0 +1,10 @@
+{
+  "claims": [
+    {
+      "claim": "The delivery passes the local contract.",
+      "claim_id": "delivery-complete",
+      "support_level": "unsupported"
+    }
+  ],
+  "evidence": []
+}

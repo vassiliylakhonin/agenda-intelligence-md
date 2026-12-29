@@ -76,6 +76,14 @@ repair queue with source references and exact differences. It does not
 extract arbitrary text or verify source authenticity. No wallet, hosted
 evaluation or upload is needed.
 
+## CSV-to-JSON delivery handoff (offline)
+
+For an agent converting a CSV into JSON, use the
+[synthetic delivery preflight](csv-json-handoff/README.md) to detect exact
+contract discrepancies locally, then prepare claims/evidence for the existing
+Output Verification gate. The remote gate does not itself compare raw files;
+both the local comparison and the evidence review still require human approval.
+
 ## First hosted MCP check without a wallet
 
 Follow the [native MCP trial walkthrough](../../docs/deployment/output-evaluation-receipts.md#first-hosted-mcp-check-without-a-wallet)

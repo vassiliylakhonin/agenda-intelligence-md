@@ -1,0 +1,4 @@
+sku,label,units,available
+A-001,"Tea, green",4,true
+A-002,"Glass ""large""",0,false
+A-003,Crème,19,true
