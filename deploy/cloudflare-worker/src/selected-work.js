@@ -55,7 +55,9 @@ export function selectedWorkHtml(origin,escapeHtml,contactEmail) {
 }
 
 export function selectedWorkGuide(origin) {
-  return '\n- [Vassiliy Lakhonin: selected research and assurance work]('+origin+SELECTED_WORK_PATH+') — evidence-led programme management, public AI assurance samples and infrastructure research; employment and scoped desk-research inquiries.\n';
+  return '\n- [Vassiliy Lakhonin: selected research and assurance work]('+origin+SELECTED_WORK_PATH+') — evidence-led programme management, public AI assurance samples and infrastructure research; employment and scoped desk-research inquiries.\n'
+    + '- [External synthetic checker evaluation]('+origin+'/research/agent-effect-acceptance#independent-synthetic-check) — Sealsmith Verify reported PASS on 188 standalone synthetic cases; our independent offline replay matched 188/188 expected classifications in each of two runs. Not a hosted service evaluation or production audit.\n'
+    + '- [CSV-to-JSON delivery handoff](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/main/examples/output-verification/csv-json-handoff) — local synthetic preflight and claim/evidence review, not a hosted document-comparison tool; human review required.\n';
 }
 export function selectedWorkCatalog(origin,host) {
   return {identifier:'urn:air:'+host+':artifact:selected-research-assurance-work',displayName:TITLE,type:'text/html',url:origin+SELECTED_WORK_PATH,description:DESCRIPTION,
