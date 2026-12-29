@@ -1,0 +1,90 @@
+name: Remaining exact reviewed staged activation (protected manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact owner-reviewed main commit SHA
+        required: true
+        type: string
+      confirmed_target:
+        description: One reviewed Worker only (sequential activation)
+        required: true
+        type: choice
+        options:
+          - critical-minerals-due-diligence
+          - dual-use-technology-export
+          - m2m-escrow-arbiter
+      confirmed_stage:
+        description: Exact reviewed inactive staged version UUID (not a prefix)
+        required: true
+        type: string
+      confirm_activation:
+        description: Explicitly authorize activation of only the reviewed staged version at 100 percent
+        required: true
+        type: boolean
+        default: false
+      exclusive_change_window:
+        description: Confirm no other actor or dashboard will alter this Worker until verification finishes
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: existing-worker-fleet-production
+  cancel-in-progress: false
+
+jobs:
+  activate:
+    if: github.run_attempt == '1' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md' && inputs.confirm_activation && inputs.exclusive_change_window && ((inputs.confirmed_target == 'critical-minerals-due-diligence' && inputs.confirmed_stage == '97b9981f-75e8-4f12-a566-7d689561a83d') || (inputs.confirmed_target == 'dual-use-technology-export' && inputs.confirmed_stage == 'ccae2550-a17f-4d99-aa92-5389783ccac8') || (inputs.confirmed_target == 'm2m-escrow-arbiter' && inputs.confirmed_stage == '6308a8ae-9490-4490-9848-3df2bba7f7b8'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: agent-output-verification-production
+    defaults:
+      run:
+        working-directory: deploy/cloudflare-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Verify immutable source and credential-free tests
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          node --input-type=module -e 'import {execFileSync} from "node:child_process"; import {assertPinnedInputs} from "./scripts/remaining-stage-byte-proof.js"; assertPinnedInputs(args=>execFileSync("/usr/bin/git",args,{encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim())'
+          npm ci --no-audit --no-fund
+          node --test test/four-worker-version-stage.test.js test/remaining-stage-byte-proof.test.js test/remaining-exact-stage-activation.test.js
+          test -z "$(git status --porcelain)"
+      - name: Mint fresh existing worker-scoped principal-signed grant
+        env:
+          CONFIRMED_TARGET: ${{ inputs.confirmed_target }}
+          VIZIER_DELEGATION_SIGNING_KEY: ${{ secrets.VIZIER_DELEGATION_SIGNING_KEY }}
+        run: node scripts/mint-deploy-grant.js --out "$RUNNER_TEMP/vizier-remaining-exact-activation.jws" --env "$CONFIRMED_TARGET"
+      - name: Reverify exact staged bytes, metadata and fresh authorization before single activation
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          CONFIRMED_TARGET: ${{ inputs.confirmed_target }}
+          CONFIRMED_STAGE: ${{ inputs.confirmed_stage }}
+          CONFIRM_ACTIVATION: ${{ inputs.confirm_activation }}
+          EXCLUSIVE_CHANGE_WINDOW: ${{ inputs.exclusive_change_window }}
+          VIZIER_API_KEY: ${{ secrets.VIZIER_API_KEY }}
+          VIZIER_DEPLOY_GRANT_FILE: ${{ runner.temp }}/vizier-remaining-exact-activation.jws
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/remaining-exact-stage-activation.js
+      - name: Remove delegation token
+        if: always()
+        run: rm -f "$RUNNER_TEMP/vizier-remaining-exact-activation.jws"
+
