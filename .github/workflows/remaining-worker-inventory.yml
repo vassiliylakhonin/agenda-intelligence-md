@@ -1,0 +1,57 @@
+name: Remaining Worker inventory (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact owner-reviewed main commit SHA
+        required: true
+        type: string
+      confirm_read_only:
+        description: Confirm read-only inventory of the four fixed reviewed Workers
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: existing-worker-fleet-production
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    if: github.run_attempt == '1' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md' && inputs.confirm_read_only
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: agent-output-verification-production
+    defaults:
+      run:
+        working-directory: deploy/cloudflare-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Verify immutable main and run credential-free tests
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          node --test test/remaining-worker-inventory.test.js
+          test -z "$(git status --porcelain)"
+      - name: Inventory only the fixed reviewed Workers using GET
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          CONFIRM_READ_ONLY: ${{ inputs.confirm_read_only }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/remaining-worker-inventory.js
