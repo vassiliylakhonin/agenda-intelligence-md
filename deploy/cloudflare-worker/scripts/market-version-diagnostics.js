@@ -108,6 +108,92 @@ const LOCAL_BUNDLE_REFERENCE = new Set([
   "triageForText","usageStats","verificationStatus","verifyAssistantWithVizier","verifyCriticalMineralsWithVizier",
   "verifyDualUseWithVizier","verifyGatewayWithVizier","verifyMiddleCorridorWithVizier"
 ]);
+// Fixed public labels, not an attempt to interpret arbitrary remote strings.
+// Cloudflare documents these event/entrypoint names in:
+// https://developers.cloudflare.com/workers/runtime-apis/handlers/
+// https://developers.cloudflare.com/durable-objects/api/base/
+// https://developers.cloudflare.com/cf/projects/cloudflare-config/
+// https://developers.cloudflare.com/workflows/get-started/guide/
+// Standard JS property labels and own property keys reviewed in the public
+// local export source are kept separate: seeing one in named_handlers is
+// metadata evidence, not proof of an externally callable event.
+const DOCUMENTED_EVENT_LABELS = [
+  "alarm","connect","email","fetch","queue","run","scheduled","tail","tailStream",
+  "webSocketMessage","webSocketClose","webSocketError"
+];
+const STANDARD_JS_PROPERTY_LABELS = [
+  "length","name","prototype","arguments","caller","constructor","apply","bind","call",
+  "toString","valueOf","toLocaleString","hasOwnProperty","isPrototypeOf","propertyIsEnumerable",
+  "__proto__","__defineGetter__","__defineSetter__","__lookupGetter__","__lookupSetter__"
+];
+const PUBLIC_SOURCE_PROPERTY_LABELS = new Map([
+  ["PRE_ACTION_CHECK_GUIDE",["title","schema","required","example"]],
+  ["DECISION_POLICIES_LIST_GUIDE",["title","schema","required","exampleNote","example"]],
+  ["DECISION_VERIFY_GUIDE",["title","schema","required","exampleNote","example"]],
+  ["CIS_BATCH_GUIDE",["title","schema","required","example"]],
+  ["GATE_REQUEST_GUIDES",[
+    "corridor_bankability","cis_secondary_sanctions","agentic_interaction_trust","agent_output_verification",
+    "gulf_maritime_exposure","kazakhstan_market_entry_readiness","kazakhstan","critical_minerals_due_diligence",
+    "dual_use_technology_export","agent_financial_guard","m2m_escrow_arbiter"
+  ]],
+  ["DIRECT_V1_ROUTES",[
+    "/v1/middle-corridor/deal-risk","/v1/cis-secondary-sanctions/exposure/batch","/v1/cis-secondary-sanctions/exposure",
+    "/v1/agentic-interaction/trust","/v1/gulf-maritime/exposure","/v1/market-entry/readiness",
+    "/v1/agent-output/verification","/v1/agent-output/pre-action-check","/v1/critical-minerals/due-diligence",
+    "/v1/agent-financial/pre-sign-check","/v1/m2m-escrow/evaluate-dispute","/v1/dual-use/technology-export","/v1/dual-use/screen"
+  ]]
+]);
+function labelEvents(events,exportLabel){
+  const counts=new Map();
+  for(const event of events)counts.set(event,(counts.get(event)??0)+1);
+  // Iterate static labels, never remote values. Emit only those literals from
+  // the allowlist, plus counts. Any unrecognized value (including a canary
+  // crafted to resemble a property or event) remains a count, not a hash.
+  const used=new Set();
+  function bucket(labels){
+    const out=[];
+    for(const label of labels){
+      if(!used.has(label)&&counts.has(label)){
+        out.push({label,count:counts.get(label)});used.add(label);
+      }
+    }
+    return out;
+  }
+  const documentedEvents=bucket(DOCUMENTED_EVENT_LABELS);
+  const sourcePropertyLabels=bucket(PUBLIC_SOURCE_PROPERTY_LABELS.get(exportLabel)??[]);
+  const standardJsPropertyLabels=bucket(STANDARD_JS_PROPERTY_LABELS);
+  const unknown=[...counts].filter(([key])=>!used.has(key));
+  return {eventCount:events.length,documentedEvents,sourcePropertyLabels,standardJsPropertyLabels,
+    unknownUniqueCount:unknown.length,unknownEventCount:unknown.reduce((sum,[,count])=>sum+count,0)};
+}
+function singleReviewedNamedChange(a,b,delta,changedNames,otherReviewedContractMatches){
+  if(!otherReviewedContractMatches)return {reported:false,reason:"other_reviewed_metadata_differs"};
+  // Only the already reviewed incident shape (80 names all from our 81 local
+  // public exports, no duplicates, no name changes, exactly one changed event
+  // set/entry) permits a literal public label to be selected. Any other
+  // shape is still represented by the previous aggregate diagnostics.
+  const eligible=delta.comparable&&a.report.present&&b.report.present&&
+    a.report.entryCount===80&&b.report.entryCount===80&&delta.sharedUniqueNames===80&&
+    delta.addedUniqueNames===0&&delta.removedUniqueNames===0&&
+    a.report.uniqueValidNamesOutsideLocalBundleReference===0&&b.report.uniqueValidNamesOutsideLocalBundleReference===0&&
+    a.report.duplicateNameEntries===0&&b.report.duplicateNameEntries===0&&
+    a.report.duplicateEventEntries===0&&b.report.duplicateEventEntries===0&&
+    delta.sharedNamesWithChangedEventSets===1&&delta.sharedNamesWithChangedEventMultiplicity===1&&
+    delta.sharedNamesWithChangedEntryMultisets===1&&changedNames.length===1;
+  if(!eligible)return {reported:false,reason:"not_reviewed_single_change_shape"};
+  // Explicitly select the literal from the checked-in local list. The raw
+  // remote string itself is not returned even when it equals this label.
+  const exportLabel=[...LOCAL_BUNDLE_REFERENCE].find(label=>label===changedNames[0]);
+  if(exportLabel===undefined)return {reported:false,reason:"not_reviewed_public_export"};
+  const active=a.byName.get(exportLabel)[0],staged=b.byName.get(exportLabel)[0];
+  const activeSet=new Set(active),stagedSet=new Set(staged);
+  const before=labelEvents(active,exportLabel),after=labelEvents(staged,exportLabel);
+  const removed=labelEvents(active.filter(event=>!stagedSet.has(event)),exportLabel);
+  const added=labelEvents(staged.filter(event=>!activeSet.has(event)),exportLabel);
+  return {reported:true,exportLabel,before,after,added,removed,
+    allChangedLabelsRecognized:added.unknownEventCount===0&&removed.unknownEventCount===0,
+    allBeforeAfterLabelsRecognized:before.unknownEventCount===0&&after.unknownEventCount===0};
+}
 function namedSummary(script){
   const present=record(script)&&own(script,"named_handlers"), value=script?.named_handlers;
   const array=Array.isArray(value), rows=array?value:[];
@@ -141,7 +227,7 @@ function namedSummary(script){
     localBundleReferenceNamesNotReported:[...LOCAL_BUNDLE_REFERENCE].filter(n=>!byName.has(n)).length};
   return {report,shapeValid,byName,projection};
 }
-function namedDelta(active,staged){
+function namedDelta(active,staged,otherReviewedContractMatches){
   const a=namedSummary(active),b=namedSummary(staged);
   const comparable=a.shapeValid&&b.shapeValid;
   const delta={comparable,presenceEqual:a.report.present===b.report.present,
@@ -150,6 +236,7 @@ function namedDelta(active,staged){
     sharedNamesWithChangedEventSets:null,sharedNamesWithChangedEventMultiplicity:null,
     sharedNamesWithChangedEntryMultisets:null,
     rawProjectedOrderEqual:null,canonicalEntryMultisetsEqual:null,orderOnlyDifference:null};
+  const changedNames=[];
   if(comparable){
     const an=[...a.byName.keys()],bn=[...b.byName.keys()],shared=an.filter(n=>b.byName.has(n));
     delta.sharedUniqueNames=shared.length;
@@ -159,7 +246,7 @@ function namedDelta(active,staged){
     for(const n of shared){
       const x=a.byName.get(n),y=b.byName.get(n);
       const xm=x.flat().sort(),ym=y.flat().sort();
-      if(!equal([...new Set(xm)],[...new Set(ym)]))changedSets++;
+      if(!equal([...new Set(xm)],[...new Set(ym)])){changedSets++;changedNames.push(n);}
       if(!equal(xm,ym))changedMultiplicity++;
       if(!equal(x.map(stable).sort(),y.map(stable).sort()))changedEntries++;
     }
@@ -170,7 +257,7 @@ function namedDelta(active,staged){
     delta.canonicalEntryMultisetsEqual=delta.addedUniqueNames===0&&delta.removedUniqueNames===0&&changedEntries===0;
     delta.orderOnlyDifference=delta.presenceEqual&&delta.canonicalEntryMultisetsEqual&&!delta.rawProjectedOrderEqual;
   }
-  return {active:a.report,staged:b.report,delta};
+  return {active:a.report,staged:b.report,delta,singleReviewedChange:singleReviewedNamedChange(a,b,delta,changedNames,otherReviewedContractMatches)};
 }
 function analyzeVersion(v,version,expected){
   const resources=v?.resources,runtime=resources?.script_runtime,script=resources?.script;
@@ -202,7 +289,8 @@ function compareVersions(active,staged,source){
   const runtimeFieldEqual=Object.fromEntries(RUNTIME_KEYS.map(k=>[k,a.normalizedRuntime!==null&&b.normalizedRuntime!==null&&equal(a.normalizedRuntime[k],b.normalizedRuntime[k])]));
   const runtimeEqual=equal(a.normalizedRuntime,b.normalizedRuntime);
   const handlersEqual=equal(a.normalizedHandlers,b.normalizedHandlers),namedHandlersEqual=equal(a.normalizedNamed,b.normalizedNamed);
-  return {active:a.report,staged:b.report,namedHandlerDetails:namedDelta(active?.resources?.script,staged?.resources?.script),comparison:{activeShapeMatches:a.shapeOk,stagedShapeMatches:b.shapeOk,secretDescriptorSetsEqual,
+  return {active:a.report,staged:b.report,namedHandlerDetails:namedDelta(active?.resources?.script,staged?.resources?.script,
+    a.shapeOk&&b.shapeOk&&secretDescriptorSetsEqual&&runtimeEqual&&handlersEqual),comparison:{activeShapeMatches:a.shapeOk,stagedShapeMatches:b.shapeOk,secretDescriptorSetsEqual,
     runtimeFieldEqual,runtimeEqual,handlersEqual,namedHandlersEqual,
     stagedMatchesActiveReviewedContract:a.shapeOk&&b.shapeOk&&secretDescriptorSetsEqual&&runtimeEqual&&handlersEqual&&namedHandlersEqual}};
 }
