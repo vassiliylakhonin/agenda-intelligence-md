@@ -75,7 +75,7 @@ function fixture(){
     ["/workers/"+worker]:{name:worker,observability:{enabled:true,head_sampling_rate:1,redact_query_string:false,logs:{enabled:true,invocation_logs:true,persist:true,head_sampling_rate:1},traces:{enabled:false}},logpush:false,tail_consumers:[]},
     ["/services/"+worker]:{default_environment:{environment:"production",script:{tags:["fixture","cf:service=agenda-intelligence-a2a","cf:environment="+target]}}}
   };
-  const calls=[],h={data,calls,gate:null,post:null,onGate:null,onPost:null};
+  const calls=[],h={data,calls,waits:[],gate:null,post:null,onGate:null,onPost:null};
   h.fetchImpl=async(url,init)=>{
     calls.push({url,method:init.method});
     assert.equal(init.redirect,"error");
@@ -104,7 +104,7 @@ function fixture(){
   };
   return h;
 }
-const execute=h=>run({source,env:{...env,...dispatch},commit:COMMIT,grant,apiKey,fetchImpl:h.fetchImpl});
+const execute=h=>run({source,env:{...env,...dispatch},commit:COMMIT,grant,apiKey,fetchImpl:h.fetchImpl,sleep:async(ms)=>{h.waits.push(ms);if(h.onWait)h.onWait(ms,h);}});
 const writes=h=>h.calls.filter(x=>x.method==="POST"&&x.url!==VIZIER);
 const postCount=h=>h.calls.filter(x=>x.method==="POST").length;
 test("exact immutable workflow/owner confirmation and exact hashed request parameters",()=>{
@@ -219,7 +219,7 @@ test("fresh receipt annotation must be independently read from exact deployment;
     };
     await assert.rejects(execute(h),/outcome unconfirmed; inspect read-only deployment history, do not retry/);
     assert.equal(writes(h).length,1);
-    assert.equal(h.calls.filter(x=>x.method==="GET"&&x.url.endsWith("/deployments/"+NEW_DEPLOY)).length,mode==="ack-conflicting"?0:1);
+    assert.equal(h.calls.filter(x=>x.method==="GET"&&x.url.endsWith("/deployments/"+NEW_DEPLOY)).length,mode==="ack-conflicting"?0:mode==="absent"?6:1);
   }
 });
 
@@ -328,6 +328,94 @@ test("fully annotated deployment list is accepted without detail; conflicting li
     assert.equal(h.calls.filter(x=>x.method==="GET"&&x.url.endsWith("/deployments/"+NEW_DEPLOY)).length,0);
   }
 });
+
+test("post-read lag resolves exact predecessor then one new deployment, without another POST",async()=>{
+  const h=fixture();
+  h.onPost=h=>Response.json({success:true,errors:[],messages:[],result:{id:NEW_DEPLOY}});
+  h.onWait=(ms,h)=>{
+    if(ms===2000){
+      const d={id:NEW_DEPLOY,strategy:"percentage",versions:[{version_id:STAGED,percentage:100}],source:"api",created_on:new Date().toISOString(),annotations:h.post.annotations};
+      h.data[script+"/deployments?per_page=1&page=1"]={deployments:[d]};
+    }
+  };
+  const r=await execute(h);
+  assert.equal(r.status,"exact_reviewed_stage_activated");
+  assert.equal(r.createAcknowledgment,"unconfirmed");
+  assert.equal(r.readOnlyObservationAttempts,3);
+  assert.deepEqual(h.waits,[1000,2000]);assert.equal(writes(h).length,1);
+  assert.equal(postCount(h),2);
+});
+test("single attempted write with prolonged stale predecessor exits with allowlisted reason and bounded GET delays",async()=>{
+  const h=fixture();h.onPost=()=>{throw Error("RAW_CANARY");};
+  await assert.rejects(execute(h),e=>e.reason==="predecessor_still_visible"&&/outcome unconfirmed/.test(e.message)&&!e.message.includes("CANARY"));
+  assert.deepEqual(h.waits,[1000,2000,4000,8000,12000]);
+  assert.equal(writes(h).length,1);assert.equal(postCount(h),2);
+});
+test("partial ACK does not weaken exact receipt or stable configuration",async()=>{
+  for(const ack of [null,{}, {id:NEW_DEPLOY}, {strategy:"percentage",versions:[{version_id:STAGED,percentage:100}],annotations:null}]){
+    const h=fixture();
+    h.onPost=h=>{
+      const d={id:NEW_DEPLOY,strategy:"percentage",versions:[{version_id:STAGED,percentage:100}],source:"api",created_on:new Date().toISOString(),annotations:h.post.annotations};
+      h.data[script+"/deployments?per_page=1&page=1"]={deployments:[d]};
+      return Response.json({success:true,errors:[],messages:[],result:ack});
+    };
+    const r=await execute(h);assert.equal(r.status,"exact_reviewed_stage_activated");assert.equal(r.createAcknowledgment,"unconfirmed");
+    assert.equal(r.readOnlyObservationAttempts,1);assert.equal(writes(h).length,1);assert.deepEqual(h.waits,[]);
+  }
+});
+test("contradictory ACK or provider state stops immediately despite successful later state",async()=>{
+ for(const mode of ["ack_wrong_id","ack_wrong_receipt","unexpected_active","latest_changed","receipt_wrong"]){
+   const h=fixture(),other="44444444-4444-4444-8444-444444444444";
+   h.onPost=h=>{
+     const d={id:NEW_DEPLOY,strategy:"percentage",versions:[{version_id:STAGED,percentage:100}],source:"api",created_on:new Date().toISOString(),annotations:h.post.annotations};
+     const reply={id:NEW_DEPLOY,strategy:"percentage",versions:[{version_id:STAGED,percentage:100}]};
+     if(mode==="ack_wrong_id")reply.id=other;
+     if(mode==="ack_wrong_receipt")reply.annotations={"workers/message":"RAW_CANARY"};
+     if(mode==="unexpected_active")d.versions=[{version_id:other,percentage:100}];
+     if(mode==="latest_changed")h.data[script+"/versions?per_page=1&page=1"].items=[{id:other}];
+     if(mode==="receipt_wrong")d.annotations={"workers/message":"RAW_CANARY"};
+     h.data[script+"/deployments?per_page=1&page=1"]={deployments:[d]};
+     return Response.json({success:true,errors:[],messages:[],result:reply});
+   };
+   await assert.rejects(execute(h),e=>["post_ack_id_conflict","post_ack_conflict","unexpected_active_deployment","latest_version_changed","receipt_conflict"].includes(e.reason));
+   assert.equal(writes(h).length,1);assert.deepEqual(h.waits,[]);
+ }
+});
+test("temporary unavailable GET and absent fresh annotation reconcile only once exact evidence arrives",async()=>{
+  const h=fixture(),path=script+"/deployments?per_page=1&page=1";
+  h.onPost=h=>{
+    const d={id:NEW_DEPLOY,strategy:"percentage",versions:[{version_id:STAGED,percentage:100}]};
+    h.data[path]={deployments:[d]};
+    h.data[script+"/deployments/"+NEW_DEPLOY]={...d,source:"api",created_on:new Date().toISOString()};
+    return Response.json({success:true,errors:[],messages:[],result:d});
+  };
+  const orig=h.fetchImpl;let blocked=false;
+  h.fetchImpl=async(url,init)=>{
+    if(h.post&&!blocked&&init.method==="GET"&&url.endsWith(path)){blocked=true;return new Response("bad",{status:503});}
+    return orig(url,init);
+  };
+  h.onWait=(ms,h)=>{
+    if(ms===2000)h.data[script+"/deployments/"+NEW_DEPLOY].annotations=h.post.annotations;
+  };
+  const r=await execute(h);assert.equal(r.status,"exact_reviewed_stage_activated");assert.equal(r.readOnlyObservationAttempts,3);
+  assert.deepEqual(h.waits,[1000,2000]);assert.equal(writes(h).length,1);
+});
+test("replacement after observing candidate ID fails closed even with same exact receipt",async()=>{
+  const h=fixture(),other="44444444-4444-4444-8444-444444444444",path=script+"/deployments?per_page=1&page=1";
+  h.onPost=h=>{
+    const d={id:NEW_DEPLOY,strategy:"percentage",versions:[{version_id:STAGED,percentage:100}]};
+    h.data[path]={deployments:[d]};
+    h.data[script+"/deployments/"+NEW_DEPLOY]={...d,source:"api",created_on:new Date().toISOString()};
+    return Response.json({success:true,errors:[],messages:[],result:{}});
+  };
+  h.onWait=(_,h)=>{
+    const d={id:other,strategy:"percentage",versions:[{version_id:STAGED,percentage:100}],source:"api",created_on:new Date().toISOString(),annotations:h.post.annotations};
+    h.data[path]={deployments:[d]};
+  };
+  await assert.rejects(execute(h),e=>e.reason==="observed_deployment_changed");
+  assert.equal(writes(h).length,1);assert.deepEqual(h.waits,[1000]);
+});
+
 }
 test("reject unreviewed target",()=>{for(const name of ["cis-secondary-sanctions","market-entry","output",undefined,"__proto__"])assert.throws(()=>createRemainingActivation(name),/stopped before mutation/);});
 

@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { createDeployRequest, validateVizierResponse, canonicalize, requestHash,
   readDeploymentGrant, readVizierCredential } from "./vizier-gated-deploy.js";
 import { createFourStageAdapter } from "./four-worker-version-stage.js";
@@ -59,7 +60,28 @@ const equal=(a,b)=>canonicalize(a)===canonicalize(b);
 const sha=x=>createHash("sha256").update(x).digest("hex");
 const STOP="Remaining exact-stage activation stopped before mutation.";
 const UNKNOWN="Remaining activation outcome unconfirmed; inspect read-only deployment history, do not retry.";
-const stop=()=>Error(STOP),unknown=()=>Error(UNKNOWN);
+const stop=()=>Error(STOP);
+const REASONS=new Set(["post_ack_conflict","post_ack_id_conflict","latest_version_changed","unexpected_active_deployment",
+  "receipt_conflict","observed_deployment_changed","post_read_unavailable","predecessor_still_visible","receipt_not_yet_visible","post_read_exhausted"]);
+const unknown=(reason="post_read_exhausted")=>Object.assign(Error(UNKNOWN),{reason:REASONS.has(reason)?reason:"post_read_exhausted"});
+const pending=(reason)=>Object.assign(Error("Read-only observation incomplete."),{pending:reason});
+const pendingReasons=new Set(["post_read_unavailable","predecessor_still_visible","receipt_not_yet_visible"]);
+const safeReason=e=>e?.message===UNKNOWN&&REASONS.has(e.reason)?e.reason:"post_read_exhausted";
+const afterWriteReadDelays=Object.freeze([0,1000,2000,4000,8000,12000]);
+const present=x=>x!==undefined&&x!==null;
+function validCreated(value,receiptTime,now){
+  const created=Date.parse(value);
+  return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value)&&Number.isFinite(created)&&created>=receiptTime-5000&&created<=now()+5000;
+}
+function receiptConflicts(p,receiptId,receiptTime,now){
+  return (present(p?.source)&&p.source!=="api")||
+    (present(p?.annotations)&&!record(p.annotations))||
+    (present(p?.annotations?.["workers/message"])&&p.annotations["workers/message"]!==activationMessage(receiptId))||
+    (present(p?.created_on)&&!validCreated(p.created_on,receiptTime,now));
+}
+function receiptComplete(p,receiptId,receiptTime,now){
+  return p?.source==="api"&&p.annotations?.["workers/message"]===activationMessage(receiptId)&&validCreated(p.created_on,receiptTime,now);
+}
 const activationMessage=id=>"Vizier ALLOW receipt "+id+" activate reviewed staged version";
 const exactDeployment=(p,id)=>record(p)&&p.id===id&&p.strategy==="percentage"&&Array.isArray(p.versions)&&p.versions.length===1&&p.versions[0]?.version_id===STAGED&&p.versions[0]?.percentage===100;
 
@@ -105,7 +127,7 @@ function client(env,fetchImpl){
   // Official documented Create Worker Deployment endpoint; no force or
   // synchronization flags, no version upload, no configuration endpoint.
   // https://developers.cloudflare.com/api/workers/deployments/methods/create/
-  async function activate(receiptId){
+  async function activate(receiptId,receiptTime,now){
     if(attempted||!/^vrf_[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(receiptId))throw stop();
     attempted=true;
     let p;
@@ -118,47 +140,90 @@ function client(env,fetchImpl){
         headers:{Authorization:"Bearer "+env.CLOUDFLARE_API_TOKEN,Accept:"application/json","Content-Type":"application/json"},
         redirect:"error",signal:AbortSignal.timeout(30000),body:JSON.stringify(body)}),1024*1024));
     }catch{return "unconfirmed";}
-    if(!UUID.test(p.id??"")||!exactDeployment(p,p.id)||
-      (Object.hasOwn(p,"annotations")&&(!record(p.annotations)||(Object.hasOwn(p.annotations,"workers/message")&&p.annotations["workers/message"]!==activationMessage(receiptId)))))throw unknown();
-    acceptedDeployment=p.id;
-    return "acknowledged";
+    // Missing fields are not a contradictory acknowledgement: keep any valid
+    // deployment ID as a binding and require independent fresh receipt evidence.
+    // Explicit contradictory identity, strategy, version, percentage, timestamp
+    // or annotation fails closed; no second write or relaxed acceptance.
+    if((present(p.id)&&!UUID.test(p.id))||
+      (present(p.strategy)&&p.strategy!=="percentage")||
+      (present(p.versions)&&(!Array.isArray(p.versions)||p.versions.length!==1||p.versions[0]?.version_id!==STAGED||p.versions[0]?.percentage!==100))||
+      receiptConflicts(p,receiptId,receiptTime,now))throw unknown("post_ack_conflict");
+    if(UUID.test(p.id??""))acceptedDeployment=p.id;
+    return acceptedDeployment!==null&&exactDeployment(p,acceptedDeployment)?"acknowledged":"unconfirmed";
   }
-  // A missing create acknowledgment never causes a second write. Read the
-  // newly observed active deployment, require that it is distinct from the
-  // predecessor, matches a valid acknowledgement if one exists, and has this
-  // exact fresh Vizier receipt persisted by Cloudflare.
-  // https://developers.cloudflare.com/api/workers/deployments/methods/get/
   async function confirmDeployment(id,receiptId,predecessor,receiptTime,now){
-    if(!attempted||id===predecessor||!UUID.test(id??"")||(acceptedDeployment!==null&&id!==acceptedDeployment))throw unknown();
-    try{
-      const list=await get(SCRIPT+"/deployments?per_page=1&page=1");
-      let p=Array.isArray(list.deployments)&&list.deployments.length===1?list.deployments[0]:null;
-      if(!exactDeployment(p,id))throw unknown();
-      const partialConflict=(x)=> (x.source!==undefined&&x.source!=="api")||
-        (x.annotations?.["workers/message"]!==undefined&&x.annotations["workers/message"]!==activationMessage(receiptId))||
-        (x.created_on!==undefined&&!validCreated(x.created_on));
-      function validCreated(value){
-        const created=Date.parse(value);
-        return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value)&&Number.isFinite(created)&&created>=receiptTime-5000&&created<=now()+5000;
-      }
-      if(partialConflict(p))throw unknown();
-      if(p.annotations?.["workers/message"]===undefined||p.source===undefined||p.created_on===undefined){
-        p=cfResult(await envelope(await fetchImpl(origin+SCRIPT+"/deployments/"+id,{method:"GET",
-          headers:{Authorization:"Bearer "+env.CLOUDFLARE_API_TOKEN,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(15000)}),1024*1024));
-      }
-      if(!exactDeployment(p,id)||p.annotations?.["workers/message"]!==activationMessage(receiptId)||
-        p.source!=="api"||!validCreated(p.created_on))throw unknown();
-    }catch{throw unknown();}
+    if(!attempted||id===predecessor||!UUID.test(id??""))throw unknown("unexpected_active_deployment");
+    if(acceptedDeployment!==null&&id!==acceptedDeployment)throw unknown("post_ack_id_conflict");
+    let list;
+    try{list=await get(SCRIPT+"/deployments?per_page=1&page=1");}catch{throw pending("post_read_unavailable");}
+    const p=Array.isArray(list.deployments)&&list.deployments.length===1?list.deployments[0]:null;
+    if(!p||!UUID.test(p.id??""))throw pending("post_read_unavailable");
+    if(p.id===predecessor&&isSingleAt100(p,ACTIVE))throw pending("predecessor_still_visible");
+    if(!exactDeployment(p,id))throw unknown("observed_deployment_changed");
+    if(receiptConflicts(p,receiptId,receiptTime,now))throw unknown("receipt_conflict");
+    if(receiptComplete(p,receiptId,receiptTime,now))return;
+    // Receipt metadata may be absent from the list. A separate GET can supply
+    // it, but only for the exact newly observed deployment ID.
+    let detail;
+    try{detail=cfResult(await envelope(await fetchImpl(origin+SCRIPT+"/deployments/"+id,{method:"GET",
+          headers:{Authorization:"Bearer "+env.CLOUDFLARE_API_TOKEN,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(15000)}),1024*1024));}
+    catch{throw pending("post_read_unavailable");}
+    if(!exactDeployment(detail,id)||receiptConflicts(detail,receiptId,receiptTime,now))throw unknown("receipt_conflict");
+    if(!receiptComplete(detail,receiptId,receiptTime,now))throw pending("receipt_not_yet_visible");
   }
   return {get,activate,confirmDeployment};
 }
-async function currentState(get,activeId){
+function isSingleAt100(deployment,version){
+  return record(deployment)&&UUID.test(deployment.id??"")&&deployment.strategy==="percentage"&&
+    Array.isArray(deployment.versions)&&deployment.versions.length===1&&
+    deployment.versions[0]?.version_id===version&&deployment.versions[0]?.percentage===100;
+}
+async function readState(get){
   const d=await get(SCRIPT+"/deployments?per_page=1&page=1"),v=await get(SCRIPT+"/versions?per_page=1&page=1");
   const deployment=Array.isArray(d.deployments)&&d.deployments.length===1?d.deployments[0]:null;
-  if(!UUID.test(deployment?.id??"")||deployment.strategy!=="percentage"||!Array.isArray(deployment.versions)||deployment.versions.length!==1||
-    deployment.versions[0]?.version_id!==activeId||deployment.versions[0]?.percentage!==100||
-    !Array.isArray(v.items)||v.items.length!==1||v.items[0]?.id!==STAGED)throw stop();
+  if(!UUID.test(deployment?.id??"")||!Array.isArray(v.items)||v.items.length!==1||!UUID.test(v.items[0]?.id??""))throw stop();
+  return {deployment,latest:v.items[0].id};
+}
+async function currentState(get,activeId){
+  const {deployment,latest}=await readState(get);
+  if(!isSingleAt100(deployment,activeId)||latest!==STAGED)throw stop();
   return deployment.id;
+}
+// A bounded post-POST reconciliation loop performs GETs only. The exact
+// predecessor may still be visible, and temporarily missing/invalid reads
+// or receipt fields may be retried. A contradictory version, ID, percentage,
+// latest version or receipt is not transient and stops immediately.
+async function waitForEffect({get,confirmDeployment,predecessor,receipt,now,sleep}){
+  const receiptTime=Date.parse(receipt.created_at);
+  let last="post_read_exhausted",observedId=null;
+  for(let i=0;i<afterWriteReadDelays.length;i++){
+    if(afterWriteReadDelays[i])await sleep(afterWriteReadDelays[i]);
+    try{
+      let st;
+      try{st=await readState(get);}catch{throw pending("post_read_unavailable");}
+      if(st.latest!==STAGED)throw unknown("latest_version_changed");
+      if(st.deployment.id===predecessor&&isSingleAt100(st.deployment,ACTIVE)){
+        if(observedId!==null)throw unknown("observed_deployment_changed");
+        throw pending("predecessor_still_visible");
+      }
+      if(st.deployment.id===predecessor||!isSingleAt100(st.deployment,STAGED))throw unknown("unexpected_active_deployment");
+      const id=st.deployment.id;
+      if(observedId!==null&&id!==observedId)throw unknown("observed_deployment_changed");
+      observedId=id;
+      await confirmDeployment(id,receipt.id,predecessor,receiptTime,now);
+      // Once the receipt-linked effect has been seen, require another exact
+      // active/latest read. An observed conflicting state is NOT glossed over.
+      let final;
+      try{final=await readState(get);}catch{throw pending("post_read_unavailable");}
+      if(final.latest!==STAGED||final.deployment.id!==id||!isSingleAt100(final.deployment,STAGED))throw unknown("observed_deployment_changed");
+      return {deployment:id,observationAttempts:i+1};
+    }catch(e){
+      if(e?.message===UNKNOWN)throw e;
+      if(!pendingReasons.has(e?.pending))throw unknown("post_read_unavailable");
+      last=e.pending;
+    }
+  }
+  throw unknown(last);
 }
 function secondMatches(value,second){
   return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value)&&Number.isFinite(Date.parse(value))&&value.slice(0,19)===second;
@@ -328,7 +393,7 @@ async function freshApproval(request,apiKey,fetchImpl,now){
     return validFreshReceipt(await envelope(r,256*1024),request,now());
   }catch{throw stop();}
 }
-async function runExactActivation({source,env,commit,grant,apiKey,fetchImpl=fetch,now=Date.now}){
+async function runExactActivation({source,env,commit,grant,apiKey,fetchImpl=fetch,now=Date.now,sleep=delay}){
   assertActivationDispatch(env);
   if(commit!==env.GITHUB_SHA||typeof grant!=="string"||!grant.length||grant.length>32768||typeof apiKey!=="string"||!apiKey.trim())throw stop();
   const {get,activate,confirmDeployment}=client(env,fetchImpl);
@@ -354,14 +419,12 @@ async function runExactActivation({source,env,commit,grant,apiKey,fetchImpl=fetc
   // atomic compare-and-swap predecessor condition for this POST.
   if(!await stablePre())throw stop();
   if(Date.parse(receipt.grant.expires_at)<=now()+5000||now()-Date.parse(receipt.created_at)>120000)throw stop();
-  let deployment,createAcknowledgment;
+  let deployment,createAcknowledgment,observationAttempts;
   try{
-    createAcknowledgment=await activate(receipt.id);
-    deployment=await currentState(get,STAGED);
-    await confirmDeployment(deployment,receipt.id,predecessor,Date.parse(receipt.created_at),now);
-    if(await currentState(get,STAGED)!==deployment)throw unknown();
-  }catch{throw unknown();}
-  const evidence={target:ENV,activeAt100PercentObserved:true,byteProofRechecked:true,
+    createAcknowledgment=await activate(receipt.id,Date.parse(receipt.created_at),now);
+    ({deployment,observationAttempts}=await waitForEffect({get,confirmDeployment,predecessor,receipt,now,sleep}));
+  }catch(e){throw unknown(safeReason(e));}
+  const evidence={target:ENV,activeAt100PercentObserved:true,byteProofRechecked:true,readOnlyObservationAttempts:observationAttempts,
     deploymentReceiptAnnotationVerified:true,createAcknowledgment,deploymentId:deployment,activeVersion:STAGED,
     sourceMapVerified:false,authorityProvenance:"principal_signed",historicalReceiptReauthenticated:false};
   try{
@@ -404,5 +467,12 @@ async function main(){
   if(report.status!=="exact_reviewed_stage_activated")process.exitCode=1;
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)
-  main().catch(error=>{console.error(error?.message==="Remaining activation outcome unconfirmed; inspect read-only deployment history, do not retry."?error.message:"Remaining exact-stage activation stopped before mutation.");process.exitCode=1;});
+  main().catch(error=>{
+    const unconfirmed=error?.message==="Remaining activation outcome unconfirmed; inspect read-only deployment history, do not retry.";
+    if(unconfirmed){
+      const permitted=new Set(["post_ack_conflict","post_ack_id_conflict","latest_version_changed","unexpected_active_deployment","receipt_conflict","observed_deployment_changed","post_read_unavailable","predecessor_still_visible","receipt_not_yet_visible","post_read_exhausted"]);
+      console.log(JSON.stringify({status:"activation_outcome_unconfirmed",reason:permitted.has(error.reason)?error.reason:"post_read_exhausted",doNotRetry:true}));
+    }
+    console.error(unconfirmed?error.message:"Remaining exact-stage activation stopped before mutation.");process.exitCode=1;
+  });
 
