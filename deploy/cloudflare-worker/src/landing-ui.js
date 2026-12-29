@@ -1,3 +1,4 @@
+import { TRIPP_PATH, TRIPP_DATA_PATH } from './tripp-readiness-case.js';
 import { OUTPUT_BROWSER_CHECKOUT_SCRIPT, OUTPUT_CHECKOUT_ORIGIN } from './output-browser-checkout.js';
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { RESEARCH_PORTFOLIO_PATH } from './research-portfolio.js';
@@ -365,6 +366,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
 
   ${isKazakhstan ? `<section id="shipment-evidence-review" aria-label="One shipment file, not a corridor forecast">
     <p><strong>One shipment file, not a corridor forecast.</strong> Bring this route, this cargo and these counterparties. Get missing-document categories, evidence-readiness triage and suggested next actions for a human reviewer, not a decision to sign or ship.</p>
+    <p><strong>Considering TRIPP via Armenia?</strong> Read the <a href="${AGENDA_PUBLIC_ORIGIN}${TRIPP_PATH}">seven-condition commercial readiness evidence case</a> or its <a href="${AGENDA_PUBLIC_ORIGIN}${TRIPP_DATA_PATH}">JSON packet</a>. Use the checklist to prepare a real shipment dossier below, without starting a new evaluation or trial.</p>
     <p>This is not cargo tracking, a transit-time forecast or a corridor-financing service. Source records are checked as supplied metadata; their content, authenticity and freshness are not independently verified. No legal, compliance, sanctions or financial advice. No action is authorized.</p>
     <details><summary>What to prepare and how to read the result</summary>
       <p>Supply route, cargo, at least one counterparty with a role and name, a decision stage, your risk question and dated source records. Each record needs an ID, source type, title and date. If you have none, supply an empty source list so the gaps remain visible. Shipment value and notes are optional; no dedicated HS-code or dual-use field is required.</p>

@@ -1,3 +1,4 @@
+import { TRIPP_PATH, TRIPP_DATA_PATH, trippReadinessEvidence, trippReadinessHtml } from './tripp-readiness-case.js';
 import { CORRIDOR_EXPOSURE_PATH, corridorExposureCaseHtml } from './central-asia-corridor-exposure-case.js';
 import { DATA_CENTER_POWER_PATH, dataCenterPowerCaseHtml } from './data-center-power-case.js';
 import { KOUNRAD_PATH, kounradCaseHtml } from './kounrad-rights-case.js';
@@ -1625,6 +1626,7 @@ function aiCatalog(request, env = {}) {
       ...(agentProfile(request, env) === "agenda" && origin === AGENDA_PUBLIC_ORIGIN ? capabilityFinderCatalog(host, VERSION, DISCOVERY_UPDATED_AT) : []),
       ...(agentProfile(request, env) === "agenda" && origin === AGENDA_PUBLIC_ORIGIN
         ? [...publishedCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), ...donorEvidenceCatalog(AGENDA_PUBLIC_ORIGIN, host), ...reportReconciliationCatalog(AGENDA_PUBLIC_ORIGIN, host), ...paymentRecoveryCaseCatalog(AGENDA_PUBLIC_ORIGIN, host), selectedWorkCatalog(AGENDA_PUBLIC_ORIGIN, host)] : []),
+      ...(agentProfile(request, env) === "kazakhstan" ? publishedCaseCatalog(AGENDA_PUBLIC_ORIGIN, new URL(AGENDA_PUBLIC_ORIGIN).host, "tripp-commercial-readiness") : []),
       {
         identifier: `urn:air:${host}:agent:agenda-intelligence-md-a2a`,
         displayName: card.name,
@@ -15698,7 +15700,7 @@ function sitemapXml(request, env) {
   const exactAgendaOrigin = originFromRequest(request) === AGENDA_PUBLIC_ORIGIN;
   const profile = agentProfile(request, env);
   const paths = profile === 'agenda'
-    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, CAPABILITY_FINDER_PATH, REPORT_RECONCILIATION_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, DONOR_EVIDENCE_PATH, PAYMENT_RECOVERY_CASE_PATH, SELECTED_WORK_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
+    ? [...(exactAgendaOrigin ? [AGENDA_OVERVIEW_PATH, CAPABILITY_FINDER_PATH, REPORT_RECONCILIATION_PATH, BANKABILITY_PAGE_PATH, EFFECT_ACCEPTANCE_CASE_PATH, AGENT_SECURITY_GATEWAY_CASE_PATH, DONOR_EVIDENCE_PATH, PAYMENT_RECOVERY_CASE_PATH, SELECTED_WORK_PATH] : ['/']), RESEARCH_PORTFOLIO_PATH, PROJECT_DIRECTORY_PATH, AKTAU_FINANCING_CASE_PATH, NORTH_SOUTH_CASE_PATH, CAREC_REPLAY_PATH, ECMR_CASE_PATH, KURYK_DELAY_PATH, SHIPMENT_CARD_PATH, ...(exactAgendaOrigin ? [SHIPMENT_CARD_PATH + '?lang=zh-Hans'] : []), COPPER_CASE_PATH, KOUNRAD_PATH, MOINTY_CASE_PATH, DATA_CENTER_POWER_PATH, CORRIDOR_EXPOSURE_PATH, TRIPP_PATH, '/trust', '/privacy', '/terms', ...(env.RESEARCH_ENABLED === '1' ? ['/research'] : []), '/sample-dossier.html', '/supplier-desk', '/supplier-review', '/document-archive', '/archive-review']
     : profile === 'gulf_maritime_exposure' && origin === GULF_EVIDENCE_ORIGIN
       ? ['/', GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH]
       : ['/'];
@@ -17466,6 +17468,9 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     else {
       guide += `- [Vassiliy Lakhonin: research and project inquiries](${AGENDA_PUBLIC_ORIGIN}${RESEARCH_PORTFOLIO_PATH})\n`;
     }
+    if (profile === "kazakhstan") {
+      guide += `\n\n## TRIPP commercial readiness (read-only)\n- [Dated public evidence case](${AGENDA_PUBLIC_ORIGIN}${TRIPP_PATH}) and [seven-condition JSON packet](${AGENDA_PUBLIC_ORIGIN}${TRIPP_DATA_PATH}). No evaluation, payment or trial required. Prepare a separate shipment dossier for the existing gate.\n`;
+    }
     if (profile === "agenda" && originFromRequest(request) === AGENDA_PUBLIC_ORIGIN) {
       guide += publishedCaseGuide(AGENDA_PUBLIC_ORIGIN, env.RESEARCH_ENABLED === "1");
       guide += donorEvidenceGuide(AGENDA_PUBLIC_ORIGIN);
@@ -17702,6 +17707,20 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
     }
     const render = path === GULF_EVIDENCE_ZH_PATH ? gulfCharteringEvidenceZhHtml : gulfCharteringEvidenceHtml;
     return htmlResponse(head ? null : render(gulfCharteringEvidence(), escapeHtml), 200, headers);
+  }
+
+  if ([TRIPP_PATH, TRIPP_PATH + "/", TRIPP_DATA_PATH].includes(url.pathname)) {
+    if (!["agenda", "kazakhstan"].includes(deploymentProfile)) return new Response(null, {status:404});
+    if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status:405, headers:{allow:"GET, HEAD"}});
+    const origin = AGENDA_PUBLIC_ORIGIN;
+    const path = url.pathname.endsWith("/") ? TRIPP_PATH : url.pathname;
+    if (origin !== url.origin || path !== url.pathname) return Response.redirect(origin + path + url.search, 308);
+    const headers = {"cache-control":"public, max-age=300", "x-content-type-options":"nosniff"};
+    if (path === TRIPP_DATA_PATH) {
+      if (request.method === "HEAD") return new Response(null, {headers:{...headers,"content-type":"application/json; charset=utf-8"}});
+      return jsonResponse(trippReadinessEvidence(), 200, headers);
+    }
+    return htmlResponse(request.method === "HEAD" ? null : trippReadinessHtml({origin, escapeHtml}), 200, headers);
   }
 
   if ([CORRIDOR_EXPOSURE_PATH, CORRIDOR_EXPOSURE_PATH + "/"].includes(url.pathname)) {
