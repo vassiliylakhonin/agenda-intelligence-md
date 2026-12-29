@@ -643,6 +643,7 @@ export async function executeX402(
             payer: details.payer,
             request_hash: requestHash,
             x402_authorized: true,
+            telemetry_execution_id: details.telemetry_execution_id,
           },
           execute,
         );

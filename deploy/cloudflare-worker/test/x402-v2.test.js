@@ -1016,6 +1016,12 @@ function checkCors(response, status, ...names) {
 for (const [profile, host, path] of paidRoutes) {
   test(profile + " canonical browser POST covers preflight, quote, pending, delivery and replay", async t => {
     const env = { ...environment(), AGENT_PROFILE: profile };
+    const outputAccounting = [];
+    if (profile === 'agent_output_verification') {
+      t.mock.method(console,'log',event=>{
+        if (event?.event === 'agenda_intelligence_payment' || event?.event === 'agenda_intelligence_a2a_usage') outputAccounting.push(event);
+      });
+    }
     const origin = "https://" + host + ".agendamcp.dpdns.org";
     const endpoint = origin + path;
     const amount = profile === "m2m_escrow_arbiter" ? 0.05 : 0.01;
@@ -1067,6 +1073,13 @@ for (const [profile, host, path] of paidRoutes) {
     assert.equal((await pending.json()).code, "x402_settlement_pending");
     assert.equal(decodeX402(pending.headers.get("payment-response")).success, false);
     assert.equal(pending.headers.has("payment-required"), false);
+    if (profile === 'agent_output_verification') {
+      const computations=outputAccounting.filter(e=>e.event==='agenda_intelligence_a2a_usage');
+      assert.equal(computations.length,1);
+      assert.equal(computations[0].admission_mode,'payment_authorized');
+      assert.match(computations[0].payment_execution_id,/^[0-9a-f-]{36}$/);
+      assert.ok(!outputAccounting.some(e=>e.stage==='execution_completed'));
+    }
     mock.state.confirmed = true;
     const result = await post(), replay = await post();
     for (const res of [result, replay]) {
@@ -1078,6 +1091,13 @@ for (const [profile, host, path] of paidRoutes) {
     assert.equal(replay.headers.get("x-payment-replayed"), "1");
     assert.deepEqual(await replay.json(), await result.json());
     assert.deepEqual(mock.counts, { verify: 1, settle: 1 });
+    if (profile === 'agent_output_verification') {
+      const computations=outputAccounting.filter(e=>e.event==='agenda_intelligence_a2a_usage');
+      const committed=outputAccounting.filter(e=>e.stage==='execution_completed');
+      assert.equal(computations.length,1);
+      assert.equal(committed.length,1);
+      assert.equal(computations[0].payment_execution_id,committed[0].execution_id);
+    }
   });
 }
 

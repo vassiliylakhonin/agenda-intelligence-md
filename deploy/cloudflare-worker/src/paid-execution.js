@@ -137,7 +137,7 @@ export async function executePaidRequest(request, body, env, minimum, execute, e
     const started = await db.prepare("UPDATE paid_executions SET state = 'running', lease_nonce = ?1, lease_until_ms = ?2 WHERE tx_hash = ?3 AND (state = 'ready' OR (state = 'running' AND lease_until_ms < ?4))")
       .bind(nonce, Date.now() + LEASE, tx, Date.now()).run();
     if (started.meta.changes !== 1) return fail(409, 'payment_execution_pending', { retry_after_seconds: 5 });
-    contexts.set(request, { ...proof, valid: true, tx_hash: tx, request_hash: hash });
+    contexts.set(request, { ...proof, valid: true, tx_hash: tx, request_hash: hash, telemetry_execution_id: executionId });
     emit('execution_started', null, null, executionId);
     const response = await execute();
     const saved = await boundedResponse(response);
