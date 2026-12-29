@@ -98,3 +98,41 @@ test('Agenda Docs leads to the saved memo result without a live request', async 
   assert.match(saved, /supports that the plan is listed, not that the reviewer received it/);
   assert.match(saved, /does not read the excerpt or verify facts/);
 });
+
+test('canonical Agenda Docs opens saved memo as HTML even for generic directory clients', async () => {
+  const canonical = 'https://agendamcp.dpdns.org';
+  const card = await (await handleRequest(new Request(canonical + '/.well-known/agent-card.json'), env)).json();
+  assert.equal(card.documentationUrl, canonical + '/overview?source=agenstry#memo-example');
+  for (const accept of ['*/*', 'application/json', 'text/html']) {
+    const page = await handleRequest(new Request(card.documentationUrl, {headers:{accept}}), env);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-type'), /text\/html/);
+    assert.match(await page.text(), /id="memo-example"/);
+  }
+  const head = await handleRequest(new Request(card.documentationUrl, {method:'HEAD',headers:{accept:'*/*'}}), env);
+  assert.equal(head.status, 200);
+  assert.match(head.headers.get('content-type'), /text\/html/);
+  assert.equal(await head.text(), '');
+  const machineHome = await handleRequest(new Request(canonical + '/', {headers:{accept:'*/*'}}), env);
+  assert.match(machineHome.headers.get('content-type'), /application\/json/);
+});
+
+test('Output card retains a free saved example and early independent proof with bounded AI report review intent', async () => {
+  const output = 'https://output-verification.agendamcp.dpdns.org';
+  const outputEnv = {AGENT_PROFILE:'agent_output_verification', WORKER_FREE_TRIAL:'1', BILLING_MODE:'pay_per_call'};
+  const card = await (await handleRequest(new Request(output + '/.well-known/agent-card.json'), outputEnv)).json();
+  assert.equal(card.documentationUrl, output + '/?source=agenstry#one-claim-review');
+  assert.match(card.description, /AI-generated report for possible hallucinations against supplied excerpts.*for human review, not independent factual verification/);
+  assert.match(card.description, /before a person reviews/);
+  assert.match(card.description, /Not a fact check/);
+  assert.ok(card.description.slice(0,500).includes('https://resolvebots.com/x402-trust-index/resources/paid-vassiliy-lakhonin-agent-output-verification'));
+  assert.doesNotMatch(card.description, /\/research\/donor-report-evidence-check/);
+  // Specialist home still requires explicit HTML negotiation: do not change its API default.
+  const example = await handleRequest(new Request(card.documentationUrl, {headers:{accept:'text/html'}}), outputEnv);
+  assert.equal(example.status, 200);
+  assert.match(example.headers.get('content-type'), /text\/html/);
+  const html = await example.text();
+  assert.match(html, /id="one-claim-review"/);
+  assert.match(html, /120/);
+  assert.match(html, /102/);
+});

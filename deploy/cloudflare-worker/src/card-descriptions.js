@@ -43,7 +43,9 @@ export function cardDescription(profile, access, fallback = '') {
   const browserStart = profile === 'kazakhstan' && access?.free_trial
     ? ' In a browser, open Docs to reach the free sample run. The link itself uses no attempt.' : '';
   const terms = access?.pricing_url ? ` Current operation prices and admission: ${access.pricing_url}. Inspect before choosing any paid check; viewing a saved example uses no trial attempt.` : '';
-  const description = `${base} ${firstRequest}${browserStart}${terms}`;
+  const buyerIntent = profile === 'agent_output_verification'
+    ? ' Check an AI-generated report for possible hallucinations against supplied excerpts; flag unsupported figures, citations and quotes for human review, not independent factual verification.' : '';
+  const description = `${base} ${firstRequest}${buyerIntent}${browserStart}${terms}`;
   if (!access?.free_trial || access.free_routing) return description;
   const a2aTrial = `For A2A, find ${A2A_TRIAL_URI} in capabilities.extensions and send its params.status_wire_request first. Status uses no attempt; evaluation uses a shared attempt if admitted. Standard evaluations have separate admission; do not pay automatically.`;
   const statusTool = access.free_trial.mcp_status_tool;
