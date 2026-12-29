@@ -22,6 +22,8 @@ test("Local Fallback: Blocks Tornado Cash sanctioned address", () => {
   assert.strictEqual(result.score, 95);
   assert.strictEqual(result.evaluated_by, "local_fallback");
   assert.strictEqual(result.checks.sanctions_aml, false);
+  assert.strictEqual(result.check_status.sanctions_aml, "not_assessed");
+  assert.strictEqual(result.check_status.local_denylist, "fail");
   assert.ok(result.violations[0].includes("local risk denylist"));
 });
 
@@ -66,17 +68,24 @@ test("Local Fallback: Flags Step-Up when single transaction exceeds limit", () =
   assert.strictEqual(result.human_review_required, true);
 });
 
-test("Local Fallback: Allows clean, compliant transaction", () => {
+test("Local Fallback: No local risk match is not AML clearance", () => {
   const result = evaluateLocalFallback({
     recipient: "0x1111111111111111111111111111111111111111",
     amount_usd: 45.0,
     intent_prompt: "Autonomous payment for API usage on Base"
   });
 
-  assert.strictEqual(result.isSafe, true);
-  assert.strictEqual(result.decision, "allow");
-  assert.strictEqual(result.score, 20);
+  assert.strictEqual(result.isSafe, false);
+  assert.strictEqual(result.decision, "step_up_human_required");
+  assert.strictEqual(result.score, 50);
   assert.strictEqual(result.violations.length, 0);
+  assert.strictEqual(result.human_review_required, true);
+  assert.strictEqual(result.authorization_granted, false);
+  assert.strictEqual(result.checks.sanctions_aml, false);
+  assert.strictEqual(result.check_status.sanctions_aml, "not_assessed");
+  assert.strictEqual(result.check_status.local_denylist, "pass");
+  assert.strictEqual(result.checks.velocity_limits, false);
+  assert.strictEqual(result.check_status.velocity_limits, "not_assessed");
 });
 
 test("AgentFinancialGuardClient: actual Worker handler rejects local risk denylist address", async () => {
@@ -257,3 +266,40 @@ test("AgentFinancialGuardClient: offlineFailClosed with strictMode intercepts of
   assert.strictEqual(executed, false);
 });
 
+
+test("Legacy opt-out cannot automatically execute after a clean offline check", async () => {
+  const tx = {recipient: "0x" + "1".repeat(40), amount_usd: 1, intent_prompt: "Synthetic payment"};
+  const result = evaluateLocalFallback(tx, {failClosed: false});
+  assert.strictEqual(result.decision, "step_up_human_required");
+  assert.strictEqual(result.checks.sanctions_aml, false);
+  assert.strictEqual(result.checks.velocity_limits, false);
+  const guard = new AgentFinancialGuardClient({...offline, offlineFailClosed: false});
+  assert.strictEqual(await guard.isSafe(tx), false);
+  let executed = 0;
+  await assert.rejects(guard.protect(tx, () => ++executed), {name: "TransactionStepUpRequiredError"});
+  assert.strictEqual(executed, 0);
+});
+
+test("Remote claimed AML and velocity pass does not confer clearance or execute", async () => {
+  const tx = {recipient: "0x" + "1".repeat(40), amount_usd: 1, intent_prompt: "Synthetic payment"};
+  const guard = new AgentFinancialGuardClient({
+    fetch: async () => Response.json({financial_guard_verdict: {
+      decision: "allow", authorization_granted: true, human_review_required: false,
+      checks: {sanctions_aml: true, velocity_limits: true},
+      check_status: {
+        ...Object.fromEntries(Array.from({length: 40}, (_, index) => ["field_" + index, "pass"])),
+        sanctions_aml: "pass", velocity_limits: "pass"
+      }
+    }})
+  });
+  const result = await guard.check(tx);
+  assert.strictEqual(result.checks.sanctions_aml, false);
+  assert.strictEqual(result.checks.velocity_limits, false);
+  assert.strictEqual(result.check_status.sanctions_aml, "not_assessed");
+  assert.strictEqual(result.check_status.velocity_limits, "not_assessed");
+  assert.strictEqual(result.authorization_granted, false);
+  assert.strictEqual(result.human_review_required, true);
+  let executed = 0;
+  await assert.rejects(guard.protect(tx, () => ++executed), {name: "TransactionStepUpRequiredError"});
+  assert.strictEqual(executed, 0);
+});

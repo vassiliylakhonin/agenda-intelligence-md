@@ -167,17 +167,31 @@ export class AgentFinancialGuardClient {
       const decision = verdict.decision === "allow" ? "step_up_human_required" : verdict.decision;
       const isSafe = false;
 
+      const diagnostics = evidenceDiagnostics(verdict, decision === "reject");
       return {
-        ...evidenceDiagnostics(verdict, decision === "reject"),
+        ...diagnostics,
+        // Override after bounded metadata extraction so a long list of remote
+        // fields cannot crowd out the explicit unassessed states.
+        check_status: {
+          ...diagnostics.check_status,
+          sanctions_aml: "not_assessed",
+          velocity_limits: verdict.check_status?.velocity_limits === "fail" ? "fail" : "not_assessed"
+        },
+        check_scope: {
+          ...diagnostics.check_scope,
+          sanctions_aml: diagnostics.check_scope?.sanctions_aml === "local_denylist_only" ?
+            "local_denylist_only" : "unverified_server_report",
+          velocity_limits: "caller_reported_unverified"
+        },
         isSafe,
         decision,
         score: Number.isFinite(verdict.score) && verdict.score >= 0 && verdict.score <= 100 ? verdict.score : 50,
         advisory: verdict.decision === "allow" ? "Unverified legacy authorization; human review is required before signing." :
           typeof verdict.execution_advisory === "string" ? verdict.execution_advisory : "Pre-sign evidence review completed; human review is required.",
         checks: {
-          sanctions_aml: verdict.checks?.sanctions_aml === true,
+          sanctions_aml: false,
           contract_security: verdict.checks?.contract_security === true,
-          velocity_limits: verdict.checks?.velocity_limits === true,
+          velocity_limits: false,
           prompt_injection: verdict.checks?.prompt_injection === true
         },
         violations: Array.isArray(verdict.violations) ? verdict.violations.filter((value: unknown) => typeof value === "string") : [],

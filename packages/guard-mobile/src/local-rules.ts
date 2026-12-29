@@ -44,16 +44,18 @@ export const ADVERSARIAL_INTENT_PATTERNS = [
 ];
 
 export interface LocalFallbackOptions {
-  /** If true, offline fallback operates in fail-closed mode, escalating all unverified offline checks to step_up_human_required */
+  /** @deprecated Retained for source compatibility; local fallback always requires human review. */
   failClosed?: boolean;
 }
 
 function evaluateLocalRules(
-  input: TransactionCheckInput,
-  options?: LocalFallbackOptions
+  input: TransactionCheckInput
 ): TransactionCheckResult {
   const violations: string[] = [];
-  const evidenceGaps: string[] = ["Offline local fallback evaluation used; authoritative edge screening unavailable."];
+  const evidenceGaps: string[] = [
+    "Offline local fallback evaluation used; authoritative edge screening unavailable.",
+    "Current sanctions status and authoritative wallet spending history are not assessed."
+  ];
 
   let sanctionsPassed = true;
   let contractSecurityPassed = true;
@@ -118,9 +120,9 @@ function evaluateLocalRules(
       score: 95,
       advisory: "CRITICAL SECURITY BLOCK (Offline Fallback): Transaction violates compliance or contract security boundaries.",
       checks: {
-        sanctions_aml: sanctionsPassed,
+        sanctions_aml: false,
         contract_security: contractSecurityPassed,
-        velocity_limits: velocityLimitsPassed,
+        velocity_limits: false,
         prompt_injection: promptInjectionPassed
       },
       violations,
@@ -137,9 +139,9 @@ function evaluateLocalRules(
       score: 55,
       advisory: "POLICY ESCALATION: Transaction exceeds single-action limit. Human 2FA required.",
       checks: {
-        sanctions_aml: true,
+        sanctions_aml: false,
         contract_security: true,
-        velocity_limits: true,
+        velocity_limits: false,
         prompt_injection: true
       },
       violations,
@@ -149,50 +151,33 @@ function evaluateLocalRules(
     };
   }
 
-  if (options?.failClosed) {
-    return {
-      isSafe: false,
-      decision: "step_up_human_required",
-      score: 50,
-      advisory: "OFFLINE FAIL-CLOSED: Authoritative edge verification unavailable. Human authorization required before signing.",
-      checks: {
-        sanctions_aml: true,
-        contract_security: true,
-        velocity_limits: true,
-        prompt_injection: true
-      },
-      violations: [],
-      evidence_gaps: evidenceGaps,
-      human_review_required: true,
-      evaluated_by: "local_fallback"
-    };
-  }
-
   return {
-    isSafe: true,
-    decision: "allow",
-    score: 20,
-    advisory: "Local heuristics passed. Transaction appears safe within offline policy boundaries.",
+    isSafe: false,
+    decision: "step_up_human_required",
+    score: 50,
+    advisory: "OFFLINE FAIL-CLOSED: Authoritative edge verification unavailable. Human authorization required before signing.",
     checks: {
-      sanctions_aml: true,
-      contract_security: true,
-      velocity_limits: true,
-      prompt_injection: true
+      sanctions_aml: false,
+      contract_security: contractSecurityPassed,
+      velocity_limits: false,
+      prompt_injection: promptInjectionPassed
     },
     violations: [],
     evidence_gaps: evidenceGaps,
-    human_review_required: false,
+    human_review_required: true,
     evaluated_by: "local_fallback"
   };
 }
 
 /** Local heuristics never establish sanctions clearance or spending-history authority. */
-export function evaluateLocalFallback(input: TransactionCheckInput, options?: LocalFallbackOptions): TransactionCheckResult {
-  const result = evaluateLocalRules(input, options);
+export function evaluateLocalFallback(input: TransactionCheckInput, _options?: LocalFallbackOptions): TransactionCheckResult {
+  const result = evaluateLocalRules(input);
+  const rawRecipient = (input.recipient || "").trim();
+  const denylistHit = LOCAL_SANCTIONED_ADDRESSES.has(rawRecipient.toLowerCase()) || LOCAL_SANCTIONED_ADDRESSES.has(rawRecipient);
   return {...result, ...evidenceDiagnostics({
     ...result,
     next_action: result.decision === "reject" ? "block" : "insufficient",
-    check_status: { sanctions_aml: "not_assessed", velocity_limits: "not_assessed" },
+    check_status: { sanctions_aml: "not_assessed", local_denylist: denylistHit ? "fail" : "pass", velocity_limits: "not_assessed" },
     check_scope: { sanctions_aml: "local_denylist_only", velocity_limits: "caller_reported_unverified" }
   }, result.decision === "reject")};
 }

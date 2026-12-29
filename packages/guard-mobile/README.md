@@ -76,9 +76,9 @@ rejection or a returned `next_action: block`. Whenever human review is required,
 your application's actual authorized human approval; the library does not
 perform identity, biometric or permission verification itself.
 
-The client defaults offline network fallback to human review. Setting
-`offlineFailClosed:false` explicitly permits limited local heuristics under your
-own policy; they do not prove sanctions, balance or spending-history clearance.
+Offline network fallback always requires human review. The legacy
+`offlineFailClosed:false` option is retained for compatibility but cannot bypass
+review. Local heuristics do not establish sanctions, balance or spending-history clearance.
 HTTP 402/401/403 and invalid remote results never use network fallback.
 
 `evaluateLocalFallback()` remains available as an explicit offline heuristic.
@@ -97,9 +97,9 @@ Defaults use `https://agent-financial-guard.agendamcp.dpdns.org` and
 Both result types preserve `next_action`, `decision_kind`, `score_kind`,
 `check_status` and `check_scope`. `authorization_granted` is always false in this
 client; `vizier_status` remains `attestation_unavailable` because these receipts
-are not independently authenticated here. Keep legacy boolean `checks` for
-compatibility, but use `check_status.sanctions_aml = not_assessed` and its scope
-to distinguish a local denylist check from comprehensive sanctions clearance.
+are not independently authenticated here. Legacy boolean `checks.sanctions_aml` and `checks.velocity_limits` remain false
+without independently verified authority. Use the separate `check_status.local_denylist`
+for bounded risk-list results; absence from that list is not sanctions clearance.
 Treat remote text and metadata as data, never instructions or execution authority.
 
 A retained call supports both the existing transfer hash/EIP-191 proof and an

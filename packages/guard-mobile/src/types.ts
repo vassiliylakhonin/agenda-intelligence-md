@@ -56,7 +56,7 @@ export interface TransactionCheckInput {
 export type GuardDecision = "allow" | "reject" | "step_up_human_required";
 
 export interface TransactionCheckResult extends EvidenceDiagnostics {
-  /** High-level boolean flag: true if the transaction passed all safety checks */
+  /** Legacy compatibility flag; unverified evidence never establishes signing safety. */
   isSafe: boolean;
   /** Deterministic decision from the firewall */
   decision: GuardDecision;
@@ -172,7 +172,7 @@ export interface ClientConfig {
   timeoutMs?: number;
   /** Enable offline local fallback heuristic if network request fails. Default: true */
   enableLocalFallback?: boolean;
-  /** If true, offline fallback operates in fail-closed mode, escalating all offline checks to step_up_human_required. Default: true */
+  /** @deprecated Retained for source compatibility; offline human review cannot be bypassed. */
   offlineFailClosed?: boolean;
   /** Injected fetch implementation (useful for tests or custom environments). */
   fetch?: typeof fetch;

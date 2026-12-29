@@ -4,6 +4,7 @@ Development and CI helper scripts. Not part of the published package.
 
 | Script | Purpose |
 |---|---|
+| `reconcile_service_receipts.py` | Offline [service-payment reconciliation](../examples/service-payment-reconciliation/README.md); no AML or settlement authority |
 | `agenda_intelligence.py` | Legacy CLI wrapper (kept for backward compatibility) |
 | `update_contract_responses.py` | Regenerate public contract response fixtures from the service layer |
 | `smoke_mcp.py` | Wire-protocol verification: JSON-RPC cycle against the stdio server |
