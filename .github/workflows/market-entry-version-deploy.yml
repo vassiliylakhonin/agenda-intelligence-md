@@ -1,0 +1,108 @@
+name: Market Entry version-only rollout through Vizier
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact owner-reviewed main commit SHA
+        required: true
+        type: string
+      exclusive_change_window:
+        description: Confirm no other actor or dashboard will edit Market until rollout finishes
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: existing-worker-fleet-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.run_attempt == '1' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md' && inputs.exclusive_change_window
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: deploy/cloudflare-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Verify reviewed immutable commit before credentials
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Verify actual pinned Wrangler dry-run package without production credentials
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          CFG=.wrangler-market-dry-run.toml
+          trap 'rm -f "$CFG" "$RUNNER_TEMP/market-dry-run.multipart" "$RUNNER_TEMP/market-dry-run.log"' EXIT
+          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs"; import {marketStrictConfig} from "./scripts/market-version-deploy.js"; writeFileSync(process.argv[1],marketStrictConfig(readFileSync("wrangler.toml","utf8")),{flag:"wx",mode:0o600})' "$CFG"
+          if ! npx --yes wrangler@4.176.0 versions upload --env kazakhstan-market-entry-readiness --config "$CFG" --strict --dry-run --outfile "$RUNNER_TEMP/market-dry-run.multipart" >"$RUNNER_TEMP/market-dry-run.log" 2>&1; then
+            echo 'Pinned credential-free Market dry-run stopped; no deployment attempted.'; exit 1
+          fi
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {verifyMarketDryRunPackage} from "./scripts/market-version-deploy.js"; await verifyMarketDryRunPackage(readFileSync(process.argv[1]),readFileSync("wrangler.toml","utf8"))' "$RUNNER_TEMP/market-dry-run.multipart"
+
+  rollout:
+    needs: verify
+    if: github.run_attempt == '1' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'vassiliylakhonin/agenda-intelligence-md' && inputs.exclusive_change_window
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: agent-output-verification-production
+    defaults:
+      run:
+        working-directory: deploy/cloudflare-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Verify same immutable commit and install pinned dependencies
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          npm ci --no-audit --no-fund
+          node --test test/market-version-deploy.test.js
+          test -z "$(git status --porcelain)"
+      - name: Mint only the existing principal grant for Market Entry
+        env:
+          VIZIER_DELEGATION_SIGNING_KEY: ${{ secrets.VIZIER_DELEGATION_SIGNING_KEY }}
+        run: node scripts/mint-deploy-grant.js --out "$RUNNER_TEMP/vizier-market-deploy-grant.jws" --env kazakhstan-market-entry-readiness
+      - name: Gate exact inactive version upload then 100 percent activation (preserve cron)
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          EXCLUSIVE_CHANGE_WINDOW: ${{ inputs.exclusive_change_window }}
+          PRESERVE_CRON_TRIGGERS: 'true'
+          INITIALIZE_AGENT_CARD_SIGNING: 'false'
+          DEPLOY_TARGET: market-entry
+          VIZIER_API_KEY: ${{ secrets.VIZIER_API_KEY }}
+          VIZIER_DEPLOY_GRANT_FILE: ${{ runner.temp }}/vizier-market-deploy-grant.jws
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/market-version-deploy.js
+      - name: Remove delegation token
+        if: always()
+        run: rm -f "$RUNNER_TEMP/vizier-market-deploy-grant.jws"
