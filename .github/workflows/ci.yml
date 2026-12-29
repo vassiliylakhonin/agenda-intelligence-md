@@ -242,6 +242,8 @@ jobs:
 
   worker:
     name: Cloudflare Worker tests
+    needs: archived-stage-proof
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -250,6 +252,12 @@ jobs:
         working-directory: deploy/cloudflare-worker
 
     steps:
+      - name: Require historical artifact verification to succeed
+        working-directory: .
+        env:
+          ARCHIVE_RESULT: ${{ needs.archived-stage-proof.result }}
+        run: test "$ARCHIVE_RESULT" = success
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -271,6 +279,32 @@ jobs:
         run: |
           npx --yes --package=wrangler@4.176.0 -- node scripts/check-x402-runtime.cjs
           npx --yes --package=wrangler@4.176.0 -- node scripts/check-x402-runtime.cjs --configured
+
+  archived-stage-proof:
+    name: Historical staged executable input verification (offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout current tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Checkout immutable historical artifact (read-only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4e5040c15f9da7b1017146b9c3567fb4eb492e42
+          path: stage-proof-archive
+          persist-credentials: false
+      - name: Use the tested Node.js runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Verify exact historical commit and every reviewed input object
+        run: node deploy/cloudflare-worker/test-support/stage-proof-history.js stage-proof-archive
+      - name: Run original historical pin and executable proof tests
+        working-directory: stage-proof-archive/deploy/cloudflare-worker
+        run: |
+          node --test test/corridor-stage-byte-proof.test.js test/market-module-byte-proof.test.js test/remaining-stage-byte-proof.test.js
 
   foundry:
     name: Foundry Smart Contract Tests & Invariants
