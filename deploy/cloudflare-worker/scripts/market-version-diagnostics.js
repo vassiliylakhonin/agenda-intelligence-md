@@ -80,6 +80,98 @@ function analyzeBindings(bindings,expected){
     secretDescriptorSetValid:counts.secret_text>0&&counts.secret_text<=64&&invalidSecret===0&&secrets.size===counts.secret_text,
     missing,mismatches,shapeMismatches,valueMismatches}};
 }
+// Named JS exports from the previously verified pinned Wrangler 4.176.0
+// local dry-run package (ed112c9, multipart SHA256
+// c286f19a915d1234f5a0fecf4fd8bed7de46f60f7a39a4f0c5623e68cc53b3f4).
+// Source/config and package lock are unchanged through the reviewed base
+// f73ad36. This is a diagnostic reference, NOT an assertion that Cloudflare
+// reports every exported JS symbol as a named handler or that remote names
+// are expected to match this set exactly.
+const LOCAL_BUNDLE_REFERENCE = new Set([
+  "AGENSTRY_VERIFICATION_PATHS","CAPABILITY_REQUEST_PATH","CIS_BATCH_GUIDE",
+  "DECISION_POLICIES_LIST_GUIDE","DECISION_VERIFY_GUIDE","DIRECT_V1_ROUTES",
+  "GATE_REQUEST_GUIDES","PRE_ACTION_CHECK_GUIDE","a2aResultForCorridorSanctionsAssistant",
+  "a2aResultForScreenDualUseHsCode","agentCard","agentsRegistryDocument","aiCatalog","aiPluginDocument",
+  "apiCatalog","brickBlueDocument","buildRepairPromptJs","buildUsageEvent","callOutcome",
+  "canonicalDecisionInput","capabilityRequestContract","capabilityRequestsForDate","checkRateLimit",
+  "criticalMineralsResult","dealRiskContractResponseForRequest","decisionRuns","didDocument",
+  "directRouteHtml","directRouteJson","dualUseTechnologyExportResult","entityMap",
+  "extractCisSecondarySanctionsParameters","extractCriticalMineralsParameters","extractDualUseParameters",
+  "extractGulfMaritimeParameters","funnelStepForPath","handleCapabilityRequest","handleCisReviewIntake",
+  "handleCisReviewIntakeList","handleDirectV1","handleDossierExportRequest","handleEvidencePacketCheck",
+  "handleEvidencePacketRepairPrompt","handleJsonRpc","handleMcpJsonRpc","handleMcpPost","handleRequest",
+  "handleSampleDossierRequest","healthInfo","isAssistantVizierEnabled","isCriticalMineralsVizierEnabled",
+  "isDualUseVizierEnabled","isGatewayVizierEnabled","isMiddleCorridorVizierEnabled","isProductionAuthorized",
+  "isStatsAuthorized","landingHtml","logFunnelEvent","mcpServerCard","messageSendGuideJson","okfMarkdown","openApiDocument",
+  "productionAuthKey","profileContent","rateLimitPerHour","recordDecision","recordUsageStats","robotsTxt",
+  "routeModules","sendCisReviewEmailNotification","signalScreenForText","statusInfo","toSpecWireCard",
+  "triageForText","usageStats","verificationStatus","verifyAssistantWithVizier","verifyCriticalMineralsWithVizier",
+  "verifyDualUseWithVizier","verifyGatewayWithVizier","verifyMiddleCorridorWithVizier"
+]);
+function namedSummary(script){
+  const present=record(script)&&own(script,"named_handlers"), value=script?.named_handlers;
+  const array=Array.isArray(value), rows=array?value:[];
+  let invalidEntries=0,invalidNames=0,invalidEventLists=0,invalidEventEntries=0;
+  let validEntries=0,duplicateEventEntries=0;
+  const byName=new Map(),projection=[];
+  for(const row of rows){
+    if(!record(row)){invalidEntries++;continue;}
+    const nameOk=typeof row.name==="string", eventsOk=Array.isArray(row.handlers);
+    if(!nameOk)invalidNames++;
+    if(!eventsOk)invalidEventLists++;
+    const badEvents=eventsOk?row.handlers.filter(x=>typeof x!=="string").length:0;
+    invalidEventEntries+=badEvents;
+    if(!nameOk||!eventsOk||badEvents){invalidEntries++;continue;}
+    validEntries++;
+    duplicateEventEntries+=row.handlers.length-new Set(row.handlers).size;
+    const events=[...row.handlers];
+    projection.push({name:row.name,handlers:events});
+    if(!byName.has(row.name))byName.set(row.name,[]);
+    byName.get(row.name).push([...events].sort());
+  }
+  // Absent was normalized to [] in the existing rollout predicate. Do not
+  // classify malformed shapes as an empty valid comparison.
+  const shapeValid=!present||(array&&invalidEntries===0);
+  const names=[...byName.keys()];
+  const report={present,array,shapeValid,entryCount:array?rows.length:null,invalidEntries,invalidNames,
+    invalidEventLists,invalidEventEntries,validEntries,uniqueValidNames:names.length,
+    duplicateNameEntries:validEntries-names.length,duplicateEventEntries,
+    localBundleReferenceCount:LOCAL_BUNDLE_REFERENCE.size,
+    uniqueValidNamesOutsideLocalBundleReference:names.filter(n=>!LOCAL_BUNDLE_REFERENCE.has(n)).length,
+    localBundleReferenceNamesNotReported:[...LOCAL_BUNDLE_REFERENCE].filter(n=>!byName.has(n)).length};
+  return {report,shapeValid,byName,projection};
+}
+function namedDelta(active,staged){
+  const a=namedSummary(active),b=namedSummary(staged);
+  const comparable=a.shapeValid&&b.shapeValid;
+  const delta={comparable,presenceEqual:a.report.present===b.report.present,
+    shapeValidityEqual:a.shapeValid===b.shapeValid,
+    sharedUniqueNames:null,addedUniqueNames:null,removedUniqueNames:null,
+    sharedNamesWithChangedEventSets:null,sharedNamesWithChangedEventMultiplicity:null,
+    sharedNamesWithChangedEntryMultisets:null,
+    rawProjectedOrderEqual:null,canonicalEntryMultisetsEqual:null,orderOnlyDifference:null};
+  if(comparable){
+    const an=[...a.byName.keys()],bn=[...b.byName.keys()],shared=an.filter(n=>b.byName.has(n));
+    delta.sharedUniqueNames=shared.length;
+    delta.addedUniqueNames=bn.filter(n=>!a.byName.has(n)).length;
+    delta.removedUniqueNames=an.filter(n=>!b.byName.has(n)).length;
+    let changedSets=0,changedMultiplicity=0,changedEntries=0;
+    for(const n of shared){
+      const x=a.byName.get(n),y=b.byName.get(n);
+      const xm=x.flat().sort(),ym=y.flat().sort();
+      if(!equal([...new Set(xm)],[...new Set(ym)]))changedSets++;
+      if(!equal(xm,ym))changedMultiplicity++;
+      if(!equal(x.map(stable).sort(),y.map(stable).sort()))changedEntries++;
+    }
+    delta.sharedNamesWithChangedEventSets=changedSets;
+    delta.sharedNamesWithChangedEventMultiplicity=changedMultiplicity;
+    delta.sharedNamesWithChangedEntryMultisets=changedEntries;
+    delta.rawProjectedOrderEqual=equal(a.projection,b.projection);
+    delta.canonicalEntryMultisetsEqual=delta.addedUniqueNames===0&&delta.removedUniqueNames===0&&changedEntries===0;
+    delta.orderOnlyDifference=delta.presenceEqual&&delta.canonicalEntryMultisetsEqual&&!delta.rawProjectedOrderEqual;
+  }
+  return {active:a.report,staged:b.report,delta};
+}
 function analyzeVersion(v,version,expected){
   const resources=v?.resources,runtime=resources?.script_runtime,script=resources?.script;
   const b=analyzeBindings(resources?.bindings,expected);
@@ -110,7 +202,7 @@ function compareVersions(active,staged,source){
   const runtimeFieldEqual=Object.fromEntries(RUNTIME_KEYS.map(k=>[k,a.normalizedRuntime!==null&&b.normalizedRuntime!==null&&equal(a.normalizedRuntime[k],b.normalizedRuntime[k])]));
   const runtimeEqual=equal(a.normalizedRuntime,b.normalizedRuntime);
   const handlersEqual=equal(a.normalizedHandlers,b.normalizedHandlers),namedHandlersEqual=equal(a.normalizedNamed,b.normalizedNamed);
-  return {active:a.report,staged:b.report,comparison:{activeShapeMatches:a.shapeOk,stagedShapeMatches:b.shapeOk,secretDescriptorSetsEqual,
+  return {active:a.report,staged:b.report,namedHandlerDetails:namedDelta(active?.resources?.script,staged?.resources?.script),comparison:{activeShapeMatches:a.shapeOk,stagedShapeMatches:b.shapeOk,secretDescriptorSetsEqual,
     runtimeFieldEqual,runtimeEqual,handlersEqual,namedHandlersEqual,
     stagedMatchesActiveReviewedContract:a.shapeOk&&b.shapeOk&&secretDescriptorSetsEqual&&runtimeEqual&&handlersEqual&&namedHandlersEqual}};
 }
