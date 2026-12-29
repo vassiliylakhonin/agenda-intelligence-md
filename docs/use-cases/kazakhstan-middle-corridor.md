@@ -8,6 +8,10 @@ For a local question → gate → synthetic memo walkthrough, see the [strategic
 
 For the three-step intake, suggested document owners and pre-signature handoff, see the [deal-file guide](../../examples/kazakhstan-middle-corridor/README.md#prepare-a-deal-file-and-hand-it-to-a-reviewer).
 
+## TRIPP commercial readiness (dated public evidence)
+
+The [TRIPP case](https://agendamcp.dpdns.org/research/tripp-commercial-readiness) and its [JSON evidence packet](https://agendamcp.dpdns.org/research/tripp-commercial-readiness.json) distinguish announcements from reported TITR volumes, capacity targets, and published tariff references. Seven conditions identify evidence to request before making a commercial commitment. The packet is read-only and does not use a trial, change the existing MCP contract, evaluate a shipment, or establish live rates or available transport slots. Use the checklist to prepare the existing gate's route, cargo, counterparty and dated-source input for a separate human review.
+
 ## Proposition
 
 Bring route, cargo, counterparties, and dated sources. Get an auditable corridor-risk triage with evidence gaps, source coverage, watch-next indicators, and human-review escalation.

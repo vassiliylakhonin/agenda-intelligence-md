@@ -1,3 +1,4 @@
+import { TRIPP_PATH, TRIPP_DATA_PATH, TRIPP_TITLE, TRIPP_DESCRIPTION } from './tripp-readiness-case.js';
 import { CORRIDOR_EXPOSURE_PATH, CORRIDOR_EXPOSURE_TITLE, CORRIDOR_EXPOSURE_DESCRIPTION } from './central-asia-corridor-exposure-case.js';
 import { COPPER_CASE_PATH, COPPER_CASE_TITLE, COPPER_CASE_DESCRIPTION } from './copper-evidence-case.js';
 import { NORTH_SOUTH_CASE_PATH, NORTH_SOUTH_CASE_TITLE, NORTH_SOUTH_CASE_DESCRIPTION } from './north-south-rail-case.js';
@@ -11,6 +12,14 @@ import { SHIPMENT_CARD_PATH, SHIPMENT_CARD_TITLE, SHIPMENT_CARD_DESCRIPTION } fr
 
 // Published, read-only work samples. These are not callable A2A or MCP skills.
 export const PUBLIC_RESEARCH_CASES = Object.freeze([
+  {
+    id:'tripp-commercial-readiness', title:TRIPP_TITLE, path:TRIPP_PATH,
+    description:TRIPP_DESCRIPTION, dataPath:TRIPP_DATA_PATH,
+    dataLabel:'Get the seven-condition evidence packet (JSON)',
+    dataDescription:'Dated TRIPP evidence matrix, volume and published tariff boundaries; no shipment evaluation.',
+    dataQueries:['TRIPP Kazakhstan commercial readiness evidence data', 'TRIPP freight commitments capacity through rate checklist JSON'],
+    queries:['TRIPP Kazakhstan freight commitments 11 million tonnes', 'Trump Route commercial readiness Middle Corridor tariff and data requirements']
+  },
   {
     id: 'central-asia-corridor-exposure-2027',
     title: CORRIDOR_EXPOSURE_TITLE,
@@ -94,8 +103,8 @@ export const PUBLIC_RESEARCH_CASES = Object.freeze([
 export const RESEARCH_INTERFACE_PATH = '/.well-known/corridor-research.json';
 
 export function publishedCaseListHtml(escapeHtml) {
-  return PUBLIC_RESEARCH_CASES.map(({path,title,description,dataPath}) =>
-    `<li><h3><a href="${escapeHtml(path)}">${escapeHtml(title)}</a></h3><p>${escapeHtml(description)}${dataPath ? ` <a href="${escapeHtml(dataPath)}">Get the crossing-time data (JSON)</a>` : ''}</p></li>`
+  return PUBLIC_RESEARCH_CASES.map(({path,title,description,dataPath,dataLabel}) =>
+    `<li><h3><a href="${escapeHtml(path)}">${escapeHtml(title)}</a></h3><p>${escapeHtml(description)}${dataPath ? ` <a href="${escapeHtml(dataPath)}">${escapeHtml(dataLabel || 'Get the crossing-time data (JSON)')}</a>` : ''}</p></li>`
   ).join('');
 }
 
@@ -107,8 +116,8 @@ export function publishedCaseGuide(origin, includeResearchInterface = false) {
     (includeResearchInterface ? `\n\n## Experimental research interface\n- [Research MCP contract](${origin}${RESEARCH_INTERFACE_PATH}) — starts private research jobs for supported segments; not a lookup service for the case studies above. Shared limits and review apply.\n` : '\n');
 }
 
-export function publishedCaseCatalog(origin, host) {
-  return PUBLIC_RESEARCH_CASES.flatMap(({id,path,title,description,queries,dataPath}) => {
+export function publishedCaseCatalog(origin, host, caseId = null) {
+  return PUBLIC_RESEARCH_CASES.filter(({id}) => !caseId || id === caseId).flatMap(({id,path,title,description,queries,dataPath,dataDescription,dataQueries}) => {
     const item = {
       identifier: `urn:air:${host}:artifact:${id}`,
       displayName: title,
@@ -124,10 +133,10 @@ export function publishedCaseCatalog(origin, host) {
       displayName: title + ' (reproducibility data)',
       type: 'application/json',
       url: origin + dataPath,
-      description: 'Public JSON companion to the crossing-time case, including its sources and limits. Read-only; no agent call required.',
+      description: dataDescription || 'Public JSON companion to the crossing-time case, including its sources and limits. Read-only; no agent call required.',
       capabilities: ['read-public-data'],
       tags: ['central-asia','public-data','read-only'],
-      representativeQueries: ['download Kazakhstan China CAREC border crossing time data JSON'],
+      representativeQueries: dataQueries || ['download Kazakhstan China CAREC border crossing time data JSON'],
     }] : [item];
   });
 }
