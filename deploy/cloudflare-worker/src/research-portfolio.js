@@ -127,6 +127,9 @@ ${agendaNavHtml('services')}
       <a data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Email about a research project</a>
       <a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">See the Aktau port case</a>
       <a href="#review-packages">Compare review packages</a>
+      <a href="#kazakhstan-market-entry-due-diligence">Kazakhstan market entry research</a>
+      <a href="#evidence">AI report evidence checks</a>
+      <a href="#agents">AI agent authorization checks</a>
     </div>
     <nav class="links" aria-label="On this page"><a href="#research-background">Research background</a><a href="#central-asia-research">Research services</a><a href="#freight-handoff-review">Freight</a><a data-portfolio-action="contact_section" href="#contact">Contact</a></nav>
   </div>
@@ -219,11 +222,11 @@ ${agendaNavHtml('services')}
       <div class="links"><a href="/research/shipment-decision-card">Compare two freight quotes in English or Chinese</a><a href="/research/kuryk-alat-departure-evidence">See a synthetic ferry delay review</a></div>
       <div class="row" id="kazakhstan-market-entry-due-diligence">
         <h3>Kazakhstan market entry due diligence &amp; source-backed research</h3>
-        <p>For an investment, export or business development team considering a Kazakhstan distributor or project: <strong>what evidence is needed before the next commercial commitment?</strong> I can prepare a written decision brief covering the named partner, commercial objective, relevant public-source records, unresolved assumptions and the next questions for local legal, tax, customs and operational specialists.</p>
+        <p>For foreign companies, investment, export or business development teams considering a Kazakhstan distributor, supplier or project: <strong>what evidence is needed before the next commercial commitment?</strong> Based in Almaty, I can prepare a written decision brief covering the named partner or supplier, commercial objective, dated public-source records, unresolved assumptions and the next questions for local legal, tax, customs and operational specialists. For a supplier file, the <a href="/supplier-review#supplier-sample">saved document review example</a> shows how conflicting claims and missing documents are recorded; it does not establish vendor reliability.</p>
         <p><strong>Fictional pre-signature case:</strong> an EV distributor entry file contains only a dated partner background note. The existing readiness example returns <code>pause_for_evidence</code> and <code>concept_ready</code>, not permission to proceed. Ask the project lead for the company profile and defined commercial objective; ask local counsel to confirm the legal entity, who can sign and the applicable legal structure. A current registry extract is one piece of evidence, not a substitute for the remaining review.</p>
         <p><strong>Deliverable:</strong> a brief with the decision question, dated source references, what the records establish, unanswered questions, proposed owners and the next review milestone. Not an investment recommendation, partner certification, legal or tax advice, or a guarantee of market readiness.</p>
         <p><a href="https://kazakhstan-market-entry-readiness.agendamcp.dpdns.org/?example=1#worked-example">Read the saved synthetic partner due diligence example</a> · <a href="/research/aktau-port-financing">Read a public-source Kazakhstan investment evidence case</a>.</p>
-        <p>To commission a scoped review, describe the sector, type of partner, decision and deadline, without confidential files. Scope and fee agreed in writing first.</p>
+        <p>Both examples are free to read, with no account or payment. To commission a scoped review, describe the sector, type of partner, decision and deadline, without confidential files. Scope and fee agreed in writing first.</p>
         <div class="links"><a data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Kazakhstan%20market%20entry%20research%20inquiry">Request a written scope and quote</a></div>
       </div>
       <div class="row"><h3>Middle Corridor route and shipment risk research</h3><p><a href="/project-directory#middle-corridor-shipping-risk">Compare published crossing-time data, synthetic ferry departure evidence and dated infrastructure disclosures</a> before deciding which specific route assumptions need validation. A quote, available sailing or current queue must be obtained separately.</p></div>
@@ -310,13 +313,13 @@ ${agendaNavHtml('services')}
       </div>
       <div class="row">
         <h3 id="evidence">AI citation checks and evidence review</h3>
-        <p>Agenda Intelligence MD’s Agent Output Verification helps reviewers spot missing references, check quoted passages against supplied text, and flag figures that need a closer look. It does not certify truth or authenticate sources.</p>
-        <div class="links"><a href="https://output-verification.agendamcp.dpdns.org/">Agent Output Verification citation checker</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Agenda Intelligence MD source code</a><a href="${COPPER_CASE_PATH}">Copper shipment teaching case</a><a href="/research/kounrad-copper-rights">Kounrad copper rights evidence check</a></div>
+        <p>Before sending a client or donor an AI-generated report, Agenda Intelligence MD’s Agent Output Verification helps reviewers spot missing references, check quoted passages against supplied text, and flag figures that need a closer look. The saved fictional report claims 120 participants while its supplied source says 102: hold for repair, and after correction still hold for human review. Browser and MCP checks do not establish factual truth, semantic entailment or source authenticity.</p>
+        <div class="links"><a href="https://output-verification.agendamcp.dpdns.org/">Agent Output Verification citation checker</a><a href="https://output-verification.agendamcp.dpdns.org/#one-claim-review">Read the free saved example</a><a href="#donor-report-qa">Request a written scope for a human report review</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Agenda Intelligence MD source code</a><a href="${COPPER_CASE_PATH}">Copper shipment teaching case</a><a href="/research/kounrad-copper-rights">Kounrad copper rights evidence check</a></div>
       </div>
       <div class="row">
         <h3 id="agents">AI agent authorization and human oversight</h3>
-        <p>Vizier checks a proposed tool action against a permission and policy before execution. The application using Vizier still has to enforce the decision.</p>
-        <div class="links"><a href="https://github.com/vassiliylakhonin/vizier">Vizier source code and pilot guide</a><a href="https://vizier.agendamcp.dpdns.org/playground#missing-grant">Vizier authorization playground (saved example)</a></div>
+        <p>Vizier is an open-source AI agent action authorization project. It checks a proposed tool call against policy and a signed delegation grant before execution. The free fictional missing-grant example returns BLOCK without executing a purchase; a real gateway must enforce the result, and direct tool access can bypass it.</p>
+        <div class="links"><a href="https://github.com/vassiliylakhonin/vizier">Vizier source code and pilot guide</a><a href="https://vizier.agendamcp.dpdns.org/playground#missing-grant">Vizier authorization playground (saved example)</a><a href="https://github.com/vassiliylakhonin/vizier#enforce-authorization-on-your-own-mcp-tools">MCP enforcement proxy setup</a><a href="https://vizier.agendamcp.dpdns.org/playground#guard-one-release">Scope one assisted deployment integration</a></div>
       </div>
     </div>
   </section>
