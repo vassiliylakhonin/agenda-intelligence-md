@@ -142,3 +142,25 @@ test('30 December connectivity update is bounded, source-linked and does not red
   assert.equal(ld.url,root+TRIPP_PATH);
   assert.doesNotMatch(html,/chatgpt\.com\/.*page_|page_[0-9a-f]{32}/);
 });
+
+test('TRIPP archived DOI is cited without changing the decision or date semantics',async()=>{
+  const d=trippReadinessEvidence(),doi='https://doi.org/10.5281/zenodo.25785970';
+  assert.deepEqual(d.archived_report,{
+    title:"TRIPP and the Middle Corridor: Kazakhstan's railway investment opportunity and the 2027–2029 connectivity gap",
+    doi:'10.5281/zenodo.25785970',url:doi,creator:'Vassiliy Lakhonin',orcid:'https://orcid.org/0000-0002-7967-8150',
+    resource_type:'Report',version:'1.0',publication_year:2026,license:'CC BY 4.0',
+    license_url:'https://creativecommons.org/licenses/by/4.0/',peer_reviewed:false,
+    limits:'Archived independent report; the DOI registers the report, not a verified operating freight service, investment recommendation or authorization.'
+  });
+  assert.equal(d.as_of,'2026-12-29');
+  assert.equal(d.last_updated,'2026-12-30');
+  assert.equal(d.decision,'HOLD_FOR_EVIDENCE');
+  assert.equal(d.gates.length,7);
+  assert.equal(d.authorizes_action,false);
+  const h=await(await read(TRIPP_PATH)).text();
+  assert.equal(h.split('href="'+doi+'"').length-1,1);
+  assert.ok(h.includes('Not peer reviewed.'));
+  assert.ok(h.includes('https://orcid.org/0000-0002-7967-8150'));
+  assert.equal(JSON.parse(h.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]).citation,doi);
+  assert.deepEqual((await(await read(TRIPP_DATA_PATH)).json()).archived_report,d.archived_report);
+});

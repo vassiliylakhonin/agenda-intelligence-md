@@ -2,6 +2,8 @@ import { agendaNavCss, agendaNavHtml } from './site-nav.js';
 
 export const TRIPP_PATH = '/research/tripp-commercial-readiness';
 export const TRIPP_DATA_PATH = TRIPP_PATH + '.json';
+export const TRIPP_REPORT_DOI = 'https://doi.org/10.5281/zenodo.25785970';
+export const TRIPP_REPORT_TITLE = "TRIPP and the Middle Corridor: Kazakhstan's railway investment opportunity and the 2027–2029 connectivity gap";
 export const TRIPP_TITLE = 'TRIPP commercial readiness: Kazakhstan freight evidence';
 export const TRIPP_DESCRIPTION = 'Seven evidence checks before committing freight to TRIPP: distinguish political targets, corridor throughput, available capacity, comparable tariffs and freight-data rules.';
 const AS_OF = '2026-12-29';
@@ -118,6 +120,13 @@ export function trippReadinessEvidence() {
       ],
       limitations:'Public desk research as of the stated cutoff. Pinned examples are documented methods, not new executions or evidence of actual route, price or operator performance. No engineering inspection, primary survey, independently sampled rates, legal opinion, investment recommendation, procurement award, clearance or shipping recommendation. Unverified preliminary distance estimates are excluded. AI-assisted source cross-checking and drafting; not peer reviewed.'
     },
+    archived_report:{
+      title:TRIPP_REPORT_TITLE,doi:'10.5281/zenodo.25785970',url:TRIPP_REPORT_DOI,
+      creator:'Vassiliy Lakhonin',orcid:'https://orcid.org/0000-0002-7967-8150',
+      resource_type:'Report',version:'1.0',publication_year:2026,license:'CC BY 4.0',
+      license_url:'https://creativecommons.org/licenses/by/4.0/',peer_reviewed:false,
+      limits:'Archived independent report; the DOI registers the report, not a verified operating freight service, investment recommendation or authorization.'
+    },
     sources:structuredClone(sources),
     next_step:{label:'Prepare one actual shipment dossier for the existing Middle Corridor deal-risk gate',url:MIDDLE+'/',method:'user_prepares_input',required:['route','cargo','counterparties','dated_sources','risk_question','decision_stage'],limits:'Separate shipment-level review; this packet neither submits a request nor substitutes for required evidence.'}
   };
@@ -135,9 +144,10 @@ export function trippReadinessHtml({origin=ROOT,escapeHtml:e}) {
   const routeCards=c.route_scenarios.map(x=>`<article class="gate"><h3>${e(x.label)}</h3><p>${e(x.finding)}</p><p><strong>Required:</strong> ${e(x.required)}</p>${cite(x.sources)}</article>`).join('');
   const methodCards=c.method_checks.map(x=>`<li>${links([x.source])}: ${e(x.summary)}</li>`).join('');
   const url=origin+TRIPP_PATH;
-  const article={'@context':'https://schema.org','@type':'Article',headline:TRIPP_TITLE,description:TRIPP_DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',datePublished:AS_OF,dateModified:CONNECTIVITY_AS_OF,author:{'@type':'Organization',name:'Agenda Intelligence'}};
+  const article={'@context':'https://schema.org','@type':'Article',headline:TRIPP_TITLE,description:TRIPP_DESCRIPTION,url,mainEntityOfPage:url,inLanguage:'en',datePublished:AS_OF,dateModified:CONNECTIVITY_AS_OF,citation:TRIPP_REPORT_DOI,author:{'@type':'Organization',name:'Agenda Intelligence'}};
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(TRIPP_TITLE)} | Agenda Intelligence</title><meta name="description" content="${e(TRIPP_DESCRIPTION)}"><link rel="canonical" href="${e(url)}"><script type="application/ld+json">${JSON.stringify(article).replace(/</g,'\\u003c')}</script><style>${agendaNavCss}
   :root{font:100%/1.6 system-ui,sans-serif;color:#172a28;background:#faf9f5}*{box-sizing:border-box}body{margin:0}main,footer{max-width:68rem;margin:auto;padding:1.5rem 1rem}h1{font:500 clamp(2rem,5vw,3.1rem)/1.15 Georgia,serif}h2{font:600 1.6rem/1.3 Georgia,serif;margin-top:2rem}a{color:#15564a;overflow-wrap:anywhere}p,li{max-width:82ch}.hold,.gate{border:1px solid #b6c7be;background:#fff;padding:1rem;margin:.65rem 0;border-radius:.5rem}.hold{border-left:5px solid #9d721d;background:#fff7e8}.status{font-size:.8rem;border:1px solid #b9c8c0;padding:.15rem .45rem;border-radius:.3rem}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:.5rem;border-bottom:1px solid #cbd6ce;vertical-align:top}footer{border-top:1px solid #cbd6ce}</style></head><body>${agendaNavHtml('projects',true)}<main id="main-content"><p>Transport evidence review · original snapshot ${AS_OF} · connectivity update ${CONNECTIVITY_AS_OF}</p><h1>${e(TRIPP_TITLE)}</h1><p>${e(TRIPP_DESCRIPTION)}</p><div class="hold"><strong>HOLD FOR EVIDENCE.</strong> Project preparation is documented; a commercially usable through service and shipment acceptance are not established. Not an authorization to sign or ship.</div><p><a href="${TRIPP_DATA_PATH}">Read the full evidence packet (JSON)</a> · <a href="${MIDDLE}/">Prepare a separate Middle Corridor shipment dossier</a>. No evaluation, payment or trial is started by opening this page.</p>
+  <p><strong>Archived independent report:</strong> <a href="${e(TRIPP_REPORT_DOI)}">${e(TRIPP_REPORT_TITLE)} (Zenodo DOI, v1.0)</a>, Vassiliy Lakhonin (<a href="${e(d.archived_report.orcid)}">ORCID</a>), 2026, <a href="${e(d.archived_report.license_url)}">CC BY 4.0</a>. Not peer reviewed. The archived report is not evidence that freight is bookable or that a shipment is authorized.</p>
   <section aria-labelledby="connectivity-gap">
     <h2 id="connectivity-gap">30 December update: the connectivity gap</h2>
     <p><strong>Infrastructure participation is an opportunity, not a demonstrated freight service.</strong> ${e(c.procurement.finding)} ${e(c.procurement.limits)}</p>${cite(c.procurement.sources)}
