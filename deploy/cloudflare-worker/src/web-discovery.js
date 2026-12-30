@@ -15,7 +15,8 @@ export const PUBLIC_PROJECT_GROUPS = [
   ['Freight handoff checks and corridor research', [
     ['Prepare one eCMR exchange for acceptance', RESEARCH_PORTFOLIO_PATH + '#freight-handoff-review', 'Compare one anonymized sender and receiver pair against agreed requirements. Get a list of changed, missing and unmatched fields to check before go-live.'],
     ['Rail handoff example: CIM/SMGS', 'https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/tree/main/examples/cim-smgs-handoff', 'Replay a synthetic rail handoff and see which fields can be traced back to the source consignment note.'],
-    ['Central Asia project research', RESEARCH_PORTFOLIO_PATH + '#central-asia-research', 'For one route or project, distinguish published plans from financing and procurement milestones, with links to the underlying records.']
+    ['Central Asia project research', RESEARCH_PORTFOLIO_PATH + '#central-asia-research', 'For one route or project, distinguish published plans from financing and procurement milestones, with links to the underlying records.'],
+    ['Kazakhstan market entry research for foreign companies', RESEARCH_PORTFOLIO_PATH + '#kazakhstan-market-entry-due-diligence', 'An independent Almaty-based researcher compares supplied partner or distributor information with dated public records, lists missing evidence, and prepares questions for local specialists. Read the fictional case before requesting a written quote. Not legal, tax or supplier certification.']
   ],
     ['The EU-backed Central Asia programme is developing a regional eCMR pilot.', 'Read the programme update', 'https://www.eeas.europa.eu/delegations/kazakhstan/central-asian-experts-advance-regional-pilot-digital-freight-transport_en']
   ],
@@ -23,12 +24,12 @@ export const PUBLIC_PROJECT_GROUPS = [
     [PAYMENT_RECOVERY_CASE_TITLE, PAYMENT_RECOVERY_CASE_PATH, 'Compare synthetic x402 pending/replay tests and a separate public paid delivery record; a receipt is not proof of completing or recovering an action.'],
     ['Reconcile report figures with source records', '/report-evidence-reconciliation', 'Compare supplied report metrics and source ledger CSVs locally, with an exact discrepancy and source reference in each actionable finding. Download CSV or JSON for human review; no upload, wallet or payment.'],
     [DONOR_EVIDENCE_TITLE, DONOR_EVIDENCE_PATH, 'Compare the fictional 120-participant claim with the supplied excerpt of 102, see the recorded result and identify the review needed before a donor report is submitted.'],
-    ['Check citations and figures before publication', 'https://output-verification.agendamcp.dpdns.org/', 'Compare a draft with supplied sources. See which quotes, figures and references need a closer look.'],
+    ['Agent Output Verification: check citations and figures before sharing an AI report', 'https://output-verification.agendamcp.dpdns.org/#one-claim-review', 'Browser and MCP evidence checks compare claims, quotations and figures with supplied source excerpts. Read the saved 120-versus-102 participant case without payment or a trial attempt. A matching claim still needs human review; this is not a factual accuracy or source authentication service.'],
     ['AI Agent Evidence Lab (Hugging Face)', 'https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab', 'Replay recorded results for 24 synthetic regression fixtures. No live evaluations or agent actions.'],
     ['AI evidence evaluation fixture dataset', 'https://huggingface.co/datasets/vassiliylakhonin/ai-evidence-evaluation-fixtures', 'Inspect the synthetic fixtures used by the replay. They are regression tests, not evidence of performance on real submissions.'],
     ['AI Agent Security Gateway benchmark', AGENT_SECURITY_GATEWAY_CASE_PATH, 'Explore 20 recorded synthetic comparisons: authorization, repeat use, and independently observed effects. No live actions.'],
     ['Verify what an AI agent actually did', EFFECT_ACCEPTANCE_CASE_PATH, 'Compare duplicate writes and altered receipts with the expected effect before accepting a workflow in CI.'],
-    ['Test one agent approval before launch', 'https://vizier.agendamcp.dpdns.org/playground#missing-grant', 'See what happens when an action lacks signed approval. Your application still decides whether to execute it.']
+    ['Vizier: check AI agent permission before an MCP tool call', 'https://vizier.agendamcp.dpdns.org/playground#missing-grant', 'The open-source authorization project evaluates an exact action against policy and an owner-signed delegation grant. Try the fictional missing-grant BLOCK or inspect the MCP enforcement proxy. Only an integrated gateway can stop a real call; the hosted service does not execute it.']
   ],
     ['The UK Financial Conduct Authority procured independent AI testing. That is evidence for testing a defined workflow, not demand for a generic checker.', 'See the award', 'https://www.sell2wales.gov.wales/search/show/search_view.aspx?ID=SEP542499']
   ],
@@ -52,7 +53,7 @@ export function webPageHead({title, description, url, escapeHtml}) {
 export function projectDirectoryHtml({origin, escapeHtml, researchEnabled = false}) {
   const url = origin + PROJECT_DIRECTORY_PATH;
   const title = 'Kazakhstan logistics & Middle Corridor shipping risk | Agenda Intelligence';
-  const description = 'Middle Corridor shipping risk and Kazakhstan logistics research: historical rail border dwell, Caspian ferry delay evidence, eCMR, Aktau port financing and freight quote comparisons.';
+  const description = 'Independent Kazakhstan market entry research, Middle Corridor freight quote review, AI report evidence checks and Vizier agent authorization. Free published examples, scoped written reviews.';
   // The collection describes exactly the visible, read-only research case list.
   // It does not turn those articles into callable tools or promise indexing.
   const collection = {
@@ -84,12 +85,13 @@ ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min
 ${agendaEditorialCss}
 ${agendaNavCss}</style>
 </head><body class="agenda-editorial"><a class="skip" href="#main-content">Skip to content</a>${agendaNavHtml('projects', false, AGENDA_OVERVIEW_PATH)}
-<main id="main-content"><p class="agenda-kicker">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Central Asian trade and transport</h1>
+<main id="main-content"><p class="agenda-kicker">Research and tools by Vassiliy Lakhonin</p><h1>Evidence for Kazakhstan market entry, Middle Corridor trade and AI-assisted work</h1>
 <p class="lead">Check a Kazakhstan–Central Asia freight document handoff, compare Middle Corridor route and infrastructure evidence, or review a supplier or AI evidence pack. The published examples are free to read.</p>
+<nav aria-label="Find the relevant review"><a href="${RESEARCH_PORTFOLIO_PATH}#kazakhstan-market-entry-due-diligence">Research a Kazakhstan distributor or market entry</a><a href="/research/shipment-decision-card">Compare freight forwarder quotes</a><a href="https://output-verification.agendamcp.dpdns.org/#one-claim-review">Check one AI report claim</a><a href="https://vizier.agendamcp.dpdns.org/playground#missing-grant">Check an agent's permission before a tool call</a></nav>
 <section aria-labelledby="freight-questions"><h2 id="freight-questions">Questions to resolve before booking or testing a freight exchange</h2>
 <ul><li><a href="/research/ecmr-d25a-handoff#kazakhstan-ecmr-status">eCMR in Kazakhstan: treaty status and technical acceptance checks</a><p>Separate legal status, the regional pilot concept and whether the sender and receiver can preserve the agreed data.</p></li>
 <li><a href="/research/kazakhstan-china-border-crossing-times">Which Kazakhstan–China border crossing is faster?</a><p>Compare historical CAREC figures for road and rail; they cannot establish today's queue or availability.</p></li>
-<li><a href="/research/shipment-decision-card">Compare freight quotes from China to Kazakhstan</a><p><a href="/research/shipment-decision-card?lang=zh-Hans" hreflang="zh-Hans" lang="zh-Hans">中国到阿拉木图：货运报价对比（中文）</a></p><p>See how a terminal-only quote changes after delivery to the same Almaty warehouse is added. Includes a separate China–Europe example and an option to request a review.</p></li></ul></section>
+<li><a href="/research/shipment-decision-card">Compare freight quotes from China to Kazakhstan</a><p><a href="/research/shipment-decision-card?lang=zh-Hans" hreflang="zh-Hans" lang="zh-Hans">中国到阿拉木图：货运报价对比（中文）</a></p><p>See how a terminal-only quote changes after handling and last-mile delivery to the same Almaty warehouse are added. The saved comparison is illustrative, not a live rate; includes a separate China–Europe example and a written review option.</p></li></ul></section>
 <section aria-labelledby="middle-corridor-shipping-risk"><h2 id="middle-corridor-shipping-risk">Middle Corridor shipping risk: rail bottlenecks, Caspian ferry delays and infrastructure evidence</h2>
 <p>Before choosing a route from China via Kazakhstan and the Caspian Sea, separate historical checkpoint data, a specific shipment's departure record and announced infrastructure capacity. These observations use different time periods and scopes; none on its own is an end-to-end delivery estimate.</p>
 <ul>

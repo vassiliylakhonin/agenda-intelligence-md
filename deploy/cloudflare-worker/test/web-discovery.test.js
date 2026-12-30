@@ -237,3 +237,23 @@ test('search-oriented freight case links are crawlable with dated limits and sta
     assert.ok(html.includes('hreflang="zh-Hans"'));
   }
 });
+
+test('buyer problem discovery uses existing pages and bounded free examples without an API request', async () => {
+  const response=await get(root,'/project-directory');
+  const html=await response.text();
+  const nav=html.match(/<nav aria-label="Find the relevant review">([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(nav);
+  for(const [href,label] of [
+    ['/work-with-vassiliy#kazakhstan-market-entry-due-diligence','Research a Kazakhstan distributor or market entry'],
+    ['/research/shipment-decision-card','Compare freight forwarder quotes'],
+    ['https://output-verification.agendamcp.dpdns.org/#one-claim-review','Check one AI report claim'],
+    ['https://vizier.agendamcp.dpdns.org/playground#missing-grant','Check an agent']
+  ]) assert.ok(nav.includes('href="'+href+'">'+label),href);
+  for(const phrase of ['Kazakhstan market entry research for foreign companies','120-versus-102 participant case without payment or a trial attempt','not a factual accuracy or source authentication service','owner-signed delegation grant','Only an integrated gateway can stop a real call','not a live rate']) assert.ok(html.includes(phrase),phrase);
+  const portfolio=await(await get(root,'/work-with-vassiliy')).text();
+  for(const phrase of ['foreign companies','/supplier-review#supplier-sample','Both examples are free to read, with no account or payment','still hold for human review','direct tool access can bypass it','https://vizier.agendamcp.dpdns.org/playground#guard-one-release']) assert.ok(portfolio.includes(phrase),phrase);
+  const output=await(await get(specialist,'/')).text();
+  assert.match(output,/<title>AI Report Evidence &amp; Citation Checker \| Output Verification<\/title>/);
+  assert.ok(output.includes('Browser and MCP evidence checks flag gaps for human review.'));
+  assert.doesNotMatch(output,/Find the relevant review/);
+});
