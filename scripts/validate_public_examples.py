@@ -161,6 +161,7 @@ def validate_examples() -> None:
             # transitive dependency, their registry URLs, and tarball pins.
             manifest = load_json(inspect_example_dir / "package.json")
             pinned = {"@agenda-intelligence/vizier-sdk": "0.5.19"}
+            sdk_url = "https://registry.npmjs.org/@agenda-intelligence/vizier-sdk/-/vizier-sdk-0.5.19.tgz"
             packages = data.get("packages") if isinstance(data, dict) else None
             sdk = packages.get("node_modules/@agenda-intelligence/vizier-sdk") if isinstance(packages, dict) else None
             zod = packages.get("node_modules/zod") if isinstance(packages, dict) else None
@@ -179,19 +180,17 @@ def validate_examples() -> None:
                 or not isinstance(sdk, dict)
                 or sdk.get("version") != "0.5.19"
                 or sdk.get("dependencies") != {"zod": "4.6.7"}
-                or sdk.get("resolved") != (
-                    "https://registry.npmjs.org/@agenda-intelligence/vizier-sdk/-/vizier-sdk-0.5.19.tgz"
-                )
-                or sdk.get("integrity") != (
-                    "sha512-glatebWQpkVEnyzcvgGfuwesjy8Dh3wUC+yKUT0dERe"
-                    "yca4+XBhB5ksCXq75v+RV76GJBAnNPFQFTPVwz+RhCQ=="
+                or sdk.get("resolved") != sdk_url
+                or sdk.get("integrity")
+                != (
+                    "sha512-glatebWQpkVEnyzcvgGfuwesjy8Dh3wUC+yKUT0dERe" "yca4+XBhB5ksCXq75v+RV76GJBAnNPFQFTPVwz+RhCQ=="
                 )
                 or not isinstance(zod, dict)
                 or zod.get("version") != "4.6.7"
                 or zod.get("resolved") != "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz"
-                or zod.get("integrity") != (
-                    "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6R"
-                    "yF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
+                or zod.get("integrity")
+                != (
+                    "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6R" "yF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
                 )
             ):
                 raise SystemExit("Inspect example dependency lock does not match the tested versions and tarballs")
