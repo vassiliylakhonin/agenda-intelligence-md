@@ -18,4 +18,4 @@ agenda_control_assurance_inspect = "agenda_control_assurance_inspect._registry"
 packages = ["agenda_control_assurance_inspect"]
 
 [tool.setuptools.package-data]
-agenda_control_assurance_inspect = ["package.json", "package-lock.json", "verify_receipts.mjs"]
+agenda_control_assurance_inspect = ["package.json", "package-lock.json", "verify_receipts.mjs", "verify_safety_case.mjs"]
