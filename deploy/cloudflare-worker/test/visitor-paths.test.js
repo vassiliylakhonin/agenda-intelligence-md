@@ -17,6 +17,14 @@ async function json(path) {
   return r.json();
 }
 const link=(page,path)=>assert.ok(page.includes('href="'+path+'"'),path);
+const pinnedDataCenterReplay=/href="https:\/\/github\.com\/vassiliylakhonin\/agenda-intelligence-md\/tree\/[a-f0-9]{40}\/examples\/data-center-power-readiness\/?"/;
+
+test('pinned data-center replay accepts the exact path with or without a trailing slash',()=>{
+  const root='href="https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/';
+  const sha='a'.repeat(40), path='/examples/data-center-power-readiness';
+  for(const suffix of ['', '/']) assert.match(root+sha+path+suffix+'"',pinnedDataCenterReplay);
+  for(const wrong of [root+'main'+path+'"',root+'a'.repeat(39)+path+'"',root+sha+path+'-other"',root+sha+path+'/other"',root+sha+path+'?x=1"',root+sha+path+'#other"']) assert.doesNotMatch(wrong,pinnedDataCenterReplay);
+});
 
 test('visitor 1/5: buyer can read a synthetic discrepancy and reach the matching quote scope',async()=>{
   const home=await html('/overview');
@@ -46,7 +54,7 @@ test('visitor 3/5: researcher sees a DOI, pinned replay and explicit evidence li
   link(home,'/research/data-center-power-readiness-kazakhstan-memphis');
   const sample=await html('/research/data-center-power-readiness-kazakhstan-memphis');
   link(sample,'https://doi.org/10.5281/zenodo.25662601');
-  assert.match(sample,/github\.com\/vassiliylakhonin\/agenda-intelligence-md\/tree\/[a-f0-9]{40}\/examples\/data-center-power-readiness/);
+  assert.match(sample,pinnedDataCenterReplay);
   assert.match(sample,/not a readiness score/);
 });
 test('visitor 4/5: agent discovers a free orientation, access manifest and inert saved example',async()=>{

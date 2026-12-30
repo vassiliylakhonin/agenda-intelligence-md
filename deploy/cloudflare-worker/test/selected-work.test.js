@@ -11,6 +11,11 @@ test('selected work page is crawlable and has three specific evidence-backed wor
   const html=await r.text();
   assert.equal([...html.matchAll(/<section class="work" id="(?:programme-evidence|ai-assurance|infrastructure-evidence)"/g)].length,3);
   for(const phrase of ['Selected research &amp; assurance work','Project Management Specialist','Regional Monitoring and Evaluation Manager','not a DAI, USAID or client record','24 synthetic regression fixtures','not proof of error recovery or repeat-payment prevention','€55 million','€35 million','€10 million','not financial advice','Research%20operations%20or%20programme%20management%20opportunity','Desk%20research%20or%20evidence%20assurance%20inquiry','no client records, credentials or transaction logs','https://www.linkedin.com/in/vassiliy-lakhonin/','https://github.com/vassiliylakhonin','https://orcid.org/0000-0002-7967-8150','https://huggingface.co/vassiliylakhonin']) assert.ok(html.includes(phrase),phrase);
+  const ai=html.match(/<section class="work" id="ai-assurance">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(ai);
+  const inspect='https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/481eb2d72144848ba62ecef812ec130d65cfb8ce/examples/agent-control-assurance-inspect';
+  assert.equal(ai.split('href="'+inspect+'"').length-1,1);
+  for(const phrase of ['Native Inspect AI example (pinned GitHub source)','Inspect AI 0.3.298 and Vizier SDK 0.5.19','22 synthetic cases in each of two runs','44/44 matched expected classifications','with no LLM calls','not a model-behavior evaluation, production integration, or Hawk cloud run','human review remains required']) assert.ok(ai.includes(phrase),phrase);
   assert.doesNotMatch(html,/<(form|input|button)\b/);
   const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
   assert.equal(data['@type'],'CollectionPage');assert.equal(data.about['@id'],origin+'/work-with-vassiliy#person');assert.equal(data.mainEntity.itemListElement.length,3);
