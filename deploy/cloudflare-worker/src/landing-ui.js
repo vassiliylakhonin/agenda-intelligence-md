@@ -1123,6 +1123,11 @@ async function runProfileExample(event, paid, reviewFlow) {
     });` : `var response = await agendaPaidFetch('${origin}${consoleEndpoint}', {
       method: 'POST', headers: {'content-type':'application/json', 'MCP-Protocol-Version':'2025-11-25', 'x-trace-id': traceId}, body: JSON.stringify(payload)
     }, ${isEscrowArbiter ? TIER_MICRO_DISPUTE_USDC_AMOUNT : TIER_MICRO_CHECK_USDC_AMOUNT});`}
+    ${profile === 'agent_output_verification' ? `if (response.status === 503) {
+      status.textContent = 'Service temporarily unavailable (HTTP 503). No evaluation was confirmed. Your input and any last completed result are preserved. No automatic retry. ' +
+        (paid ? 'Check the payment or recovery status before resubmitting.' : 'Check remaining attempts before deciding whether to retry.') + ' Trace: ' + traceId;
+      return;
+    }` : ''}
     var body = await response.json();
     var completed = response.ok && !body.error && body.result?.isError !== true;
     if (completed || !agendaHasCompletedResult) {
