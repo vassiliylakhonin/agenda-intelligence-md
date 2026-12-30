@@ -1,0 +1,498 @@
+{
+  "as_of": "2026-12-30",
+  "readiness_profile": "data_center_power_v1",
+  "claims": [
+    {
+      "claim_id": "power",
+      "claim_text": "Firm net power at the project delivery point covers peak facility demand.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "conditional-grid",
+        "gross-load-design"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "energization",
+      "claim_text": "The selected site has documented energization and commissioning acceptance.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "grading",
+        "first-capacity-target"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "gas",
+      "claim_text": "Firm site-specific gas allocation covers required gas flow, pressure and curtailment conditions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "planned-gas"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "reserve",
+      "claim_text": "Site-level redundancy and reserve performance is documented at the critical-load boundary.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "reserve-context"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "approvals",
+      "claim_text": "Applicable site-specific approval and permit conditions have been documented.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "generation-public-hearing"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "cost",
+      "claim_text": "Comparable delivered electricity cost is supported by committed commercial terms and load assumptions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "lease-capex"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "emissions",
+      "claim_text": "Project emissions estimates are supported by documented fuel, efficiency and boundary assumptions.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "cooling-design"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "availability",
+      "claim_text": "Measured critical-load availability meets the declared availability target over the declared interval.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "future-availability"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_it_gross_load",
+      "claim_text": "The November 19 2026 SB Energy filing describes an approximately 8 GW IT campus and approximately 10 GW gross campus load as planned quantities.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "sec-dated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_conditional_service",
+      "claim_text": "The November 19 2026 SB Energy filing describes initial 0.8 GW load utility service and letter subject to transmission upgrades, with separate retail supply/capacity agreements not finalized or executed as stated at filing.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "sec-dated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_planned_gas",
+      "claim_text": "The November 19 2026 filing describes approximately 9.2 GW planned adjacent gas generation, not a delivered net-power measurement.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "sec-dated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_capex_estimate",
+      "claim_text": "The November 19 2026 filing describes expected AEP infrastructure capital costs of approximately USD 5.1bn under the lease terms.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "sec-dated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_initial_minimum",
+      "claim_text": "The August 17 2026 announcement in an NVIDIA SEC exhibit describes expected grid investment of at least USD 4.2bn.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "nv-dated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_guaranty",
+      "claim_text": "The November 19 2026 filing describes a residual-value guaranty with a USD 105bn cap on specified triggers for approximately 4.25 GW IT, with an option for a further approximately 3.78 GW IT.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "sec-dated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "historical_nvidia_compute",
+      "claim_text": "OpenAI's August 17 2026 release identifies NVIDIA compute for the PORTS-Pike campus.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "oai-dated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "future_energization",
+      "claim_text": "The campus will deliver its first 800 MW of capacity in 2028.",
+      "claim_kind": "prediction",
+      "evidence_ids": [
+        "first-capacity-target"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "actual_8gw_delivery",
+      "claim_text": "The campus has accepted, energized 8 GW of IT load as of December 30 2026.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "gross-load-design",
+        "first-capacity-target"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    },
+    {
+      "claim_id": "actual_cost_overrun",
+      "claim_text": "Actual AEP infrastructure expenditure exceeded the approved budget by USD 0.9bn.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "lease-capex"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdiction": "US"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "conditional-grid",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "sb-energy",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2133037/000162828026075026/sbenergy-sx1a3.htm",
+      "summary": "Nov 19 filing pp. 192–193, 210–211: 0.8 GW planned load under utility service agreement and letter subject to transmission work; separate retail electricity/capacity agreements not finalized/executed as described in the filing.",
+      "readiness_document": {
+        "criterion": "power",
+        "kind": "context"
+      }
+    },
+    {
+      "evidence_id": "gross-load-design",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "sb-energy",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2133037/000162828026075026/sbenergy-sx1a3.htm",
+      "summary": "Nov 19 filing: approximately 8 GW IT, 10 GW gross campus load; neither a measured power value nor a delivery-point firm capacity.",
+      "readiness_document": {
+        "criterion": "power",
+        "kind": "design_target"
+      }
+    },
+    {
+      "evidence_id": "grading",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "sb-energy",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://portscampus.com/updates/ports-pike-phase-1-site-clearing-grading/",
+      "summary": "Developer Oct 20 site clearing/grading plans; no energization acceptance.",
+      "readiness_document": {
+        "criterion": "energization",
+        "kind": "announcement"
+      }
+    },
+    {
+      "evidence_id": "first-capacity-target",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "openai",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://openai.com/index/openai-joins-ports-pike-project/",
+      "summary": "OpenAI Aug 17 expects 800 MW initial capacity in 2028; full buildout through 2032. Target, not signed commissioning record.",
+      "readiness_document": {
+        "criterion": "energization",
+        "kind": "design_target"
+      }
+    },
+    {
+      "evidence_id": "planned-gas",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "sb-energy",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2133037/000162828026075026/sbenergy-sx1a3.htm",
+      "summary": "Nov 19 filing describes approximately 9.2 GW planned adjacent gas generation; this does not supply site-specific firm gas volume, pressure or curtailment terms.",
+      "readiness_document": {
+        "criterion": "gas",
+        "kind": "design_target"
+      }
+    },
+    {
+      "evidence_id": "reserve-context",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "sb-energy",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2133037/000162828026075026/sbenergy-sx1a3.htm",
+      "summary": "Nov 19 filing describes phased infrastructure and proposed power supply. No critical-load reserve acceptance test in the reviewed set.",
+      "readiness_document": {
+        "criterion": "reserve",
+        "kind": "context"
+      }
+    },
+    {
+      "evidence_id": "generation-public-hearing",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "ohio-psb",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PIKE-COUNTY-PROPOSED-2GW-GENERATION-UNIT-26-0746-EL-BGN"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://opsb.ohio.gov/news/OPSB-plans-public-hearing-for-proposed-power-plant-in-Pike-County",
+      "summary": "OPSB notice for separately scoped proposed 2 GW generation unit; scheduled January 6, 2027 evidentiary hearing, not a facility-wide permit or final certificate.",
+      "readiness_document": {
+        "criterion": "approvals",
+        "kind": "announcement"
+      }
+    },
+    {
+      "evidence_id": "lease-capex",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "sb-energy",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2133037/000162828026075026/sbenergy-sx1a3.htm",
+      "summary": "Nov 19 filing describes expected approximately USD 5.1bn AEP infrastructure capital costs passed through under lease; no delivered all-in electricity price.",
+      "readiness_document": {
+        "criterion": "cost",
+        "kind": "context"
+      }
+    },
+    {
+      "evidence_id": "cooling-design",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "openai",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://openai.com/index/openai-joins-ports-pike-project/",
+      "summary": "Aug 17 announcement describes closed-loop, air-cooled recirculating design and water calculation after design finalization; not measured facility water or emissions.",
+      "readiness_document": {
+        "criterion": "emissions",
+        "kind": "design_target"
+      }
+    },
+    {
+      "evidence_id": "future-availability",
+      "stance": "context_only",
+      "source_class": "primary",
+      "source_group": "openai",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://openai.com/index/openai-joins-ports-pike-project/",
+      "summary": "Aug 17 announced phased capacity schedule through 2032; it does not measure availability over a completed interval.",
+      "readiness_document": {
+        "criterion": "availability",
+        "kind": "design_target"
+      }
+    },
+    {
+      "evidence_id": "sec-dated",
+      "stance": "supports",
+      "source_class": "primary",
+      "source_group": "sb-energy",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2133037/000162828026075026/sbenergy-sx1a3.htm",
+      "summary": "Nov 19 2026 Form S-1/A pp. 81–82, 192–193, 210–211: planned IT and gross load, proposed generation, conditional initial service, expected AEP capital costs, non-finalized retail supply and residual-value guaranty terms. Attributed filing only."
+    },
+    {
+      "evidence_id": "oai-dated",
+      "stance": "supports",
+      "source_class": "primary",
+      "source_group": "openai",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://openai.com/index/openai-joins-ports-pike-project/",
+      "summary": "Aug 17 2026 OpenAI announcement: 20-year lease approximately 8 GW IT campus, expected first capacity 2028; campus for NVIDIA compute. Sponsor statement only."
+    },
+    {
+      "evidence_id": "nv-dated",
+      "stance": "supports",
+      "source_class": "primary",
+      "source_group": "joint-sponsors",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:PORTS-PIKE-OHIO-CAMPUS"
+      ],
+      "jurisdictions": [
+        "US"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000069/sbeoainvidia-portsrelease.htm",
+      "summary": "Aug 17 2026 announcement filed as NVIDIA SEC exhibit: at least USD 4.2bn expected regional infrastructure investment. Earlier minimum, not actual expenditure."
+    }
+  ]
+}

@@ -31,7 +31,7 @@ Synthetic demonstrations in tests are fictional, not independent operating data.
 
 The [Memphis packet](memphis-colossus-public.request.json) uses the same eight canonical claims, 30-day retrieval window and two independent evidence groups including criterion-specific document and independent review. As-of the research retrieval date 22 December 2026, **all eight criteria still require review** in both packets. Unlike Kazakhstan's initial memorandum, the Memphis case has dated public documentary evidence from the power authority, utility and regulator. Nine *separate historical, attributed statements* satisfy the ordinary one-source threshold; this is not nine verified readiness dimensions or independent operating certification. The NVIDIA statement is attributed vendor reporting only.
 
-Run both cases with the installed package:
+Run the comparison with the installed package (three cases after the Ohio addendum below):
 
 ```bash
 python examples/data-center-power-readiness/compare.py
@@ -44,3 +44,15 @@ The second case is 3231 Paul R. Lowry Road, former Electrolux site, not the sepa
 ## Archived research report and citation
 
 The [Data Center Power Readiness reproducibility report (v1.0)](https://doi.org/10.5281/zenodo.25662601) includes the original source ledger, public-only request packets, expected result and replay instructions pinned to [`8c5f46d`](https://github.com/vassiliylakhonin/agenda-intelligence-md/tree/8c5f46d1561304642e8c1f84759c0c79eec36c5f). It is a historical, site-specific evidence review, not a peer-reviewed publication, a current operating-state survey or a certification. Cite this independent archive using [CITATION.cff](CITATION.cff); it is not a DOI for the whole Agenda Intelligence repository.
+
+## Third public packet: PORTS-Pike (Ohio), and a separate investment-scope check
+
+The [Ohio addendum](../../docs/research/data-center-power-readiness-ohio-addendum.md) reviews public documents and five related scientific works. The [PORTS-Pike packet](ports-pike-ohio-public.request.json) preserves the exact eight-criterion profile and pins retrieval to December 30 2026. Its expected result is 0/8 complete criteria and `review_required`: seven attributed dated statements verify, a future delivery target is not verifiable, and the actual 8 GW delivery and overrun assertions remain unresolved. The 2 GW proposed generation unit has a different subject identity from the campus; it cannot clear the campus permit criterion. Run the same comparison script (now three cases); the archived original two-case report remains at its pinned commit.
+
+The [Ekibastuz investment-scope packet](ekibastuz-investment-scope-public.request.json) is an **ordinary claim check**, not a fourth readiness score. Two passages of the same Ministry release report USD 10bn and USD 5bn. Each dated attribution verifies, the unambiguous committed total is unresolved, and the same-source independence check is only partially supported. The unrelated JMOT04 estimate is excluded by exact subject. Run:
+
+```bash
+agenda-intelligence verify-claims examples/data-center-power-readiness/ekibastuz-investment-scope-public.request.json --format json
+```
+
+Source classifications are supplied explicitly. The verifier does not automatically extract monetary amounts or determine the meaning of a contract. The evidence gaps are not proof of site failure or fraud. No runtime or deployment change.
