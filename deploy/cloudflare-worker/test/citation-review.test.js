@@ -472,3 +472,63 @@ test('one-claim trial shows the structured paid continuation without requesting 
   assert.equal(ui.elements['profile-request'].value,draft);
   assert.equal(ui.elements['profile-paid'].hidden,false);
 }));
+
+test('Output one-claim and structured forms distinguish HTTP 503 from a refusal and preserve completed state',async()=>quiet(async()=>{
+  const ui=await browser();
+  ui.elements['citation-claim'].value='Synthetic draft reaches 120 trainees.';
+  ui.elements['citation-source'].value='Synthetic report records 102 trainees.';
+  ui.elements['citation-support'].value='unsupported';
+  await run(ui);
+  assert.match(ui.elements['profile-status'].textContent,/Evaluation returned/);
+  const previous=ui.elements['profile-result'].textContent;
+  const previousSummary=ui.elements['profile-summary'].innerHTML;
+  const previousFeedback=ui.context.agendaFeedbackAttempt;
+  const saved=ui.context.getOutputReviewRecord('structured_claims');
+  let posts=0;
+  for (const mock of [
+    ()=>Response.json({error:'synthetic_service_unavailable'},{status:503}),
+    ()=>new Response('<html>Temporarily unavailable</html>',{status:503})
+  ]) {
+    ui.context.fetch=async()=>{posts++;return mock();};
+    ui.elements['citation-claim'].value+=' Revised.';
+    const draft=ui.elements['citation-claim'].value;
+    const count=posts;
+    await run(ui);
+    assert.equal(posts,count+1);
+    assert.match(ui.elements['citation-status'].textContent,/Service temporarily unavailable \(HTTP 503\)/);
+    assert.match(ui.elements['profile-status'].textContent,/No evaluation was confirmed/);
+    assert.match(ui.elements['profile-status'].textContent,/No automatic retry/);
+    assert.doesNotMatch(ui.elements['profile-status'].textContent,/Tool refused|No payment was made/);
+    assert.equal(ui.elements['citation-claim'].value,draft);
+    assert.equal(ui.elements['citation-run'].disabled,false);
+    const advancedDraft=ui.elements['profile-request'].value;
+    await ui.context.runProfileExample({preventDefault(){}},false);
+    assert.equal(posts,count+2);
+    assert.match(ui.elements['profile-status'].textContent,/Check remaining attempts/);
+    assert.equal(ui.elements['profile-request'].value,advancedDraft);
+    assert.equal(ui.elements['profile-run'].disabled,false);
+    assert.equal(ui.elements['profile-result'].textContent,previous);
+    assert.equal(ui.elements['profile-summary'].innerHTML,previousSummary);
+    assert.equal(ui.context.agendaFeedbackAttempt,previousFeedback);
+    assert.equal(ui.context.getOutputReviewRecord('structured_claims'),saved);
+  }
+  ui.context.fetch=async()=>{posts++;return Response.json({error:'synthetic_policy_refused'},{status:400});};
+  const count=posts;
+  await run(ui);
+  assert.equal(posts,count+1);
+  assert.match(ui.elements['citation-status'].textContent,/Tool refused the request/);
+  assert.doesNotMatch(ui.elements['citation-status'].textContent,/temporarily unavailable/);
+
+  // A stubbed paid wrapper returns an HTTP failure, but no payment is initiated.
+  let wrapperCalls=0;
+  const mockPaid=async()=>{wrapperCalls++;return Response.json({error:'synthetic_service_unavailable'},{status:503});};
+  // The local fixture uses a non-production origin; it may choose the generic wrapper.
+  ui.context.agendaOutputPaidFetch=mockPaid;
+  ui.context.agendaPaidFetch=mockPaid;
+  await ui.context.runProfileExample({preventDefault(){}},true);
+  assert.equal(wrapperCalls,1);
+  assert.equal(posts,count+1);
+  assert.match(ui.elements['profile-status'].textContent,/Check the payment or recovery status/);
+  assert.doesNotMatch(ui.elements['profile-status'].textContent,/No payment was made|payment confirmed/);
+  assert.equal(ui.elements['profile-result'].textContent,previous);
+}));
