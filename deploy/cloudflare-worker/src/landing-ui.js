@@ -355,6 +355,13 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
   ${agendaHome ? '<p class="agenda-kicker">Evidence review tools by Vassiliy Lakhonin</p>' : ''}
   <h1>${agendaPublicPage ? 'Kazakhstan and Central Asia research &amp; AI report evidence review' : agendaHome ? 'Check an eCMR handoff before go-live' : escapeHtml(presentation[0].split(' | ', 1)[0])}</h1>
   <p class="tagline">${escapeHtml(tagline)}</p>
+  ${agendaPublicPage ? `<nav class="home-page-links" id="visitor-start" aria-label="Start with your task">
+    <a href="/research/donor-report-evidence-check">Review an AI report</a>
+    <a href="/research/ecmr-d25a-handoff?source=agenda-home#ecmr-review">Check an eCMR handoff</a>
+    <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">Connect an agent</a>
+    <a href="/selected-work">Hire or collaborate with Vassiliy</a>
+  </nav>
+  <p class="home-freight-note">Read the saved synthetic examples without payment or a trial attempt. Live evaluations have separate access terms; human review is required.</p>` : ''}
   ${!agendaHome ? `<p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>
     ${workerBuyerGuideHtml(profile, previewFixture, escapeHtml, consoleId)}` : ''}
   ${agendaHome ? `${agendaPublicPage ? '<h2>Check an eCMR handoff before go-live</h2>' : ''}<div class="home-freight-actions">
@@ -591,6 +598,7 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
     <label for="mcp-url">MCP server URL</label>
     <input id="mcp-url" value="${mcpUrl}" readonly style="display:block;width:100%;max-width:100%;box-sizing:border-box" onclick="this.select()">
     <button type="button" onclick="copyMcpUrl()">Copy MCP URL</button> <span id="mcp-copy-status" role="status"></span>
+    ${agendaPublicPage ? '<p><strong>Standard MCP clients:</strong> use <code>/mcp/agent</code>, inspect <code>result.isError</code> and the operation admission result. <strong>Payment-aware HTTP clients:</strong> the <code>/mcp</code> alias preserves HTTP payment statuses. Choose one endpoint for the integration. Discover and validate input before any evaluation; never pay automatically. <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/deployment/hosted-quickstart.md">Compare connection examples and access handling</a>.</p>' : ''}
     ${publicGate ? `<p>Main tool <code>${escapeHtml(publicGate.tool_name)}</code>. <a href="${escapeHtml(publicGate.example_url)}">Example input</a> · <a href="${escapeHtml(publicGate.input_schema_url)}">Input schema</a></p>` : ''}
     ${profile === 'agenda' || isKazakhstan ? `<p>Checking a drafted risk memo? Call <code>${MEMO_QUALITY_TOOL}</code> free. <a href="${escapeHtml(canonicalOrigin)}/.well-known/examples/tools/${MEMO_QUALITY_TOOL}.json">Memo input</a> · <a href="${REPOSITORY_URL}/blob/main/docs/deployment/memo-quality-gate.md">MCP and A2A instructions</a>.</p>` : ''}
     ${profile === 'dual_use_technology_export' ? '<p>Use the saved fictional file to see the missing-document checklist. A qualified reviewer determines classification, licensing and any clearance.</p>' : ''}
