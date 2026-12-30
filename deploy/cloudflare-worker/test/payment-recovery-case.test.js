@@ -52,3 +52,14 @@ test('existing payment page links the verified preprint and archived study witho
  assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'POST')).status,405);
  assert.equal(paymentRecoveryEvidence().public_proof_of_independent_503_recovery,'not_established');
 });
+
+test('Business AF comparison preserves the agreed aggregate note and source link, without changing the JSON or action boundary',async()=>{
+ const html=await(await req(PAYMENT_RECOVERY_CASE_PATH)).text();
+ const note=html.match(/<section id="business-af-comparison"><h2>[^<]+<\/h2>\s*<p>(.*?)<\/p><\/section>/s)?.[1];
+ assert.ok(note);
+ assert.ok(note.includes('href="https://github.com/businessafservices-sys/business-af-agent-utilities/blob/main/integration-kit/examples/merchant-reconciliation.md"'));
+ assert.equal(note.replace(/<[^>]+>/g,''),'ReceiptVerify AF checks finalized Base USDC transfer evidence, while Agenda Output Verification assesses delivery evidence. In an offline comparison using simulated transfer verdicts, Business AF independently reproduced all five expected decisions, with one eligible for human review and four held. Ten repeat/order-invariance checks and four additional negative checks also passed. No real funds, customer data, live paid calls, authenticated delivery evidence or automatic posting were involved. This was a synthetic comparison, not a production integration or commercial partnership.');
+ assert.equal(paymentRecoveryEvidence().public_proof_of_independent_503_recovery,'not_established');
+ assert.doesNotMatch(JSON.stringify(await(await req(PAYMENT_RECOVERY_CASE_PATH+'.json')).json()),/Business AF|ReceiptVerify AF/);
+ assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'POST')).status,405);
+});
