@@ -9,6 +9,23 @@ import { AGENT_SECURITY_GATEWAY_CASE_PATH } from './agent-security-gateway-case.
 export const RESEARCH_PORTFOLIO_PATH = "/work-with-vassiliy";
 export const DONOR_REPORT_QA_ANCHOR = "donor-report-qa";
 
+// Public records identifying the researcher; used consistently on both portfolio pages.
+export const RESEARCH_AUTHOR_PROFILES = [
+  ["ORCID research profile", "https://orcid.org/0000-0002-7967-8150"],
+  ["OpenAlex author record", "https://openalex.org/A5032294413"],
+  ["Google Scholar publication profile", "https://scholar.google.com/citations?user=lCHDLIgAAAAJ"],
+  ["alphaXiv research profile", "https://www.alphaxiv.org/@vassiliy-lakhonin"],
+  ["LinkedIn professional profile", "https://www.linkedin.com/in/vassiliy-lakhonin/"],
+  ["GitHub open-source portfolio", "https://github.com/vassiliylakhonin"],
+  ["Hugging Face profile", "https://huggingface.co/vassiliylakhonin"]
+];
+
+export function researchAuthorLinks(escapeHtml) {
+  return RESEARCH_AUTHOR_PROFILES.map(([label, url]) =>
+    `<a href="${escapeHtml(url)}" rel="me">${escapeHtml(label)}</a>`
+  ).join("");
+}
+
 export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
   const url = origin + RESEARCH_PORTFOLIO_PATH;
   const title = "Vassiliy Lakhonin | Central Asia Research & Programme Management";
@@ -26,11 +43,7 @@ export function researchPortfolioHtml({ origin, escapeHtml, contactEmail }) {
       jobTitle: "Independent researcher and programme management specialist",
       knowsAbout: ["International development", "Central Asia programme delivery", "Monitoring, evaluation and learning (MEL)", "Central Asia trade and transport research", "eCMR freight data exchange", "AI evidence verification"],
       url,
-      sameAs: [
-        "https://github.com/vassiliylakhonin",
-        "https://www.linkedin.com/in/vassiliy-lakhonin/",
-        "https://orcid.org/0000-0002-7967-8150"
-      ]
+      sameAs: RESEARCH_AUTHOR_PROFILES.map(([, url]) => url)
     }
   };
 
@@ -152,7 +165,7 @@ ${agendaNavHtml('services')}
         <li><a href="${DATA_CENTER_POWER_PATH}">Data center power readiness: Kazakhstan and Memphis</a>: distinguish announced capacity from documented power readiness.</li>
         <li><a href="${AGENT_SECURITY_GATEWAY_CASE_PATH}">AI agent security gateway</a>: synthetic demonstration of authorization, evidence and human oversight, not a security certification.</li>
       </ul>
-      <div class="links"><a href="https://orcid.org/0000-0002-7967-8150" rel="me">ORCID research profile</a><a href="https://www.linkedin.com/in/vassiliy-lakhonin/" rel="me">LinkedIn professional profile</a><a href="https://github.com/vassiliylakhonin" rel="me">GitHub open-source portfolio</a></div>
+      <div class="links">${researchAuthorLinks(escapeHtml)}</div>
     </div>
   </section>
 
@@ -293,17 +306,17 @@ ${agendaNavHtml('services')}
       <div class="row">
         <h3 id="corridor">Middle Corridor and Central Asia research</h3>
         <p>In the Aktau Port case, I distinguish what published financing records say from what they cannot establish. The research toolkit covers the wider Central Asia and Caspian region.</p>
-        <div class="links"><a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">Read the Aktau financing case</a><a href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill">Open the research toolkit</a><a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">See a shipment evidence review</a></div>
+        <div class="links"><a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">Read the Aktau financing case</a><a href="https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill">Central Asia–Caspian Hybrid Intelligence Skill</a><a href="https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/">Middle Corridor Deal Risk Gate: shipment evidence review</a></div>
       </div>
       <div class="row">
         <h3 id="evidence">AI citation checks and evidence review</h3>
-        <p>Agenda helps reviewers spot missing references, check quoted passages against supplied text, and flag figures that need a closer look. It does not certify truth or authenticate sources.</p>
-        <div class="links"><a href="https://output-verification.agendamcp.dpdns.org/">Try the citation checker</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Source code</a><a href="${COPPER_CASE_PATH}">Copper shipment teaching case</a><a href="/research/kounrad-copper-rights">Kounrad copper rights evidence check</a></div>
+        <p>Agenda Intelligence MD’s Agent Output Verification helps reviewers spot missing references, check quoted passages against supplied text, and flag figures that need a closer look. It does not certify truth or authenticate sources.</p>
+        <div class="links"><a href="https://output-verification.agendamcp.dpdns.org/">Agent Output Verification citation checker</a><a href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Agenda Intelligence MD source code</a><a href="${COPPER_CASE_PATH}">Copper shipment teaching case</a><a href="/research/kounrad-copper-rights">Kounrad copper rights evidence check</a></div>
       </div>
       <div class="row">
         <h3 id="agents">AI agent authorization and human oversight</h3>
         <p>Vizier checks a proposed tool action against a permission and policy before execution. The application using Vizier still has to enforce the decision.</p>
-        <div class="links"><a href="https://github.com/vassiliylakhonin/vizier">Read the Vizier pilot guide</a></div>
+        <div class="links"><a href="https://github.com/vassiliylakhonin/vizier">Vizier source code and pilot guide</a><a href="https://vizier.agendamcp.dpdns.org/playground#missing-grant">Vizier authorization playground (saved example)</a></div>
       </div>
     </div>
   </section>

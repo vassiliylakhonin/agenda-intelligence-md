@@ -19,6 +19,15 @@ test('selected work page is crawlable and has three specific evidence-backed wor
   assert.doesNotMatch(html,/<(form|input|button)\b/);
   const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]);
   assert.equal(data['@type'],'CollectionPage');assert.equal(data.about['@id'],origin+'/work-with-vassiliy#person');assert.equal(data.mainEntity.itemListElement.length,3);
+  const profile=await(await get('/work-with-vassiliy')).text();
+  const person=JSON.parse(profile.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]).mainEntity;
+  assert.equal(data.about['@id'],person['@id']);
+  const inquiries=html.match(/<section class="work" id="inquiries">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(inquiries);
+  for(const link of person.sameAs) assert.ok(inquiries.includes('href="'+link+'" rel="me"'),link);
+  assert.ok(ai.includes('href="https://github.com/vassiliylakhonin/agenda-intelligence-md">Agenda Intelligence MD</a>'));
+  assert.ok(ai.includes('href="https://github.com/vassiliylakhonin/vizier">Vizier</a>'));
+
   for(const path of ['/work-with-vassiliy','/research/donor-report-evidence-check','/research/donor-report-evidence-check.json','/research/x402-payment-recovery-evidence','/research/ai-agent-security-gateway','/research/agent-effect-acceptance','/research/aktau-port-financing','/research/data-center-power-readiness-kazakhstan-memphis']) {
     assert.ok(html.includes('href="'+path),path);assert.equal((await get(path)).status,200,path);
   }

@@ -49,7 +49,26 @@ test("research identity, dated background and source links are present in crawla
   ]) assert.ok(section.includes(needle), needle);
   const person = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]).mainEntity;
   assert.equal(person.jobTitle, "Independent researcher and programme management specialist");
-  for (const link of person.sameAs) assert.ok(section.includes('href="' + link + '"'), link);
+  assert.deepEqual(new Set(person.sameAs), new Set([
+    "https://orcid.org/0000-0002-7967-8150",
+    "https://openalex.org/A5032294413",
+    "https://scholar.google.com/citations?user=lCHDLIgAAAAJ",
+    "https://www.alphaxiv.org/@vassiliy-lakhonin",
+    "https://www.linkedin.com/in/vassiliy-lakhonin/",
+    "https://github.com/vassiliylakhonin",
+    "https://huggingface.co/vassiliylakhonin"
+  ]));
+  assert.equal(person.sameAs.length, 7);
+  for (const link of person.sameAs) assert.ok(section.includes('href="' + link + '" rel="me"'), link);
+  const openWork = html.match(/<section[^>]*aria-labelledby="open-work">[\s\S]*?<\/section>/)?.[0];
+  for (const [link, label] of [
+    ["https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill", "Central Asia–Caspian Hybrid Intelligence Skill"],
+    ["https://middle-corridor-deal-risk-gate.agendamcp.dpdns.org/", "Middle Corridor Deal Risk Gate: shipment evidence review"],
+    ["https://output-verification.agendamcp.dpdns.org/", "Agent Output Verification citation checker"],
+    ["https://github.com/vassiliylakhonin/agenda-intelligence-md", "Agenda Intelligence MD source code"],
+    ["https://github.com/vassiliylakhonin/vizier", "Vizier source code and pilot guide"],
+    ["https://vizier.agendamcp.dpdns.org/playground#missing-grant", "Vizier authorization playground (saved example)"]
+  ]) assert.ok(openWork.includes('href="' + link + '">' + label + '</a>'), link);
   for (const path of ["/research/data-center-power-readiness-kazakhstan-memphis", "/research/ai-agent-security-gateway"]) {
     assert.ok(section.includes('href="' + path + '"'), path);
     assert.equal((await request(host + path, { accept: "text/html" })).status, 200);
