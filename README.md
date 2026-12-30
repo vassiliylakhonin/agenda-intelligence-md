@@ -20,6 +20,8 @@ node examples/output-verification/acceptance-check.mjs --example
 
 [Reproduce the decision with your own local JSON](examples/output-verification/#local-report-acceptance-preflight) · [Read the synthetic case and recorded JSON/CSV](https://agendamcp.dpdns.org/research/donor-report-evidence-check). No account, wallet, model calls or evidence upload for this local route. This checks supplied evidence structure and numeric consistency, not semantic entailment, factual truth or authorization.
 
+**[Numbers in the wrong scope (offline synthetic replay)](examples/output-verification/scope-decoy-audit/README.md).** First review the report text and citations; then compare explicitly mapped metric, period, scope and unit rows when a figure must belong to the right record. In this fixed 12-case fixture the text preflight flagged five of ten decoys, while the existing structured workflow flagged all ten; two valid mapped controls matched. This is not semantic extraction or general accuracy. Both steps require human review, not release authorization.
+
 **[CSV-to-JSON delivery handoff (offline synthetic example)](examples/output-verification/csv-json-handoff/README.md).** Compare supplied files under an explicit toy field contract, then review claims about that check with Output Verification. The local preflight catches missing, duplicate or changed records; the hosted evidence gate does not ingest or compare CSV and JSON documents. Human review remains required; neither check authorizes release.
 
 [**Replay the AI Agent Evidence Lab**](https://huggingface.co/spaces/vassiliylakhonin/ai-agent-evidence-lab) · [**Get the evaluation fixtures**](https://huggingface.co/datasets/vassiliylakhonin/ai-evidence-evaluation-fixtures)

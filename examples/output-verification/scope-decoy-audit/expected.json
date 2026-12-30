@@ -1,0 +1,131 @@
+{
+  "synthetic": true,
+  "cases": 12,
+  "decoys": 10,
+  "prose_decoys_flagged": 5,
+  "prose_decoys_no_findings_human_review": 5,
+  "mapped_decoys_flagged": 10,
+  "valid_controls_match": 2,
+  "automatic_releases": 0,
+  "limitations": "Manually mapped IDs, periods, scopes and units; no extraction or truth/authenticity assessment. No production traffic or model calls.",
+  "result": [
+    {
+      "id": "correct-period",
+      "expected": "match",
+      "prose_route": "human_review",
+      "prose_findings": [],
+      "mapped_status": "match",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-programme",
+      "expected": "value_discrepancy",
+      "prose_route": "revise",
+      "prose_findings": [
+        "number_absent_from_cited_sources"
+      ],
+      "mapped_status": "value_discrepancy",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-period",
+      "expected": "value_discrepancy",
+      "prose_route": "human_review",
+      "prose_findings": [],
+      "mapped_status": "value_discrepancy",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-metric",
+      "expected": "value_discrepancy",
+      "prose_route": "revise",
+      "prose_findings": [
+        "number_absent_from_cited_sources"
+      ],
+      "mapped_status": "value_discrepancy",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-stage",
+      "expected": "missing_source",
+      "prose_route": "human_review",
+      "prose_findings": [],
+      "mapped_status": "missing_source",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-financing",
+      "expected": "missing_source",
+      "prose_route": "human_review",
+      "prose_findings": [],
+      "mapped_status": "missing_source",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-table-row",
+      "expected": "value_discrepancy",
+      "prose_route": "revise",
+      "prose_findings": [
+        "number_absent_from_cited_sources"
+      ],
+      "mapped_status": "value_discrepancy",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "correct-table-row",
+      "expected": "match",
+      "prose_route": "human_review",
+      "prose_findings": [],
+      "mapped_status": "match",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-invoice-status",
+      "expected": "missing_source",
+      "prose_route": "human_review",
+      "prose_findings": [],
+      "mapped_status": "missing_source",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-unit",
+      "expected": "unit_mismatch",
+      "prose_route": "revise",
+      "prose_findings": [
+        "number_absent_from_cited_sources"
+      ],
+      "mapped_status": "unit_mismatch",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-value",
+      "expected": "value_discrepancy",
+      "prose_route": "revise",
+      "prose_findings": [
+        "number_absent_from_cited_sources"
+      ],
+      "mapped_status": "value_discrepancy",
+      "human_review_required": true,
+      "authorization_granted": false
+    },
+    {
+      "id": "wrong-row-label",
+      "expected": "value_discrepancy",
+      "prose_route": "human_review",
+      "prose_findings": [],
+      "mapped_status": "value_discrepancy",
+      "human_review_required": true,
+      "authorization_granted": false
+    }
+  ]
+}

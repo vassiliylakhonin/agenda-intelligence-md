@@ -84,3 +84,23 @@ test('browser artifact has not diverged from the tested engine',()=>{
   const result=spawnSync(process.execPath,[build,'--check'],{encoding:'utf8',timeout:5000});
   assert.equal(result.status,0,result.stderr);
 });
+
+test('fixed scope-decoy replay matches the reviewed snapshot without authorizing release',()=>{
+  const replay=fileURLToPath(new URL('../scope-decoy-audit/replay.mjs',import.meta.url));
+  const expected=readFileSync(new URL('../scope-decoy-audit/expected.json',import.meta.url),'utf8');
+  for(let i=0;i<2;i++){
+    const run=spawnSync(process.execPath,[replay],{encoding:'utf8',timeout:5000});
+    assert.equal(run.status,0,run.stderr);
+    assert.equal(run.stdout,expected);
+    const result=JSON.parse(run.stdout);
+    assert.equal(result.synthetic,true);
+    assert.equal(result.cases,12);
+    assert.equal(result.decoys,10);
+    assert.equal(result.prose_decoys_flagged,5);
+    assert.equal(result.prose_decoys_no_findings_human_review,5);
+    assert.equal(result.mapped_decoys_flagged,10);
+    assert.equal(result.valid_controls_match,2);
+    assert.equal(result.automatic_releases,0);
+    assert.ok(result.result.every(row=>row.human_review_required===true && row.authorization_granted===false));
+  }
+});
