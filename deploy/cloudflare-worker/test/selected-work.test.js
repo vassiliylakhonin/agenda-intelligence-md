@@ -71,3 +71,29 @@ test('selected work appears in public discovery only as a readable artifact',asy
   const other=await get('/.well-known/ai-catalog.json','GET',{AGENT_PROFILE:'agent_output_verification'},'https://output-verification.agendamcp.dpdns.org');
   assert.ok(!(await other.text()).includes(SELECTED_WORK_PATH));
 });
+
+test('pinned synthetic cases remain visible in the relevant buyer-facing sections',async()=>{
+  const read=async path=>{const r=await get(path);assert.equal(r.status,200);return r.text();};
+  const selected=await read(SELECTED_WORK_PATH);
+  const profile=await read('/work-with-vassiliy');
+  const ecmr=await read('/research/ecmr-d25a-handoff');
+  const scope='https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/d5fd62d0583c3a46c719f1d75a2012916ad63695/examples/output-verification/scope-decoy-audit/README.md';
+  const vizier='https://github.com/vassiliylakhonin/vizier/blob/3253990233601b06de1d7d6ce93ada97bf0b1470/examples/authorization-to-effect-evidence/README.md#permission-scope-versus-task-need-and-observed-effect';
+  const trade='https://github.com/vassiliylakhonin/central-asia-caspian-hybrid-intelligence-skill/blob/e53c2a7bd4be2bcca3e5ba29880c0c3db01267a3/examples/ecmr-d25a-handoff/ACCEPTANCE.md';
+  const checks=[
+    [selected, 'id="programme-evidence"', scope, ['5 of 10','manually mapped','all 10','two valid controls','Nothing was released']],
+    [selected, 'id="ai-assurance"', vizier, ['3 ALLOW, 1 BLOCK and 1 REVIEW','1 ALLOW and 4 BLOCK','Separate synthetic observations','no request was dispatched']],
+    [selected, 'id="infrastructure-evidence"', trade, ['matching XML segment does not verify onward transfer','archived schema results']],
+    [profile, 'aria-labelledby="donor-report-qa"', scope, ['right number for the wrong period','5 of 10','manually mapped','human review']],
+    [profile, 'aria-labelledby="freight-handoff-review"', trade, ['field preservation, onward transfer and authority response','not end-to-end acceptance']],
+  ];
+  for(const [html,marker,link,phrases] of checks){
+    const section=html.split(marker)[1]?.split('</section>')[0];
+    assert.ok(section,marker);
+    assert.equal(html.split('href="'+link+'"').length-1,1,link);
+    assert.ok(section.includes('href="'+link+'"'),link);
+    for(const phrase of phrases) assert.ok(section.includes(phrase),phrase);
+  }
+  assert.equal(ecmr.split('href="'+trade+'"').length-1,1);
+  for(const phrase of ['Four archived, schema-valid synthetic pairs','does not rerun XSD validation','different synthetic identities','No authority receipt or physical delivery is verified']) assert.ok(ecmr.includes(phrase),phrase);
+});
