@@ -1,4 +1,5 @@
 """Public-source classifications and exact-scope negative controls; no live calls."""
+
 import copy
 import json
 import os
@@ -45,11 +46,18 @@ class TestDataCenterPowerAddendum(unittest.TestCase):
 
     def test_dated_attributions_not_operating_state(self):
         response, verdicts = results(load(OHIO))
-        self.assertEqual(response["counts"], dict(verified=7, contradicted=0, partially_supported=0,
-                                                   unresolved=10, not_verifiable=1))
-        for name in ("historical_it_gross_load", "historical_conditional_service",
-                     "historical_planned_gas", "historical_capex_estimate", "historical_initial_minimum",
-                     "historical_guaranty", "historical_nvidia_compute"):
+        self.assertEqual(
+            response["counts"], dict(verified=7, contradicted=0, partially_supported=0, unresolved=10, not_verifiable=1)
+        )
+        for name in (
+            "historical_it_gross_load",
+            "historical_conditional_service",
+            "historical_planned_gas",
+            "historical_capex_estimate",
+            "historical_initial_minimum",
+            "historical_guaranty",
+            "historical_nvidia_compute",
+        ):
             self.assertEqual(verdicts[name]["verdict"], "verified")
         self.assertEqual(verdicts["future_energization"]["verdict"], "not_verifiable")
         self.assertEqual(verdicts["actual_8gw_delivery"]["verdict"], "unresolved")
@@ -64,8 +72,10 @@ class TestDataCenterPowerAddendum(unittest.TestCase):
         self.assertEqual(verdicts["power"]["verdict"], "unresolved")
         self.assertEqual(
             set((x["evidence_id"], x["reason"]) for x in verdicts["power"]["excluded_evidence"]),
-            {("conditional-grid", "readiness_document_kind_mismatch"),
-             ("gross-load-design", "readiness_document_kind_mismatch")},
+            {
+                ("conditional-grid", "readiness_document_kind_mismatch"),
+                ("gross-load-design", "readiness_document_kind_mismatch"),
+            },
         )
 
     def test_announced_grading_and_delivery_target_are_not_energization(self):
@@ -84,8 +94,10 @@ class TestDataCenterPowerAddendum(unittest.TestCase):
                 e["stance"] = "supports"
                 e["readiness_document"]["kind"] = "permit_register"
         _, verdicts = results(request)
-        self.assertIn({"evidence_id": "generation-public-hearing", "reason": "subject_identity_mismatch"},
-                      verdicts["approvals"]["excluded_evidence"])
+        self.assertIn(
+            {"evidence_id": "generation-public-hearing", "reason": "subject_identity_mismatch"},
+            verdicts["approvals"]["excluded_evidence"],
+        )
         self.assertEqual(verdicts["approvals"]["verdict"], "unresolved")
 
     def test_cost_and_cooling_design_cannot_become_criterion_support(self):
@@ -96,8 +108,7 @@ class TestDataCenterPowerAddendum(unittest.TestCase):
         _, verdicts = results(request)
         for criterion in ("cost", "emissions", "availability", "gas"):
             self.assertEqual(verdicts[criterion]["verdict"], "unresolved")
-            self.assertEqual(verdicts[criterion]["excluded_evidence"][0]["reason"],
-                             "readiness_document_kind_mismatch")
+            self.assertEqual(verdicts[criterion]["excluded_evidence"][0]["reason"], "readiness_document_kind_mismatch")
 
     def test_two_investment_figures_are_attributions_not_verified_total(self):
         response, verdicts = results(load(VALLEY))
@@ -105,8 +116,10 @@ class TestDataCenterPowerAddendum(unittest.TestCase):
         self.assertEqual(verdicts["historical_ten_billion"]["verdict"], "verified")
         self.assertEqual(verdicts["historical_five_billion"]["verdict"], "verified")
         self.assertEqual(verdicts["unique_committed_total"]["verdict"], "unresolved")
-        self.assertIn({"evidence_id": "jmot-separate", "reason": "subject_identity_mismatch"},
-                      verdicts["unique_committed_total"]["excluded_evidence"])
+        self.assertIn(
+            {"evidence_id": "jmot-separate", "reason": "subject_identity_mismatch"},
+            verdicts["unique_committed_total"]["excluded_evidence"],
+        )
         self.assertEqual(verdicts["independent_confirmation"]["verdict"], "partially_supported")
 
     def test_same_release_not_independent_even_with_extra_duplicate(self):
@@ -114,29 +127,52 @@ class TestDataCenterPowerAddendum(unittest.TestCase):
         duplicate = copy.deepcopy(request["evidence"][0])
         duplicate["evidence_id"] = "duplicate-release"
         request["evidence"].append(duplicate)
-        next(c for c in request["claims"] if c["claim_id"] == "independent_confirmation")[
-            "evidence_ids"].append("duplicate-release")
+        next(c for c in request["claims"] if c["claim_id"] == "independent_confirmation")["evidence_ids"].append(
+            "duplicate-release"
+        )
         _, verdicts = results(request)
         self.assertEqual(verdicts["independent_confirmation"]["verdict"], "partially_supported")
 
     def test_exact_current_cli_and_mcp_agree(self):
-        req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-               "params": {"name": "verify_claims", "arguments": {"request_json": load(OHIO)}}}
-        mcp = subprocess.run([sys.executable, "-m", "agenda_intelligence.mcp_stdio"],
-                             input=json.dumps(req) + "\n", env=ENV,
-                             capture_output=True, text=True, check=True)
+        req = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": "verify_claims", "arguments": {"request_json": load(OHIO)}},
+        }
+        mcp = subprocess.run(
+            [sys.executable, "-m", "agenda_intelligence.mcp_stdio"],
+            input=json.dumps(req) + "\n",
+            env=ENV,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
         result = json.loads(mcp.stdout)["result"]
         payload = result.get("structuredContent") or json.loads(result["content"][0]["text"])
         self.assertTrue(payload["valid"])
-        cli = subprocess.run([sys.executable, "-m", "agenda_intelligence.cli", "verify-claims",
-                              str(OHIO), "--format", "json", "--strict"], env=ENV,
-                             capture_output=True, text=True)
+        cli = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "agenda_intelligence.cli",
+                "verify-claims",
+                str(OHIO),
+                "--format",
+                "json",
+                "--strict",
+            ],
+            env=ENV,
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(cli.returncode, 1)
         self.assertEqual(json.loads(cli.stdout), payload["response"])
 
     def test_compare_replays_all_three_without_changing_original_outcomes(self):
-        proc = subprocess.run([sys.executable, str(EXAMPLES / "compare.py")],
-                              env=ENV, capture_output=True, text=True, check=True)
+        proc = subprocess.run(
+            [sys.executable, str(EXAMPLES / "compare.py")], env=ENV, capture_output=True, text=True, check=True
+        )
         summary = json.loads(proc.stdout)
         self.assertEqual(set(summary), {"kazakhstan_jmot04", "memphis_colossus_i", "ports_pike_ohio"})
         for report in summary.values():
@@ -144,8 +180,9 @@ class TestDataCenterPowerAddendum(unittest.TestCase):
             self.assertEqual(report["verified_criteria"], 0)
             self.assertTrue(report["not_certification"])
         self.assertEqual(summary["kazakhstan_jmot04"]["dated_or_other_claims"]["memorandum"], "verified")
-        self.assertEqual(sum(v == "verified" for v in summary["memphis_colossus_i"][
-            "dated_or_other_claims"].values()), 9)
+        self.assertEqual(
+            sum(v == "verified" for v in summary["memphis_colossus_i"]["dated_or_other_claims"].values()), 9
+        )
 
 
 if __name__ == "__main__":
