@@ -100,3 +100,45 @@ test('Agenda discovery finds case and JSON, canonical sitemap excludes data and 
   assert.ok(!sitemap.includes(TRIPP_DATA_PATH));
   assert.ok(!(await (await read('/sitemap.xml',{},middle,'kazakhstan')).text()).includes(TRIPP_PATH));
 });
+
+test('30 December connectivity update is bounded, source-linked and does not redate or override the 29 December evidence snapshot',async()=>{
+  const d=trippReadinessEvidence();
+  assert.equal(d.as_of,'2026-12-29');
+  assert.equal(d.last_updated,'2026-12-30');
+  const u=d.connectivity_update;
+  assert.equal(u.as_of,'2026-12-30');
+  assert.equal(u.decision_unchanged,d.decision);
+  assert.equal(u.relates_to_gate,'segment_capacity');
+  assert.equal(d.gates.find(g=>g.id===u.relates_to_gate).status,'partial');
+  assert.equal(d.human_review_required,true);
+  assert.equal(d.authorizes_action,false);
+  assert.equal(u.procurement.signed_on,'2026-12-15');
+  assert.equal(u.procurement.reported_on,'2026-12-16');
+  assert.match(u.procurement.limits,/not an awarded public contract/);
+  assert.match(u.timeline.finding,/2027.*end of 2029/);
+  assert.match(u.timeline.limits,/neither an opening date nor a measured two-year operational delay/);
+  assert.deepEqual(u.route_scenarios.map(x=>x.id),['georgia_btk','armenia_interim','direct_southern']);
+  assert.deepEqual(u.route_scenarios.map(x=>x.status),['existing_connection_shipment_terms_unverified','conditional_not_confirmed_service','conditional_not_confirmed_service']);
+  assert.equal(u.segment_evidence.length,5);
+  assert.match(u.segment_evidence[0].evidence,/5 million tons\/year capacity after 2024 reconstruction/);
+  assert.match(u.segment_evidence[1].evidence,/11 August 2026.*43,000 tons carried by that date/);
+  assert.match(u.segment_evidence[3].evidence,/intended capacity of 15 million tons\/year/);
+  assert.match(u.route_scenarios[1].required,/operator identity alone establishes no legal conclusion/);
+  assert.match(u.route_scenarios[2].finding,/distinct segment capacities, not actual through traffic, combined usable capacity or utilization/);
+  assert.match(u.commercial_review.cost,/Unknown items remain unknown, not zero/);
+  assert.match(u.commercial_review.decision_rule,/not automatically authorize a shipment/);
+  assert.equal(u.method_checks.length,3);
+  assert.match(u.limitations,/not new executions or evidence of actual route, price or operator performance/);
+  const keys=[...u.procurement.sources,...u.timeline.sources,...u.segment_evidence.flatMap(x=>x.sources),...u.route_scenarios.flatMap(x=>x.sources),...u.commercial_review.sources,...u.method_checks.map(x=>x.source)];
+  const html=await(await read(TRIPP_PATH)).text();
+  for(const k of new Set(keys)) {
+    assert.match(d.sources[k]?.url??'',/^https:\/\//);
+    assert.ok(html.includes(d.sources[k].url),k);
+  }
+  for(const phrase of ['30 December update: the connectivity gap','Three commercial scenarios','Separate procurement from freight readiness','Reusable checks from existing public research','not an awarded public contract','nor a measured two-year operational delay']) assert.ok(html.includes(phrase),phrase);
+  const ld=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+  assert.equal(ld.datePublished,'2026-12-29');
+  assert.equal(ld.dateModified,'2026-12-30');
+  assert.equal(ld.url,root+TRIPP_PATH);
+  assert.doesNotMatch(html,/chatgpt\.com\/.*page_|page_[0-9a-f]{32}/);
+});
