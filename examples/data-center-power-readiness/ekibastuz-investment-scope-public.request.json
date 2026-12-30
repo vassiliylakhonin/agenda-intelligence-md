@@ -1,0 +1,125 @@
+{
+  "as_of": "2026-12-30",
+  "claims": [
+    {
+      "claim_id": "historical_ten_billion",
+      "claim_text": "The October 19 2026 Ministry release reports an approximate USD 10bn investment figure in one passage.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "ten-billion-stated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:EKIBASTUZ-DATA-CENTER-VALLEY"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "historical_five_billion",
+      "claim_text": "The same October 19 2026 release reports an approximate USD 5bn figure in another passage.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "five-billion-stated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:EKIBASTUZ-DATA-CENTER-VALLEY"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "unique_committed_total",
+      "claim_text": "The October 19 2026 release establishes a single unambiguous committed investment amount for Data Center Valley.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "investment-scope-context",
+        "jmot-separate"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 1,
+      "subject_identifiers": [
+        "public-site:EKIBASTUZ-DATA-CENTER-VALLEY"
+      ],
+      "jurisdiction": "KZ"
+    },
+    {
+      "claim_id": "independent_confirmation",
+      "claim_text": "Two independent sources report an investment figure for Data Center Valley.",
+      "claim_kind": "world_fact",
+      "evidence_ids": [
+        "ten-billion-stated",
+        "five-billion-stated"
+      ],
+      "freshness_horizon_days": 30,
+      "min_independent_sources": 2,
+      "subject_identifiers": [
+        "public-site:EKIBASTUZ-DATA-CENTER-VALLEY"
+      ],
+      "jurisdiction": "KZ"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ten-billion-stated",
+      "stance": "supports",
+      "source_class": "authoritative_primary",
+      "source_group": "maidd",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:EKIBASTUZ-DATA-CENTER-VALLEY"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "source_url": "https://www.gov.kz/org/maidd/press/news/details/1312985?lang=ru",
+      "summary": "Oct 19 Ministry page includes a passage describing approximate USD 10bn investment in Data Center Valley."
+    },
+    {
+      "evidence_id": "five-billion-stated",
+      "stance": "supports",
+      "source_class": "authoritative_primary",
+      "source_group": "maidd",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:EKIBASTUZ-DATA-CENTER-VALLEY"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "source_url": "https://www.gov.kz/org/maidd/press/news/details/1312985?lang=ru",
+      "summary": "Same Oct 19 Ministry page includes another passage giving approximately USD 5bn; scope/basis left unclarified."
+    },
+    {
+      "evidence_id": "investment-scope-context",
+      "stance": "context_only",
+      "source_class": "authoritative_primary",
+      "source_group": "maidd",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:EKIBASTUZ-DATA-CENTER-VALLEY"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "source_url": "https://www.gov.kz/org/maidd/press/news/details/1312985?lang=ru",
+      "summary": "The two passages identify different amounts in one source; neither establishes the unique committed project total or financing close without scope and terms."
+    },
+    {
+      "evidence_id": "jmot-separate",
+      "stance": "supports",
+      "source_class": "authoritative_primary",
+      "source_group": "maidd",
+      "retrieved_at": "2026-12-30",
+      "subject_identifiers": [
+        "public-site:JMOT04-KAZAKHSTAN"
+      ],
+      "jurisdictions": [
+        "KZ"
+      ],
+      "source_url": "https://www.gov.kz/org/maidd/press/news/details/1214392?lang=en",
+      "summary": "May 5 separate JMOT04 memorandum: indicative planned gas plant investment USD 200–400m; not Data Center Valley."
+    }
+  ]
+}

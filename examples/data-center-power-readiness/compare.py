@@ -1,4 +1,4 @@
-"""Reproduce the two public packets using the installed Agenda CLI."""
+"""Reproduce the three public power-readiness packets using the installed Agenda CLI."""
 import json
 import subprocess
 import sys
@@ -10,6 +10,7 @@ EXAMPLES = Path(__file__).resolve().parent
 FILES = {
     "kazakhstan_jmot04": "kazakhstan-public.request.json",
     "memphis_colossus_i": "memphis-colossus-public.request.json",
+    "ports_pike_ohio": "ports-pike-ohio-public.request.json",
 }
 
 
