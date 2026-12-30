@@ -48,6 +48,8 @@ These are independently funded tests, not endorsements or proof of organic deman
 
 **Agent control assurance (offline reference).** Reconcile a declared operation manifest, SDK-verified synthetic authorization records and an independently exported SQLite effect window; review gaps and mismatches. [Run the example](examples/agent-control-assurance/). A bounded match is not a production completeness or safety certificate.
 
+**[Native Inspect AI replay](examples/agent-control-assurance-inspect/).** Run the same 22 declared synthetic scenarios locally with the pinned Vizier SDK 0.5.19 and `none/none`; compare exact five-field results across two runs. No model inference, hosted evaluation, production authorization or Hawk deployment is performed.
+
 [![PyPI](https://img.shields.io/pypi/v/agenda-intelligence-md)](https://pypi.org/project/agenda-intelligence-md/)
 [![Python](https://img.shields.io/pypi/pyversions/agenda-intelligence-md)](https://pypi.org/project/agenda-intelligence-md/)
 [![CI](https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/workflows/ci.yml/badge.svg)](https://github.com/vassiliylakhonin/agenda-intelligence-md/actions/workflows/ci.yml)

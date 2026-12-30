@@ -90,11 +90,13 @@ def validate_examples() -> None:
     m2m_escrow_arbiter_schema = load_json(ROOT / "schemas" / "v1" / "m2m-escrow-arbiter-request.schema.json")
 
     assurance_example_dir = ROOT / "examples" / "agent-control-assurance"
+    inspect_example_dir = ROOT / "examples" / "agent-control-assurance-inspect" / "agenda_control_assurance_inspect"
     # Locally installed dependencies are not public evidence packets.
     json_files = sorted(
         path
         for path in (ROOT / "examples").glob("**/*.json")
         if not path.is_relative_to(assurance_example_dir / "node_modules")
+        and not path.is_relative_to(inspect_example_dir / "node_modules")
     )
     if not json_files:
         raise SystemExit("No examples/**/*.json files found")
@@ -154,6 +156,44 @@ def validate_examples() -> None:
                 or packages.get("node_modules/zod", {}).get("version") != "4.6.7"
             ):
                 raise SystemExit("Control assurance example dependency lock does not match the tested versions")
+        elif path == inspect_example_dir / "package-lock.json":
+            # Fixed, synthetic Inspect adapter: check the tested SDK and
+            # transitive dependency, their registry URLs, and tarball pins.
+            manifest = load_json(inspect_example_dir / "package.json")
+            pinned = {"@agenda-intelligence/vizier-sdk": "0.5.19"}
+            sdk_url = "https://registry.npmjs.org/@agenda-intelligence/vizier-sdk/-/vizier-sdk-0.5.19.tgz"
+            packages = data.get("packages") if isinstance(data, dict) else None
+            sdk = packages.get("node_modules/@agenda-intelligence/vizier-sdk") if isinstance(packages, dict) else None
+            zod = packages.get("node_modules/zod") if isinstance(packages, dict) else None
+            if (
+                not isinstance(data, dict)
+                or data.get("lockfileVersion") != 3
+                or not isinstance(manifest, dict)
+                or manifest.get("private") is not True
+                or manifest.get("type") != "module"
+                or manifest.get("dependencies") != pinned
+                or "scripts" in manifest
+                or not isinstance(packages, dict)
+                or set(packages) != {"", "node_modules/@agenda-intelligence/vizier-sdk", "node_modules/zod"}
+                or not isinstance(packages.get(""), dict)
+                or packages[""].get("dependencies") != pinned
+                or not isinstance(sdk, dict)
+                or sdk.get("version") != "0.5.19"
+                or sdk.get("dependencies") != {"zod": "4.6.7"}
+                or sdk.get("resolved") != sdk_url
+                or sdk.get("integrity")
+                != (
+                    "sha512-glatebWQpkVEnyzcvgGfuwesjy8Dh3wUC+yKUT0dERe" "yca4+XBhB5ksCXq75v+RV76GJBAnNPFQFTPVwz+RhCQ=="
+                )
+                or not isinstance(zod, dict)
+                or zod.get("version") != "4.6.7"
+                or zod.get("resolved") != "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz"
+                or zod.get("integrity")
+                != (
+                    "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6R" "yF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
+                )
+            ):
+                raise SystemExit("Inspect example dependency lock does not match the tested versions and tarballs")
         elif path in {eu_watermark_input, eu_watermark_output}:
             # This fixed, metadata-only example never certifies sanctions
             # coverage. Recompute the entire deterministic receipt from its

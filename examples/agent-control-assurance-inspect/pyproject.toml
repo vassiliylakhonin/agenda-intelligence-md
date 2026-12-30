@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agenda-control-assurance-inspect"
+version = "0.1.0"
+description = "Offline deterministic synthetic Agent Control Assurance evaluation for Inspect AI"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["inspect-ai==0.3.298"]
+license = "MIT"
+
+[project.entry-points.inspect_ai]
+agenda_control_assurance_inspect = "agenda_control_assurance_inspect._registry"
+
+[tool.setuptools]
+packages = ["agenda_control_assurance_inspect"]
+
+[tool.setuptools.package-data]
+agenda_control_assurance_inspect = ["package.json", "package-lock.json", "verify_receipts.mjs"]
