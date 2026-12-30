@@ -8,6 +8,40 @@ export const ANSWER_REVIEW_URI = 'ui://agenda/answer-review.html';
 export const ANSWER_REVIEW_MIME = 'text/html;profile=mcp-app';
 export const isAnswerReviewTool = name => [ANSWER_REVIEW_TOOL, ANSWER_REVIEW_OPEN_TOOL].includes(name);
 const normalize = text => text.normalize('NFC').replace(/\s+/gu, ' ').trim();
+// Keep complete rectangular Markdown tables intact for the existing numeric
+// corpus row-context parser. Preserve legacy whitespace folding for prose and
+// unrecognized layouts; this is not generic table or semantic entailment.
+function numericSourceText(text) {
+  const lines = text.normalize('NFC').split(/\r\n|\r|\n/u);
+  const blocks = [], prose = [];
+  const flush = () => {
+    if (prose.length) { blocks.push(normalize(prose.join(' '))); prose.length = 0; }
+  };
+  const cells = line => {
+    const row = line?.trim();
+    if (!row || !row.startsWith('|') || !row.endsWith('|') || row.includes('\\|')) return null;
+    return row.slice(1, -1).split('|').map(cell=>cell.trim());
+  };
+  for (let index = 0; index < lines.length;) {
+    const header = cells(lines[index]), divider = cells(lines[index + 1]);
+    if (header && header.length > 1 && header.every(Boolean) && divider &&
+        divider.length === header.length && divider.every(cell=>/^:?-{3,}:?$/u.test(cell))) {
+      let end = index + 2;
+      while (end < lines.length && lines[end].trim().startsWith('|')) end++;
+      const rows = lines.slice(index + 2, end).map(cells);
+      if (rows.length && rows.every(row=>row && row.length === header.length)) {
+        flush();
+        blocks.push(lines.slice(index, end).map(normalize).join('\n'));
+        index = end;
+        continue;
+      }
+    }
+    prose.push(lines[index++]);
+  }
+  flush();
+  return blocks.filter(Boolean).join('\n\n');
+}
+
 function escapedOpeningBracket(text, index) {
   let count = 0;
   for (let position = index - 1; text[position] === '\\'; position--) count++;
@@ -55,7 +89,7 @@ export function reviewAnswer(input) {
   if (errors.length) throw new Error(errors.join(' '));
   const sources = new Map(input.sources.map(source => [source.source_id, normalize(source.text)]));
   const numericCheck = input.numeric_context_check === true || input.numeric_smoke_check === true;
-  const numericCorpus = numericCheck ? new NumericCorpus(Object.fromEntries(sources)) : null;
+  const numericCorpus = numericCheck ? new NumericCorpus(Object.fromEntries(input.sources.map(source=>[source.source_id, numericSourceText(source.text)]))) : null;
   const findings = [], units = [], used = new Set();
   const add = (line, code, source_id) => findings.push({line,code,...(source_id ? {source_id} : {}),next_action:ACTIONS[code]});
   input.answer.split(/\r?\n/u).forEach((text, offset) => {

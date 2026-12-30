@@ -23,7 +23,19 @@ a source-shaped marker. An even number leaves it as a reference.
 Straight or paired typographic double quotes immediately precede their citation. Quote comparison is case-sensitive after NFC
 and whitespace normalization. Footnotes, nested/incomplete brackets, mixed/unclosed quotes, non-HTTP(S) or
 complex links (titles, spaces, nested parentheses) and unattributed quotes produce findings.
-The link label must match a supplied source ID; a URL never supplies evidence. No URLs are fetched. Limits:
+The link label must match a supplied source ID; a URL never supplies evidence. No URLs are fetched.
+
+With the optional `numeric_context_check: true`, source excerpts containing a
+complete rectangular Markdown table with pipe-delimited header, separator and
+rows preserve their row boundaries for the numeric context heuristic. For example,
+a number in a different named district's row cannot substantiate the current
+district solely through a flattened table. Ordinary wrapped prose retains its
+existing whitespace normalization. Unrecognized or ambiguous layouts, repeated
+row labels, conflicting source values, column meaning/semantic entailment and
+arithmetic are not certified by this check; a human must still review them. For
+known comparable records, use the separate offline report-reconciliation tool.
+
+Limits:
 20,000 answer characters, 200 nonempty lines, 500 citations, 20 sources, 20,000
 characters per source and 200,000 source characters total. IDs are unique ASCII
 letters/digits/underscore/hyphen, start with a letter/digit and have at most 64
