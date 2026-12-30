@@ -76,6 +76,15 @@ repair queue with source references and exact differences. It does not
 extract arbitrary text or verify source authenticity. No wallet, hosted
 evaluation or upload is needed.
 
+**When to use both checks:** a cited number may belong to another programme,
+period, metric or stage even if it appears in the supplied text. Start with
+the text preflight, then manually map the draft and source rows to the same
+metric ID, period, scope and unit. Keep planned/accepted and quoted/settled
+records distinct. Run the structured reconciliation and review the queue.
+[Replay the 12 fixed scope-decoy cases and try the two-file handoff](scope-decoy-audit/README.md).
+A match is not source authentication, semantic verification or permission to
+release; confirm the mapping and unresolved evidence with a person.
+
 ## CSV-to-JSON delivery handoff (offline)
 
 For an agent converting a CSV into JSON, use the
