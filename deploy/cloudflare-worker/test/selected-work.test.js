@@ -42,14 +42,18 @@ test('published DOI citations remain bounded and present on the existing related
   const power='https://doi.org/10.5281/zenodo.25662601';
   const read=async(path)=>{const r=await get(path);assert.equal(r.status,200);return r.text();};
   const portfolio=await read(SELECTED_WORK_PATH);
-  const payment='https://doi.org/10.5281/zenodo.25703944',agentdojo='https://doi.org/10.5281/zenodo.25705614',effectContracts='https://doi.org/10.5281/zenodo.25737516';
-  for(const doi of [effect,vizier,power,payment,agentdojo,effectContracts]) assert.ok(portfolio.includes('href="'+doi+'"'),doi);
-  assert.deepEqual(JSON.parse(portfolio.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]).citation,[effect,vizier,power,payment,agentdojo,effectContracts]);
+  const payment='https://doi.org/10.5281/zenodo.25703944',agentdojo='https://doi.org/10.5281/zenodo.25705614',effectContracts='https://doi.org/10.5281/zenodo.25737516',tripp='https://doi.org/10.5281/zenodo.25785970';
+  for(const doi of [effect,vizier,power,payment,agentdojo,effectContracts,tripp]) assert.ok(portfolio.includes('href="'+doi+'"'),doi);
+  assert.deepEqual(JSON.parse(portfolio.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]).citation,[effect,vizier,power,payment,agentdojo,effectContracts,tripp]);
+  assert.equal(portfolio.split('href="'+tripp+'"').length-1,1);
+  assert.ok(portfolio.includes('href="/research/tripp-commercial-readiness"'));
+  assert.ok(portfolio.includes('CC BY 4.0, not peer reviewed'));
   for(const v of ['https://www.alphaxiv.org/abs/2612.x402-payment-reconciliation-http-failures','https://huggingface.co/datasets/vassiliylakhonin/agentdojo-outcome-oracle-audit','not a benchmark-wide estimate','15 synthetic scenarios through pinned Vizier and Agenda source','blocked 12 unsupported premature exactly-one-effect claims','not a CapProof replication, production audit, or factuality certification']) assert.ok(portfolio.includes(v),v);
   for(const [path,doi,phrases] of [
     ['/research/agent-effect-acceptance',effect,['AI-assisted synthetic evidence artifact','not a production audit or certification']],
     ['/research/ai-agent-security-gateway',vizier,['12 of 12 synthetic cases','actual SDK v0.5.18','distinct from this page’s 20-case benchmark','does not certify a live system']],
-    ['/research/data-center-power-readiness-kazakhstan-memphis',power,['v1.0','11 source-ledger records','18 regression tests','review_required','not readiness or maturity scores']]
+    ['/research/data-center-power-readiness-kazakhstan-memphis',power,['v1.0','11 source-ledger records','18 regression tests','review_required','not readiness or maturity scores']],
+    ['/research/tripp-commercial-readiness',tripp,['v1.0','CC BY 4.0','Not peer reviewed','HOLD FOR EVIDENCE']]
   ]){
     const html=await read(path);assert.ok(html.includes('href="'+doi+'"'));for(const phrase of phrases)assert.ok(html.includes(phrase),phrase);
     assert.ok(html.includes('https://orcid.org/0000-0002-7967-8150'));

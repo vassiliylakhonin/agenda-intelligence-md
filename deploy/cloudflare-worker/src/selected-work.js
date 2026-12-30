@@ -1,5 +1,6 @@
 import { agendaEditorialCss, agendaNavCss, agendaNavHtml } from './site-nav.js';
 import { researchAuthorLinks } from './research-portfolio.js';
+import { TRIPP_PATH, TRIPP_REPORT_DOI, TRIPP_REPORT_TITLE } from './tripp-readiness-case.js';
 
 export const SELECTED_WORK_PATH='/selected-work';
 const TITLE='Vassiliy Lakhonin — Selected research & assurance work';
@@ -20,7 +21,7 @@ const AGENTDOJO_DATASET='https://huggingface.co/datasets/vassiliylakhonin/agentd
 export function selectedWorkHtml(origin,escapeHtml,contactEmail) {
   const e=escapeHtml,url=origin+SELECTED_WORK_PATH;
   const schema={'@context':'https://schema.org','@type':'CollectionPage',name:TITLE,description:DESCRIPTION,url,
-    about:{'@id':origin+PROFILE+'#person'},citation:['https://doi.org/10.5281/zenodo.25661816','https://doi.org/10.5281/zenodo.25662451','https://doi.org/10.5281/zenodo.25662601',PAYMENT_DOI,AGENTDOJO_DOI,EFFECT_CONTRACT_DOI],mainEntity:{'@type':'ItemList',itemListElement:[
+    about:{'@id':origin+PROFILE+'#person'},citation:['https://doi.org/10.5281/zenodo.25661816','https://doi.org/10.5281/zenodo.25662451','https://doi.org/10.5281/zenodo.25662601',PAYMENT_DOI,AGENTDOJO_DOI,EFFECT_CONTRACT_DOI,TRIPP_REPORT_DOI],mainEntity:{'@type':'ItemList',itemListElement:[
       {'@type':'ListItem',position:1,item:{'@type':'WebPage',name:'Donor report evidence check',url:origin+DONOR}},
       {'@type':'ListItem',position:2,item:{'@type':'WebPage',name:'AI Agent Evidence Lab',url:HF}},
       {'@type':'ListItem',position:3,item:{'@type':'WebPage',name:'Aktau Port financing evidence',url:origin+'/research/aktau-port-financing'}}
@@ -50,6 +51,7 @@ export function selectedWorkHtml(origin,escapeHtml,contactEmail) {
 <p><strong>Public-source research:</strong> the Aktau Port financing case is based on my November 2026 research draft. The EBRD project summary discloses a €55 million total cost, up to €35 million in lending and up to €10 million in grant financing. Different published amounts and scopes cannot establish the actual funding gap or disbursement.</p>
 <p>For technology research teams, the related Kazakhstan–Memphis data-center evidence case applies the same discipline to gas supply, power readiness, approvals and availability. It compares public records and missing evidence, not financial advice, site engineering verification, or an investment recommendation.</p>
 <p><strong>Archived research:</strong> <a href="https://doi.org/10.5281/zenodo.25662601">Data Center Power Readiness, v1.0 (Zenodo DOI)</a>, by Vassiliy Lakhonin (<a href="${ORCID}">ORCID</a>), is an AI-assisted comparison of Kazakhstan JMOT04 and Memphis Colossus I with 11 source-ledger records and 18 regression tests. Both evidence packets remain <code>review_required</code>, not national or operational readiness scores.</p>
+<p><strong>Archived transport research:</strong> <a href="${e(TRIPP_REPORT_DOI)}">${e(TRIPP_REPORT_TITLE)} (Zenodo DOI, v1.0)</a>, by Vassiliy Lakhonin, CC BY 4.0, not peer reviewed. It separates a Kazakhstan procurement opportunity from commercial through-freight readiness; the <a href="${TRIPP_PATH}">dated TRIPP evidence review</a> remains <code>HOLD_FOR_EVIDENCE</code>.</p>
 <p class="links"><a href="/research/aktau-port-financing">Aktau Port financing research and primary sources</a><a href="/research/data-center-power-readiness-kazakhstan-memphis">Kazakhstan and Memphis data-center power readiness</a></p></section>
 <section class="work" id="inquiries"><h2>Research or employment inquiries</h2><p>For an employment opportunity, send the role, research team and intended start. For a desk-research or assurance assignment, send the decision question, geography and deadline. A non-confidential summary is enough for the first email; no client records, credentials or transaction logs.</p><p class="links"><a href="${subject('Research operations or programme management opportunity')}">Employment or research role</a><a href="${subject('Desk research or evidence assurance inquiry')}">Independent desk research</a></p><p class="links">${researchAuthorLinks(e)}<a href="${PROFILE}">Complete background and services</a></p></section>
 </article></main></body></html>`;
