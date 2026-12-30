@@ -179,7 +179,9 @@ def validate_examples() -> None:
                 or not isinstance(sdk, dict)
                 or sdk.get("version") != "0.5.19"
                 or sdk.get("dependencies") != {"zod": "4.6.7"}
-                or sdk.get("resolved") != "https://registry.npmjs.org/@agenda-intelligence/vizier-sdk/-/vizier-sdk-0.5.19.tgz"
+                or sdk.get("resolved") != (
+                    "https://registry.npmjs.org/@agenda-intelligence/vizier-sdk/-/vizier-sdk-0.5.19.tgz"
+                )
                 or sdk.get("integrity") != (
                     "sha512-glatebWQpkVEnyzcvgGfuwesjy8Dh3wUC+yKUT0dERe"
                     "yca4+XBhB5ksCXq75v+RV76GJBAnNPFQFTPVwz+RhCQ=="
