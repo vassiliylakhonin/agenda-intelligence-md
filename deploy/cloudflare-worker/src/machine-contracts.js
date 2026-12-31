@@ -5,7 +5,7 @@ import {REMEDIATION_PROFILES} from './remediation.js';
 import {PROFILE_TASKS} from './agent-onboarding.js';
 import {hostedAccess} from './hosted-access.js';
 import {x402Enabled,x402Requirements} from './x402-v2.js';
-import {canonicalBazaarRequest,canonicalBazaarTool,withCanonicalBazaar} from './canonical-bazaar.js';
+import {canonicalBazaarRequest,canonicalBazaarTool,forgeMeshListedRestRoutes,withCanonicalBazaar} from './canonical-bazaar.js';
 import {INPUT_VALIDATION_TOOL,INPUT_VALIDATION_PATH,INPUT_VALIDATION_MAX_BYTES} from './input-validation.js';
 import {evaluationAmount,financialGuardFreePilot,isFreeRoutingTool} from './pricing-policy.js';
 import {settlementDiscovery} from './payment-discovery.js';
@@ -80,7 +80,14 @@ export function profilePaymentManifest(base,profile,origin,env,tools) {
     integration_status:standard?'x402 v2 exact Base native USDC implemented; official-client offline tests passed. Maintainer live settlement not exercised. Legacy request-signed payments remain supported.':base.integration_status,
     pricing_models:activeModels,pricing_models_scope:'Only tiers applicable to this host’s published offers. Use offers for operation-level prices and the exact endpoint challenge before paying.',
     additional_offerings:{scope:'Separate commercial catalog, not a quote or instructions to pay. For human-delivered services, agree scope and request an invoice.',pricing_models:base.pricing_models},
-    offers,...(canonicalResource ? {resources:[{
+    offers,
+    ...(profile==='agenda' && origin==='https://agendamcp.dpdns.org' ? {
+      x_agenda_related_rest_routes:{
+        scope:'Non-exhaustive cross-host discovery directory for the five routes in the public ForgeMesh seller record. Not offers, resources or payment quotes on this host. Consult each serving manifest and obtain the current challenge from the exact endpoint before authorizing payment; no automatic routing or payment.',
+        routes:forgeMeshListedRestRoutes(),
+      },
+    } : {}),
+    ...(canonicalResource ? {resources:[{
       // Keep the legacy string field while exposing the explicit URL alias
       // used by public x402 resource catalogs. Both refer to one exact POST.
       resource:canonicalResource.resource.url,url:canonicalResource.resource.url,

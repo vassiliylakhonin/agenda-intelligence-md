@@ -11,6 +11,8 @@ const mainOrigin = 'https://agendamcp.dpdns.org';
 const resolve = 'https://resolvebots.com/x402-trust-index/resources/paid-vassiliy-lakhonin-agent-output-verification';
 const vet = 'https://vet402.com/observatory/e/71bbb032-07ee-455b-8846-f46a6127d603';
 const settled = 'https://settled.tools/e/14272471';
+const forgeMesh = 'https://forgemesh.io/verified/agenda-intelligence';
+const forgeMeshTx = 'https://basescan.org/tx/0x26d6a169126c020427ca5e3fa602e4e2a2413b252eb652e3024f59dddcd8003e';
 const trustTx = 'https://basescan.org/tx/0x4f169c4a66be114ba44353e8567f0278a8d6d5e1a48c6d34729c317d44bb2420';
 
 const environment = profile => ({AGENT_PROFILE: profile, BILLING_MODE:'pay_per_call', WORKER_FREE_TRIAL:'1', X402_STANDARD:'1'});
@@ -32,13 +34,20 @@ test('Interaction Trust HTML records only its own bounded independent REST test'
   assert.ok(!other.includes(settled));
 });
 
-test('main public home and overview link to the two canonical REST proof pages without a fleet-wide claim', async () => {
+test('main public home and overview link scoped independent REST proof without a fleet-wide claim', async () => {
   for(const path of ['/', '/overview']) {
     const html = await get(mainOrigin, path, 'agenda');
-    for (const text of ['id="independent-api-tests"', outputOrigin + '/#independent-paid-verification', trustOrigin + '/#independent-paid-interaction-trust', 'not organic sales, endorsements, or a guarantee', 'do not test browser checkout, free A2A evaluation or other Agenda APIs']) assert.ok(html.includes(text), text);
+    for (const text of ['id="independent-api-tests"', outputOrigin + '/#independent-paid-verification', trustOrigin + '/#independent-paid-interaction-trust', 'not organic sales, endorsements, or a guarantee', 'do not test browser checkout, free A2A evaluation or other Agenda APIs', forgeMesh, forgeMeshTx, 'ForgeMesh Paid (31 Dec 2026)', 'Gulf Maritime Exposure REST call', 'Initial provisional listing score: 85/100', 'independent of the x402 Foundation and Coinbase']) assert.ok(html.includes(text), text);
   }
   const other = await get('https://example.test', '/', 'agenda');
   assert.ok(!other.includes('id="independent-api-tests"'));
+  assert.ok(!other.includes(forgeMesh));
+  for (const [origin, profile] of [[outputOrigin,'agent_output_verification'],[trustOrigin,'agentic_interaction_trust']]) {
+    assert.ok(!(await get(origin, '/', profile)).includes(forgeMesh));
+  }
+  // The site uses a first-party HTML badge with a link to the live record,
+  // not a third-party image request from every reader.
+  assert.ok(!(await get(mainOrigin, '/', 'agenda')).includes('https://forgemesh.io/badge/'));
 });
 
 for (const [profile, origin, link, otherLink] of [

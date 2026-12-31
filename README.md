@@ -28,7 +28,7 @@ node examples/output-verification/acceptance-check.mjs --example
 
 Browse recorded results for 24 synthetic regression fixtures. The Space is a replay, not a live evaluation or authorization service.
 
-### Independently paid and delivered on Base
+### Independent paid REST tests on Base
 
 Two independent evaluators each paid 0.01 USDC for the hosted [Output Verification REST endpoint](https://output-verification.agendamcp.dpdns.org/v1/agent-output/verification). Both received HTTP 200 (26 December 2026, Almaty time).
 
@@ -38,6 +38,10 @@ Two independent evaluators each paid 0.01 USDC for the hosted [Output Verificati
 | [Vet402](https://vet402.com/observatory/e/71bbb032-07ee-455b-8846-f46a6127d603) | Latest test delivered, HTTP 200, 26 Dec 00:01 UTC | [Base receipt](https://basescan.org/tx/0x663466923aa26e2642a1aeda3c71ba5ebe21fd7ee3b8e9d7066809e25e49a4fe) |
 
 The independent Settled scout also paid 0.01 USDC for the [Interaction Trust REST endpoint](https://interaction-trust.agendamcp.dpdns.org/v1/agentic-interaction/trust) and received 13,470 bytes of JSON as advertised (26 Dec 05:34 UTC): [test record](https://settled.tools/e/14272471) · [Base receipt](https://basescan.org/tx/0x4f169c4a66be114ba44353e8567f0278a8d6d5e1a48c6d34729c317d44bb2420).
+
+[![x402 Verified by ForgeMesh](https://forgemesh.io/badge/x402/agenda-intelligence)](https://forgemesh.io/verified/agenda-intelligence)
+
+ForgeMesh awarded its independent Paid mark after buying a 0.01 USDC [Gulf Maritime Exposure REST call](https://gulf-maritime-exposure.agendamcp.dpdns.org/v1/gulf-maritime/exposure) on 31 December 2026 at 17:00 UTC ([Base receipt](https://basescan.org/tx/0x26d6a169126c020427ca5e3fa602e4e2a2413b252eb652e3024f59dddcd8003e), [maintainer confirmation](https://github.com/forgemeshlabs/x402-verified/pull/54#issuecomment-8260444001)). Its initial provisional listing score was 85/100; consult the linked live record for current status. ForgeMesh is independent of the x402 Foundation and Coinbase.
 
 These are independently funded tests, not endorsements or proof of organic demand. Vet402's public history also records two earlier failed attempts. Each observation applies only to the hosted REST endpoint tested, not browser-wallet checkout, free A2A evaluation, the local package or other Agenda APIs. Human review is required. [Try the hosted citation check](https://output-verification.agendamcp.dpdns.org/#one-claim-review) · [Read the Interaction Trust review](https://interaction-trust.agendamcp.dpdns.org/#missing-evidence-check).
 
