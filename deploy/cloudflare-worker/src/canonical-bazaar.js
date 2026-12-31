@@ -86,6 +86,25 @@ const CANONICAL = [OV, ...SPECIALISTS];
 // Browser access is a separate opt-in. New listings stay discovery-only.
 const publicRest = CANONICAL.filter(item => item.publicRest);
 export const publicRestProfile = url => publicRest.find(item => item.url === url)?.profile;
+
+// Cross-host directory for the five canonical REST routes in the published
+// ForgeMesh seller record. These are references, not resources or quotes
+// served by the Agenda root. Each host determines its own payment terms.
+const FORGEMESH_LISTED_PROFILES = new Set([
+  'agentic_interaction_trust',
+  'gulf_maritime_exposure',
+  'market_entry_readiness',
+  'critical_minerals_due_diligence',
+  'dual_use_technology_export',
+]);
+export function forgeMeshListedRestRoutes() {
+  return publicRest.filter(item => FORGEMESH_LISTED_PROFILES.has(item.profile)).map(item => ({
+    url: item.url,
+    method: 'POST',
+    manifest: new URL(item.url).origin + '/.well-known/x402.json',
+  }));
+}
+
 const publicRestPaths = new Set(publicRest.map(item => new URL(item.url).pathname));
 export const isPublicRestPath = path => publicRestPaths.has(path);
 
