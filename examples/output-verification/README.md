@@ -150,6 +150,18 @@ of the signature binding. Retain the original request and proof on retries;
 never initiate a second transfer to recover a lost response. This small example
 is not a wallet/payment SDK and does not implement settlement.
 
+## Recheck a delivered citation when its source is restored
+
+The [offline source-recovery example](source-recovery/README.md) retains the
+original delivery and payment references across two observations: unavailable
+source, then the exact pinned source restored. A match still requires human
+review; it never retries a seller call, charges again or changes the hosted
+contract. Run it without an account or network:
+
+```bash
+node --test deploy/cloudflare-worker/test/source-recovery.test.js
+```
+
 ## Continue the exact call after 402
 
 Keep the call object for all retries. It copies the input and headers before the
