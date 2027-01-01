@@ -63,3 +63,24 @@ test('Business AF comparison preserves the agreed aggregate note and source link
  assert.doesNotMatch(JSON.stringify(await(await req(PAYMENT_RECOVERY_CASE_PATH+'.json')).json()),/Business AF|ReceiptVerify AF/);
  assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'POST')).status,405);
 });
+
+test('source recovery is a pinned, read-only HTML explanation of the local tests',async()=>{
+ const html=await(await req(PAYMENT_RECOVERY_CASE_PATH)).text();
+ const section=html.match(/<section id="citation-source-recovery">[\s\S]*?<\/section>/)?.[0];
+ assert.ok(section);
+ assert.equal(html.match(/id="citation-source-recovery"/g)?.length,1);
+ for(const phrase of [
+  '13/13 new local regression tests passed',
+  'df5ce1f0a74de27c013695f4d12e4915a5a7274d/examples/output-verification/source-recovery',
+  'https://github.com/vassiliylakhonin/agenda-intelligence-md/pull/822',
+  'https://github.com/x402-foundation/x402/issues/3678#issuecomment-8279221750',
+  'Only the originally pinned source is restored',
+  'matched for human review','then rejected','rejected before and after source restoration',
+  'no live payment','ext-delivery conformance claim','independent review of this example is not yet established'
+ ]) assert.ok(section.includes(phrase),phrase);
+ assert.doesNotMatch(section,/<(?:form|input|button|script|iframe)\b/i);
+ assert.doesNotMatch(JSON.stringify(await(await req(PAYMENT_RECOVERY_CASE_PATH+'.json')).json()),/source-recovery|8279221750|13\/13/);
+ assert.equal(paymentRecoveryEvidence().public_proof_of_independent_503_recovery,'not_established');
+ assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'POST')).status,405);
+ assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'GET',{AGENT_PROFILE:'agent_output_verification'},'https://output-verification.agendamcp.dpdns.org')).status,404);
+});
