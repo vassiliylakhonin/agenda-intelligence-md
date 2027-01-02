@@ -4,7 +4,7 @@ import { CATALOG_INPUT_PROMPT } from './catalog-demo.js';
 // Task-first card copy. Admission details below are derived from serving config.
 export const CARD_DESCRIPTIONS = Object.freeze({
   "agenda": "Before sharing a strategic-risk memo, open Docs for a free saved example: the memo says a plan was provided but cites no evidence. See what to fix before human review. Viewing it does not run a check. The hosted memo gate flags missing references and weak follow-up; it does not independently verify sources. Free question routing collects evidence needs and suggests a specialist; routing is not an evaluation.",
-  "agent_output_verification": "Check AI-generated reports for missing citations, mismatched quotes and evidence gaps against supplied source excerpts. Return findings and repair steps for human review; optional numeric comparison in review_answer. Not a fact check. Saved fictional example: draft 120 participants, source 102; no wallet or trial attempt to view it.",
+  "agent_output_verification": "Check AI-generated reports for missing citations, mismatched quotes and evidence gaps against supplied source excerpts. Return findings and repair steps before a person reviews; optional numeric comparison in review_answer. Not a fact check. Saved fictional example: draft 120 participants, source 102; no wallet or trial attempt to view it.",
   "agentic_interaction_trust": "Review an external agent request before granting access. Supply identity claims, target action and delegation records; get the missing scope and authorization checklist. Saved checkout example: identity claimed but no operator grant, so human review is required. Not identity verification, authentication or authorization.",
   "kazakhstan": "Before signature or shipment, inspect missing customs, carrier and counterparty evidence in one Middle Corridor dossier. Supply route, cargo, counterparties and dated records. Saved Aktau–Baku example: escalate before signature when only a port notice is supplied. Separate option, where enabled: possible name matches from dated list snapshots, not verified identity. Neither operation clears a shipment.",
   "cis_secondary_sanctions": "Prepare a CIS, Caucasus or Central Asia counterparty file before onboarding. Supply company, disclosed ownership and dated screening records; get missing identity, ownership and banking evidence. Saved trading-company example: escalates before onboarding with no ownership chain proof. Where enabled, list matching returns possible names for human review, not verified identities. Not sanctions clearance.",
@@ -43,7 +43,9 @@ export function cardDescription(profile, access, fallback = '') {
   const browserStart = profile === 'kazakhstan' && access?.free_trial
     ? ' In a browser, open Docs to reach the free sample run. The link itself uses no attempt.' : '';
   const terms = access?.pricing_url ? ` Current operation prices and admission: ${access.pricing_url}. Inspect before choosing any paid check; viewing a saved example uses no trial attempt.` : '';
-  const description = `${base} ${firstRequest}${browserStart}${terms}`;
+  const localGuide = profile === 'agent_output_verification'
+    ? ' Local Node review, no account or wallet. For review_answer, use unique source IDs and at most 200 nonempty answer lines; schema preflight does not guarantee runtime acceptance.' : '';
+  const description = `${base} ${firstRequest}${browserStart}${terms}${localGuide}`;
   if (!access?.free_trial || access.free_routing) return description;
   const a2aTrial = `For A2A, find ${A2A_TRIAL_URI} in capabilities.extensions and send its params.status_wire_request first. Status uses no attempt; evaluation uses a shared attempt if admitted. Standard evaluations have separate admission; do not pay automatically.`;
   const statusTool = access.free_trial.mcp_status_tool;

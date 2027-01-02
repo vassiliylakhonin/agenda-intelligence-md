@@ -25,7 +25,7 @@ test('shipment, policy-memo and AI-report discovery have distinct jobs', async (
   assert.match(output.description,/^Check AI-generated reports for missing citations, mismatched quotes and evidence gaps against supplied source excerpts/);
   assert.match(output.description,/Saved fictional example: draft 120 participants, source 102; no wallet or trial attempt to view it/);
   assert.match(output.description,/No-wallet trial/);
-  assert.ok(output.description.indexOf('Return findings and repair steps for human review') < output.description.indexOf('No-wallet trial'));
+  assert.ok(output.description.indexOf('Return findings and repair steps before a person reviews') < output.description.indexOf('No-wallet trial'));
   const main = output.skills.find(skill => skill.id === 'agent-output-verification');
   assert.equal(main.name,'Check AI citations against source excerpts');
   assert.match(main.description,/^Find missing citations, unknown source IDs and mismatched quotes/);

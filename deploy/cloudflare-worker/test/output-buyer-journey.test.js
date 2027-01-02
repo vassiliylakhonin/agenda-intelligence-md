@@ -102,6 +102,7 @@ for(const command of ['Show a one-claim citation check','Show a free worked exam
     const e=env(),card=await(await request(e,'/.well-known/agent-card.json')).json();
     const primary=card.skills.find(s=>s.id==='agent-output-verification');
     assert.match(card.description,/^Check AI-generated reports for missing citations, mismatched quotes/);
+    assert.match(card.description,/unique source IDs and at most 200 nonempty answer lines/);
     assert.match(primary.description,/^Find missing citations, unknown source IDs and mismatched quotes/);
     assert.ok(primary.examples.includes(command));
     const res=await a2a(e,{text:command});assert.equal(res.status,200);
