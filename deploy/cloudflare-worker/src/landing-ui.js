@@ -14,7 +14,7 @@ import { MEMO_QUALITY_TOOL } from "./memo-quality-gate.js";
 import { PAYMENT_CLIENT_SCRIPT } from "./payment-client.js";
 import { hostedAccess, rateLimitPerHour } from "./hosted-access.js";
 import { evaluationAmount, financialGuardFreePilot, routingToolForProfile } from "./pricing-policy.js";
-import { OUTPUT_LOCAL_REVIEW_DOCS, outputTrialEnabled, outputTrialTerms } from './output-trial.js';
+import { OUTPUT_REST_EXAMPLE_PATH, OUTPUT_LOCAL_REVIEW_DOCS, outputTrialEnabled, outputTrialTerms } from './output-trial.js';
 import { trialFeedbackMailto } from './trial-feedback.js';
 import { PRODUCT_WORKFLOWS, reviewSummary, reviewSummaryHtml, reviewDeltaHtml, taskChooserHtml } from "./product-workflows.js";
 import { INTAKE_CLIENT_SCRIPT } from './intake-editor.js';
@@ -600,7 +600,8 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
     <input id="mcp-url" value="${mcpUrl}" readonly style="display:block;width:100%;max-width:100%;box-sizing:border-box" onclick="this.select()">
     <button type="button" onclick="copyMcpUrl()">Copy MCP URL</button> <span id="mcp-copy-status" role="status"></span>
     ${agendaPublicPage ? '<p><strong>Standard MCP clients:</strong> use <code>/mcp/agent</code>, inspect <code>result.isError</code> and the operation admission result. <strong>Payment-aware HTTP clients:</strong> the <code>/mcp</code> alias preserves HTTP payment statuses. Choose one endpoint for the integration. Discover and validate input before any evaluation; never pay automatically. <a href="https://github.com/vassiliylakhonin/agenda-intelligence-md/blob/main/docs/deployment/hosted-quickstart.md">Compare connection examples and access handling</a>.</p>' : ''}
-    ${publicGate ? `<p>Main tool <code>${escapeHtml(publicGate.tool_name)}</code>. <a href="${escapeHtml(publicGate.example_url)}">Example input</a> · <a href="${escapeHtml(publicGate.input_schema_url)}">Input schema</a></p>` : ''}
+    ${publicGate ? `<p>Main tool <code>${escapeHtml(publicGate.tool_name)}</code>. <a href="${escapeHtml(publicGate.example_url)}">${profile==='agent_output_verification'?'MCP example (use arguments)':'Example input'}</a> · <a href="${escapeHtml(publicGate.input_schema_url)}">Input schema</a></p>` : ''}
+    ${profile==='agent_output_verification' ? `<p><a href="${escapeHtml(canonicalOrigin+OUTPUT_REST_EXAMPLE_PATH)}">REST example (raw JSON body)</a> for <code>POST /v1/agent-output/verification</code>. Replace the synthetic claims and evidence. Do not send the MCP wrapper or A2A JSON-RPC envelope to REST. Reading this example does not evaluate or pay. ${freeTrial?'<a href="/.well-known/examples/a2a-trial.json">A2A free-trial JSON-RPC example</a> (separate admission).':''}</p>` : ''}
     ${profile === 'agenda' || isKazakhstan ? `<p>Checking a drafted risk memo? Call <code>${MEMO_QUALITY_TOOL}</code> free. <a href="${escapeHtml(canonicalOrigin)}/.well-known/examples/tools/${MEMO_QUALITY_TOOL}.json">Memo input</a> · <a href="${REPOSITORY_URL}/blob/main/docs/deployment/memo-quality-gate.md">MCP and A2A instructions</a>.</p>` : ''}
     ${profile === 'dual_use_technology_export' ? '<p>Use the saved fictional file to see the missing-document checklist. A qualified reviewer determines classification, licensing and any clearance.</p>' : ''}
     ${isEscrowArbiter && primaryOffer?.payment_required ? `<p>Full evaluation: <strong>${primaryOffer.price_usdc} USDC</strong> per admitted paid call. The saved hash and deadline example is free.</p>` : ''}

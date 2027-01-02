@@ -11,6 +11,7 @@ import {evaluationAmount,financialGuardFreePilot,isFreeRoutingTool} from './pric
 import {settlementDiscovery} from './payment-discovery.js';
 import {MEMO_QUALITY_TOOL} from './memo-quality-gate.js';
 import {SHIPMENT_RECOVERY_DEMO} from './shipment-recovery-demo.js';
+import {OUTPUT_REST_EXAMPLE_PATH} from './output-trial.js';
 export {evaluationAmount} from './pricing-policy.js';
 export const FREE_MACHINE_TOOLS=new Set([COUNTERPARTY_LOOKUP,'fleet_directory','decision_policies_list','free_trial_status','free_trial','free_trial_feedback','review_answer','open_answer_review',INPUT_VALIDATION_TOOL,MEMO_QUALITY_TOOL,SHIPMENT_RECOVERY_DEMO]);
 export const toolSchemaUrl=(origin,name,kind='input')=>`${origin}/.well-known/schemas/tools/${name}/${kind}.schema.json`;
@@ -27,6 +28,12 @@ export function machineOffers(profile,origin,env,tools) {
       input_schema_url:toolSchemaUrl(origin,tool.name),
       output_schema_url:tool.outputSchema?toolSchemaUrl(origin,tool.name,'output'):null,
       example_url:`${origin}/.well-known/examples/tools/${tool.name}.json`,
+      ...(profile==='agent_output_verification'&&tool.name==='agent_output_verification'?{
+        example_format:'mcp_tool_arguments_envelope',
+        rest_request:{endpoint:origin+'/v1/agent-output/verification',method:'POST',body_format:'raw_json_body',
+          example_url:origin+OUTPUT_REST_EXAMPLE_PATH,example_is_synthetic:true,
+          input_schema_url:toolSchemaUrl(origin,tool.name),automatic_payment:false},
+      }:{}),
       ...(required&&x402Enabled(env)?{payment_requirements:x402Requirements(new Request(origin+'/mcp/agent'),amount).accepts}:{}),
       ...(tool.name==='free_trial'?{allowance:'Consult free_trial_status on this host; no automatic retry or paid fallback.'}:{})};
   });

@@ -76,7 +76,7 @@ import { COUNTERPARTY_LOOKUP, counterpartyName, counterpartyLookupEnabled, count
 import { EU_PACKAGE_22_COVERAGE_REASON, snapshotAssetResponse } from "./snapshot-assets.js";
 import { GULF_EVIDENCE_PATH, GULF_EVIDENCE_ZH_PATH, GULF_EVIDENCE_JSON_PATH, GULF_EVIDENCE_ORIGIN, gulfCharteringEvidence, gulfCharteringEvidenceHtml, gulfCharteringEvidenceZhHtml } from "./gulf-chartering-evidence.js";
 import { consumeProQuota } from "./payment-ledger.js";
-import { OUTPUT_TRIAL_PATH, OUTPUT_TRIAL_DAILY_LIMIT, trialAttemptLimit, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability, withOutputTrialLocalAlternative } from './output-trial.js';
+import { OUTPUT_REST_EXAMPLE_PATH, OUTPUT_TRIAL_PATH, OUTPUT_TRIAL_DAILY_LIMIT, trialAttemptLimit, handleOutputTrial, outputTrialEnabled, outputTrialTerms, outputTrialAvailability, withOutputTrialLocalAlternative } from './output-trial.js';
 import { trialCompletionStats, trialOriginGroup } from './trial-receipts.js';
 import { WORKER_TRIAL_PATH, trialProfile, trialPath, isMcpTrialTool, MCP_TRIAL_TOOL, MCP_TRIAL_STATUS_TOOL, MCP_TRIAL_FEEDBACK_TOOL } from './trial-profiles.js';
 import { WORKED_EXAMPLES, FOCUSED_WORKED_EXAMPLES } from './worked-examples.js';
@@ -17384,6 +17384,19 @@ async function handleRequestInner(request, env = {}, ctx = {}) {
       outputTrialEnabled(deploymentProfile, env)) {
     const wire = a2aTrialEvaluationRequest(workerTrialAdapter(deploymentProfile).example, url.origin, url.pathname);
     return jsonResponse(JSON.parse(wire.body), 200, {'cache-control':'public, max-age:300'});
+  }
+  // A REST caller must send the raw claims/evidence body, not the MCP example envelope.
+  // Serve the same synthetic arguments from the published tool without evaluating or
+  // reserving anything. Keep the original MCP example endpoint unchanged.
+  if (url.pathname === OUTPUT_REST_EXAMPLE_PATH) {
+    if (deploymentProfile !== 'agent_output_verification') return jsonResponse({code:'unknown_tool'},404);
+    if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
+    const tool = hostedMcpTools(deploymentProfile,request,env).find(item=>item.name==='agent_output_verification');
+    const example = tool?._meta?.['com.agenda/readiness']?.example_arguments;
+    if (!example) return jsonResponse({code:'example_unavailable'},404);
+    const headers = {'content-type':'application/json; charset=utf-8','cache-control':'public, max-age=300',
+      'x-content-type-options':'nosniff','x-agenda-example':'synthetic-raw-json-body'};
+    return request.method === 'HEAD' ? new Response(null,{status:200,headers}) : jsonResponse(example,200,headers);
   }
   const toolSchemaMatch = /^\/(?:\.well-known\/)?schemas\/tools\/([a-z0-9_]+)\/(input|output)\.schema\.json$/u.exec(url.pathname);
   const toolExampleMatch = /^\/(?:\.well-known\/)?examples\/tools\/([a-z0-9_]+)\.json$/u.exec(url.pathname);
