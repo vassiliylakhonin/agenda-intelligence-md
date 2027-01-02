@@ -41,6 +41,18 @@ When `/.well-known/x402` advertises `x_agenda_access.standard_x402`, paid profil
 
 The current rail is `exact`, Base `eip155:8453`, native USDC, EIP-3009 EOA signatures. Entry prices: normal review $0.01 USDC, Escrow $0.05, optional Bankability full scenario $25. Text-only Agenda and Corridor Assistant routing is free without trial or Pro consumption; HS-code screening is a separate paid operation. Read actual requirements per operation; the transfer's recipient, amount and token must match. Discovery, trials and a free Bankability preview are not payment requests.
 
+### Output Verification: choose the request format
+
+The structured claims/evidence review has three distinct entry points. All examples are synthetic; reading them uses no trial or payment.
+
+| Entry point | Example | Request body |
+| --- | --- | --- |
+| REST `POST /v1/agent-output/verification` | [Raw JSON body](https://output-verification.agendamcp.dpdns.org/.well-known/examples/rest/agent_output_verification.json) | Send the raw `claims` and `evidence` object. |
+| MCP `/mcp/agent`, tool `agent_output_verification` | [MCP arguments example](https://output-verification.agendamcp.dpdns.org/.well-known/examples/tools/agent_output_verification.json) | Pass only the example's `arguments` to the MCP tool call. |
+| A2A `/message/send`, opted-in free trial | [Free-trial JSON-RPC envelope](https://output-verification.agendamcp.dpdns.org/.well-known/examples/a2a-trial.json) | Send the complete A2A envelope with a fresh message ID and an explicit trial selector; shared allowance applies. |
+
+Do not send an MCP wrapper or A2A envelope to the REST endpoint. Replace all illustrative data with authorized evidence and preflight the raw structured object using `POST /v1/validate-input` with `{tool: "agent_output_verification", input: YOUR_OBJECT}`. This validates shape only, consumes no trial, and cannot authorize an action. A valid paid REST request without entitlement receives the live payment challenge; do not automatically pay or retry. The paid continuation's `example_url` points to raw REST JSON; `mcp_example_url` preserves the separate MCP example. The machine offer keeps the existing MCP `example_url` and adds its explicit REST request descriptor.
+
 A standard client can use `@x402/fetch` or `@x402/mcp` with `@x402/evm`. Official 2.28.0 clients run against the actual Worker handler in offline CI. For MCP, connect the normal MCP client to the chosen profile's `/mcp/agent`, wrap it with `x402MCPClient`, and implement `onPaymentRequested` to approve only the wallet owner's explicit budget, expected network and recipient. That removes the custom HTTP-payment adapter. The generic library defaults may auto-pay: configure your approval/budget policy before giving a client a funded signer.
 
 Retain the exact original request/protocol context and payment payload privately. An identical retry recovers the encrypted result for up to 24 hours. A different request cannot spend the same authorization again. The EIP-3009 signature authorizes one transfer, not the request body or any agent action; the server durably binds its first admitted request. Use TLS and never log, publish or hand the proof to another agent.

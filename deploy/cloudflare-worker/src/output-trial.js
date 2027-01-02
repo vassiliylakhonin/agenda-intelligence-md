@@ -8,6 +8,8 @@ import { recordTrialCompletion } from './trial-receipts.js';
 import {evaluationAmount,financialGuardFreePilot} from './pricing-policy.js';
 
 export { OUTPUT_TRIAL_PATH };
+export const OUTPUT_REST_EXAMPLE_PATH = '/.well-known/examples/rest/agent_output_verification.json';
+export const OUTPUT_MCP_EXAMPLE_PATH = '/.well-known/examples/tools/agent_output_verification.json';
 export const WORKER_TRIAL_LIMIT = 10;
 export const OUTPUT_TRIAL_LIMIT = WORKER_TRIAL_LIMIT;
 export function trialAttemptLimit(profile) {
@@ -82,12 +84,13 @@ export function outputTrialTerms(profile = 'agent_output_verification', env = {}
       operation:'agent_output_verification',endpoint:evaluationEndpoint,method:'POST',transport:'rest',
       price_usdc:evaluationAmount(profile,config.tool),network:'eip155:8453',
       input_schema_url:'/.well-known/schemas/tools/agent_output_verification/input.schema.json',
-      example_url:'/.well-known/examples/tools/agent_output_verification.json',pricing_url:'/.well-known/x402',
+      example_url:OUTPUT_REST_EXAMPLE_PATH,example_format:'raw_json_body',example_is_synthetic:true,
+      mcp_example_url:OUTPUT_MCP_EXAMPLE_PATH,pricing_url:'/.well-known/x402',
       input_preflight:{mcp_tool:'validate_input',endpoint:'/v1/validate-input',target_tool:'agent_output_verification',
         input_format:'{tool: agent_output_verification, input: your structured claims/evidence object}',payment_required:false},
       same_input_schema:true,explicit_payment_required:true,automatic_payment:false,automatic_retry:false,
       scope:'Review caller-declared claims and supplied evidence, including evidence gaps and quote mismatches. Not independent fact-checking, semantic verification or authorization. Human review stays required.',
-      guidance:'You do not need to pay to view this completed result. Use another free attempt for a genuinely revised request if available. To choose a separate paid structured review, validate the canonical claims/evidence input free first (normalize any legacy aliases and supply source_type), then use the paid REST endpoint and its current payment requirements only after explicit payment approval. Do not send payment credentials to a trial. A valid REST request without payment or entitlement returns a payment challenge without evaluation.'
+      guidance:'You do not need to pay to view this completed result. Use another free attempt for a genuinely revised request if available. To choose a separate paid structured review, validate the canonical claims/evidence input free first (normalize any legacy aliases and supply source_type). The REST example is the raw JSON body; for MCP use only arguments from the separate MCP example. Then use the paid REST endpoint and its current payment requirements only after explicit payment approval. Do not send payment credentials to a trial. A valid REST request without payment or entitlement returns a payment challenge without evaluation.'
     }} : {}),
     paid_endpoint: standardFree ? null : evaluationEndpoint,
     paid_transport: standardFree ? null : evaluationTransport,
