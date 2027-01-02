@@ -122,8 +122,8 @@ test('Output card retains a free saved example and early independent proof with 
   const outputEnv = {AGENT_PROFILE:'agent_output_verification', WORKER_FREE_TRIAL:'1', BILLING_MODE:'pay_per_call'};
   const card = await (await handleRequest(new Request(output + '/.well-known/agent-card.json'), outputEnv)).json();
   assert.equal(card.documentationUrl, output + '/?source=agenstry#one-claim-review');
-  assert.match(card.description, /AI-generated report for possible hallucinations against supplied excerpts.*for human review, not independent factual verification/);
-  assert.match(card.description, /before a person reviews/);
+  assert.match(card.description, /^Check AI-generated reports for missing citations, mismatched quotes and evidence gaps against supplied source excerpts/);
+  assert.match(card.description, /for human review/);
   assert.match(card.description, /Not a fact check/);
   assert.ok(card.description.slice(0,500).includes('https://resolvebots.com/x402-trust-index/resources/paid-vassiliy-lakhonin-agent-output-verification'));
   assert.doesNotMatch(card.description, /\/research\/donor-report-evidence-check/);

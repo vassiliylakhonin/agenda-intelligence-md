@@ -65,9 +65,15 @@ export function addCatalogOnboarding(card, profile, origin) {
   }));
   const focus = CATALOG_CASES[profile];
   const starters = focus ? [{prompt: focus[0], operation: 'focused_worked_example'}, ...CATALOG_STARTERS] : CATALOG_STARTERS;
+  // For Output, a marketplace may index only the start of a skill description.
+  // Keep the real evaluation contract first; exact demo starters stay distinct.
+  const focusedCopy = focus ? focus[1] + ' Send "' + focus[0] + '" alone for a free saved case. ' : '';
+  const skillCopy = profile === 'agent_output_verification'
+    ? (card.skills[0].description + ' ' + focusedCopy).trimEnd()
+    : focusedCopy + card.skills[0].description;
   card.skills[0] = {
     ...card.skills[0],
-    description: (focus ? focus[1] + ' Send "' + focus[0] + '" alone for a free saved case. ' : '') + card.skills[0].description +
+    description: skillCopy +
       ` Send "${CATALOG_DEMO_PROMPT}", "Show input requirements" or "Show free trial options" alone for read-only setup without payment or a trial attempt. These commands do not evaluate your input. Check access separately before an evaluation; do not pay automatically.`,
     inputModes: [...new Set([...(card.skills[0].inputModes || card.defaultInputModes || []), 'text/plain'])],
     examples: [...starters.map(item => item.prompt), ...card.skills[0].examples]

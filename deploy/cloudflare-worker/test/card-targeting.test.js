@@ -22,12 +22,13 @@ test('shipment, policy-memo and AI-report discovery have distinct jobs', async (
   assert.ok(!corridor.skills.some(skill => ['risk-memo-quality-gate','a2a-evidence-pack-linter'].includes(skill.id)));
   assert.ok(agenda.skills.some(skill => skill.id === 'agenda-validate-memo'));
   assert.match(agenda.skills.find(skill => skill.id === 'agenda-audit-claims').name,/Packaged policy-memo/);
-  assert.match(output.description,/^Check one report number before sharing: draft 120 participants, source 102/);
-  assert.match(output.description,/saved fictional example; no wallet or trial attempt to view it/);
+  assert.match(output.description,/^Check AI-generated reports for missing citations, mismatched quotes and evidence gaps against supplied source excerpts/);
+  assert.match(output.description,/Saved fictional example: draft 120 participants, source 102; no wallet or trial attempt to view it/);
   assert.match(output.description,/No-wallet trial/);
-  assert.ok(output.description.indexOf('Revise the line or supply the evidence') < output.description.indexOf('No-wallet trial'));
+  assert.ok(output.description.indexOf('Return findings and repair steps for human review') < output.description.indexOf('No-wallet trial'));
   const main = output.skills.find(skill => skill.id === 'agent-output-verification');
   assert.equal(main.name,'Check AI citations against source excerpts');
+  assert.match(main.description,/^Find missing citations, unknown source IDs and mismatched quotes/);
   assert.equal(main.tags.length,8);
   assert.ok(main.examples.includes('Show a one-claim citation check'));
   const intents = output.x_agenda_intelligence.catalog_onboarding.evaluation_intents

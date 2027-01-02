@@ -19,7 +19,7 @@ for (const profile of Object.keys(TRIAL_PROFILES)) {
       assert.equal(card.description.includes('No-wallet trial:'), advertised);
       if (advertised) {
         if (profile === 'agent_output_verification') {
-          assert.match(original, /^Check one report number before sharing: draft 120 participants, source 102/);
+          assert.match(original, /^Check AI-generated reports for missing citations, mismatched quotes and evidence gaps against supplied source excerpts/);
           assert.ok(card.description.startsWith(original + ' A2A setup:'));
           assert.ok(card.description.indexOf('No-wallet trial:') > original.length);
           assert.match(original, /no wallet or trial attempt to view it/);
