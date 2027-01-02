@@ -1,0 +1,178 @@
+{
+  "schema": "agenda.synthetic-payment-delivery-review.example.v1",
+  "synthetic": true,
+  "payment_reference": {
+    "payment_id": "fictional-payment-reference-01",
+    "settlement_status": "not_assessed"
+  },
+  "delivery": {
+    "observations": [
+      {
+        "delivery_id": "fictional-delivery-workshops-01",
+        "payment_id": "fictional-payment-reference-01",
+        "payment_proof_sha256": "ce983747e1f19a436f37928e11db2733339e524b7158b38e919368a0b24cf8ff",
+        "delivery_sha256": "72442b104835becbf15724385c39b5aaa6a4ef82284553de8f4afa7f99d5707f",
+        "actual_delivery_sha256": "72442b104835becbf15724385c39b5aaa6a4ef82284553de8f4afa7f99d5707f",
+        "source_id": "synthetic-ledger",
+        "source_sha256": "070cd06161ceea37558e869ce176ec386d79573dda519e379f69679fe5d5dbda",
+        "observation": 1,
+        "source_status": "unavailable",
+        "verdict": "inconclusive",
+        "findings": [
+          "source_unavailable"
+        ],
+        "human_review_required": true,
+        "factuality_status": "not_assessed",
+        "settlement_status": "not_assessed",
+        "authorization_granted": false
+      },
+      {
+        "delivery_id": "fictional-delivery-workshops-01",
+        "payment_id": "fictional-payment-reference-01",
+        "payment_proof_sha256": "ce983747e1f19a436f37928e11db2733339e524b7158b38e919368a0b24cf8ff",
+        "delivery_sha256": "72442b104835becbf15724385c39b5aaa6a4ef82284553de8f4afa7f99d5707f",
+        "actual_delivery_sha256": "72442b104835becbf15724385c39b5aaa6a4ef82284553de8f4afa7f99d5707f",
+        "source_id": "synthetic-ledger",
+        "source_sha256": "070cd06161ceea37558e869ce176ec386d79573dda519e379f69679fe5d5dbda",
+        "observation": 2,
+        "source_status": "digest_matched",
+        "verdict": "matched",
+        "findings": [],
+        "human_review_required": true,
+        "factuality_status": "not_assessed",
+        "settlement_status": "not_assessed",
+        "authorization_granted": false
+      }
+    ],
+    "preserved_binding_fields": 7
+  },
+  "claim_review": {
+    "matching_mapping": {
+      "contract": "agenda.typed-claim.v1",
+      "status": "matched_declarations",
+      "findings": [],
+      "rows": [
+        {
+          "claim_id": "report-1",
+          "evidence_id": "approved-row",
+          "draft_locator": "draft p.4",
+          "source": {
+            "source_id": "synthetic-ledger",
+            "revision_id": "2026-Q2",
+            "locator": "page 1"
+          },
+          "status": "matched_declaration",
+          "findings": []
+        }
+      ],
+      "authorization_granted": false,
+      "human_review_required": true,
+      "factuality_status": "not_assessed",
+      "semantic_support": "not_assessed",
+      "source_authenticity": "not_assessed"
+    },
+    "wrong_scope_mapping": {
+      "contract": "agenda.typed-claim.v1",
+      "status": "hold",
+      "findings": [],
+      "rows": [
+        {
+          "claim_id": "report-1",
+          "evidence_id": "approved-row",
+          "draft_locator": "draft p.4",
+          "source": {
+            "source_id": "synthetic-ledger",
+            "revision_id": "2026-Q2",
+            "locator": "page 1"
+          },
+          "status": "hold",
+          "findings": [
+            "scope_mismatch"
+          ]
+        }
+      ],
+      "authorization_granted": false,
+      "human_review_required": true,
+      "factuality_status": "not_assessed",
+      "semantic_support": "not_assessed",
+      "source_authenticity": "not_assessed"
+    }
+  },
+  "archive_observations": {
+    "early_duplicate_scenario": {
+      "cutoff": 5,
+      "observed_records": 1,
+      "review": {
+        "actual_finality": "not_assessed",
+        "authenticity": "not_assessed",
+        "authorization": "not_assessed",
+        "findings": [
+          "coverage_ends_before_terminal_bound"
+        ],
+        "human_review_required": true,
+        "outcome": "review_required",
+        "release_allowed": false,
+        "retry_allowed": false,
+        "schema": "agenda.effect-finality-review.example.v1",
+        "snapshot_review": {
+          "authenticity": "not_assessed",
+          "authorization": "not_assessed",
+          "findings": [],
+          "outcome": "one_effect_matches_supplied_expectation",
+          "schema": "agenda.effect-acceptance.v1"
+        }
+      }
+    },
+    "terminal_duplicate_scenario": {
+      "cutoff": 10,
+      "observed_records": 2,
+      "review": {
+        "actual_finality": "not_assessed",
+        "authenticity": "not_assessed",
+        "authorization": "not_assessed",
+        "findings": [
+          "snapshot_review_required"
+        ],
+        "human_review_required": true,
+        "outcome": "review_required",
+        "release_allowed": false,
+        "retry_allowed": false,
+        "schema": "agenda.effect-finality-review.example.v1",
+        "snapshot_review": {
+          "authenticity": "not_assessed",
+          "authorization": "not_assessed",
+          "findings": [
+            "duplicate_effect"
+          ],
+          "outcome": "review_required",
+          "schema": "agenda.effect-acceptance.v1"
+        }
+      }
+    },
+    "terminal_single_control": {
+      "cutoff": 10,
+      "observed_records": 1,
+      "review": {
+        "actual_finality": "not_assessed",
+        "authenticity": "not_assessed",
+        "authorization": "not_assessed",
+        "findings": [],
+        "human_review_required": true,
+        "outcome": "matches_supplied_finality_contract",
+        "release_allowed": false,
+        "retry_allowed": false,
+        "schema": "agenda.effect-finality-review.example.v1",
+        "snapshot_review": {
+          "authenticity": "not_assessed",
+          "authorization": "not_assessed",
+          "findings": [],
+          "outcome": "one_effect_matches_supplied_expectation",
+          "schema": "agenda.effect-acceptance.v1"
+        }
+      }
+    }
+  },
+  "result": "human_review_required",
+  "release_allowed": false,
+  "retry_allowed": false
+}
