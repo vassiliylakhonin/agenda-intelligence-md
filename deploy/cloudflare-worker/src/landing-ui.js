@@ -334,6 +334,14 @@ ${agendaHome ? `${agendaEditorialCss}
 .agenda-home .home-page-links a {display:inline-flex;align-items:center;min-height:2.75rem;text-decoration:underline}
 .agenda-home .home-tasks {gap:1rem;margin:1.5rem 0 1rem}
 .agenda-home .home-tasks h2 {font:700 1.35rem/1.2 var(--agenda-serif)}
+.agenda-home .buyer-paths {margin:1rem 0 1.5rem}
+.agenda-home .buyer-paths .card {display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.agenda-home .buyer-paths .card h2 {margin-bottom:.35rem}
+.agenda-home .buyer-paths .card p {margin:.25rem 0;overflow-wrap:anywhere}
+.agenda-home .buyer-paths .sample-result {border-left:3px solid var(--line);padding-left:.75rem}
+.agenda-home .buyer-path-links {display:flex;flex-wrap:wrap;gap:.4rem .75rem;align-items:center;margin-top:auto;padding-top:.6rem}
+.agenda-home .buyer-path-links a {min-height:2.75rem;display:inline-flex;align-items:center}
+
 .agenda-home .home-freight-actions {display:flex;flex-wrap:wrap;gap:.5rem}
 .agenda-home .home-freight-note {color:var(--muted);font-size:.925rem;margin:.6rem 0 1.25rem}
 .agenda-home .primary-action {min-height:2.75rem;align-items:center;border-radius:5px;font-weight:650}
@@ -361,7 +369,24 @@ ${agendaHome ? agendaNavHtml('home', false, homePath) : `<header class="site-hea
     <a href="#agent-integration" onclick="document.getElementById('agent-integration').open = true">Connect an agent</a>
     <a href="/selected-work">Hire or collaborate with Vassiliy</a>
   </nav>
-  <p class="home-freight-note">Read the saved synthetic examples without payment or a trial attempt. Live evaluations have separate access terms; human review is required.</p>` : ''}
+  <p class="home-freight-note">Read the saved synthetic examples without payment or a trial attempt. Live evaluations have separate access terms; human review is required.</p>
+  <section class="home-tasks buyer-paths" id="buyer-review-paths" aria-label="Request a written review before handoff">
+    <article class="card" id="buyer-report-review">
+      <h2>Check an AI or donor report before sending it</h2>
+      <p>For programme, research and advisory teams: compare selected claims, figures and citations with your own supplied source records.</p>
+      <p class="sample-result"><strong>Saved fictional finding:</strong> draft 120 participants, source 102; an 18-person discrepancy. Hold for repair until the period and counting definition agree.</p>
+      <p><strong>You receive:</strong> a written discrepancy table, source references, gaps and questions for your responsible reviewer. Your team decides what to submit.</p>
+      <div class="buyer-path-links"><a href="/research/donor-report-evidence-check#comparison">See the sample result</a><a class="primary-action" href="/work-with-vassiliy#donor-report-qa">Request a written report-review quote</a></div>
+    </article>
+    <article class="card" id="buyer-agent-review">
+      <h2>Check an AI agent workflow before go-live</h2>
+      <p>For agent teams and integrators: agree one non-production workflow or MCP/A2A test endpoint and check permissions, expected outcomes and what was actually recorded.</p>
+      <p class="sample-result"><strong>Saved synthetic finding:</strong> an action without a signed grant was blocked before dispatch; a success acknowledgement without the matching record was held for review.</p>
+      <p><strong>You receive:</strong> a written findings table, repeatable acceptance checks, prioritized fixes and a retest plan. Not a production security audit or certification.</p>
+      <div class="buyer-path-links"><a href="/research/ai-agent-security-gateway#scenario-replay">See the sample test results</a><a class="primary-action" href="/work-with-vassiliy#mcp-a2a-review">Request a written agent-review quote</a></div>
+    </article>
+  </section>
+  <p class="home-freight-note">For these human-delivered reviews, email a non-confidential description of one task and its deadline. No account, wallet, files or technical JSON are needed to request a written price; scope, fee and secure transfer are agreed first.</p>` : ''}
   ${!agendaHome ? `<p class="access-summary" id="access-summary">Saved examples use no payment or trial attempt. Human review required. ${escapeHtml(priceLine)} <a href="/terms#access">Limits and payment terms</a> · <a href="/.well-known/x402">Operation prices</a></p>
     ${workerBuyerGuideHtml(profile, previewFixture, escapeHtml, consoleId)}` : ''}
   ${agendaHome ? `${agendaPublicPage ? '<h2>Check an eCMR handoff before go-live</h2>' : ''}<div class="home-freight-actions">

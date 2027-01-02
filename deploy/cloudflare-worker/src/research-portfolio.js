@@ -124,6 +124,7 @@ ${agendaNavHtml('services')}
       <a class="cta" href="#programme-mel">Hire for programme delivery or MEL</a>
       <a class="cta" href="#freight-handoff-review">Request an eCMR review</a>
       <a href="#${DONOR_REPORT_QA_ANCHOR}">Check figures in a donor report</a>
+      <a href="#mcp-a2a-review">Check an AI agent before go-live</a>
       <a data-portfolio-action="email_research" href="mailto:${escapeHtml(contactEmail)}?subject=Project%20inquiry%20%7C%20Agenda%20Intelligence">Email about a research project</a>
       <a data-portfolio-action="aktau_case" href="/research/aktau-port-financing">See the Aktau port case</a>
       <a href="#review-packages">Compare review packages</a>
@@ -201,6 +202,7 @@ ${agendaNavHtml('services')}
     <div>
       <p>For monitoring, evaluation and programme teams checking a draft before submission. I review one draft of a quarterly report, comparing 10–20 agreed figures or claims with the redacted source material and indicator definitions you can share. Once the scope and secure transfer method are agreed, provide the selected draft passages, source table or extracts, and the reporting period, indicator definition and counting rules.</p>
       <p><strong>You receive a discrepancy table:</strong> claim in the draft, exact source reference, what differs or is missing, and the next question for your team. This is a human review of supplied records, not automated fact-checking or source certification. Your team owns the final report.</p>
+      <div class="links"><a href="#donor-report-quote">Go directly to the written quote request</a></div>
       <div class="row" id="donor-report-fictional-example">
         <h3>Fictional example: draft 120 participants, source 102</h3>
         <p>A draft reports <strong>120 participants</strong>, but the supplied source excerpt says <strong>102</strong>. If both refer to the same workshop, period and definition, revise the draft to 102; otherwise hold the claim and request the dated source supporting 120. This is an illustrative demonstration, not an actual client record.</p>
@@ -212,8 +214,9 @@ ${agendaNavHtml('services')}
         <p>The <a href="https://assets.mcc.gov/content/uploads/mongolia-water-compact-kpi-q12.pdf#page=1">MCC quarterly PDF</a> lists <strong>2,058 people</strong> in cumulative temporary employment. The <a href="https://catalog.data.gov/dataset/mcc-program-data-fy24q2">MCC results CSV</a> lists <strong>1,763</strong>. These are two publications from the same donor, not independent confirmation or proof of a revision.</p>
         <p><strong>Before submission:</strong> hold the figure until the approved March 2024 indicator row is matched to the export version and any approved revision is checked. This is a public-data example, not a client audit.</p>
       </div>
-      <p><strong>Pricing on request.</strong> In the first email, send only the report type, deadline, and a non-confidential summary of the claims you want checked. No upload or attachments, confidential records, or personal data in the first email. Email is sufficient to agree scope, fee, timing and a secure way to share redacted records; no introductory call is required.</p>
+      <p id="donor-report-quote"><strong>Pricing on request.</strong> In the first email, send only the report type, deadline, and a non-confidential summary of the claims you want checked. No upload or attachments, confidential records, or personal data in the first email. Email is sufficient to agree scope, fee, timing and a secure way to share redacted records; no introductory call is required.</p>
       <div class="links"><a data-portfolio-action="email_donor_review" href="mailto:${escapeHtml(contactEmail)}?subject=Donor%20report%20evidence%20review&amp;body=Report%20type%3A%0ADeadline%3A%0ANon-confidential%20summary%20of%20claims%20to%20check%3A%0A">Request a quote for one donor report</a></div>
+
     </div>
   </section>
 
@@ -241,9 +244,15 @@ ${agendaNavHtml('services')}
     <h2 id="mcp-a2a-review">MCP/A2A integration review</h2>
     <div>
       <p>For teams exposing an MCP server or A2A agent to other tools and clients. I review one agreed endpoint or a local test setup against its published interface: discovery, schemas, representative read-only calls, error responses, and documented access and authorization boundaries.</p>
+      <p><strong>Before an AI agent goes live:</strong> agree one non-production workflow, the allowed action and target, who approves it, and the separate record that should show the effect. Use synthetic or authorized redacted inputs. A signed permission is not proof the action completed.</p>
       <p><strong>You receive:</strong> an evidence-backed findings table, reproducible observations, prioritized fixes and a retest plan. I exercise only agreed, non-destructive operations. This is integration QA, not penetration testing, a security certification, or a guarantee of safety.</p>
       <p><strong>Pricing on request.</strong> Send the protocol, public or test endpoint (if safe to share), intended client and the question you want resolved. Do not send credentials, secret keys, private logs or production data in the first email. Scope, permissions, fee and timing are agreed before testing.</p>
       <div class="links"><a data-portfolio-action="email_mcp_review" href="mailto:${escapeHtml(contactEmail)}?subject=MCP%2FA2A%20integration%20review&amp;body=Protocol%20and%20test%20setup%3A%0AIntended%20client%3A%0AQuestion%20or%20known%20issue%3A%0ATiming%3A%0A">Request an integration review quote</a><a href="https://mcpcheckup.com/check/vassiliylakhonin/agenda-intelligence-md">Independent Agenda protocol checks</a><a href="https://github.com/vassiliylakhonin/vizier">Vizier permission examples</a></div>
+      <div class="row" id="agent-workflow-sample">
+        <h3>Sample result: action blocked, completion claim held</h3>
+        <p>In a recorded synthetic test, a missing signed grant stopped dispatch. In another case, the agent received a success acknowledgement but the mock system of record had no expected write; the result required human review. These are reproducible examples, not an assessment of a customer's live system.</p>
+        <p><a href="${AGENT_SECURITY_GATEWAY_CASE_PATH}#scenario-replay">Compare the recorded baseline and guarded outcomes</a> (20 synthetic test cases; no execution, account or payment to read them).</p>
+      </div>
     </div>
   </section>
 

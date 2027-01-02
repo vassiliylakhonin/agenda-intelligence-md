@@ -163,6 +163,6 @@ ${scenarioGroups(escapeHtml)}
 </ul>
 <section class="scope" aria-labelledby="gateway-pilot"><h2 id="gateway-pilot">Scope a test of one workflow</h2>
 <p>Start with a non-confidential workflow description: allowed actions, intended targets, who can approve them, and an independent record that should show the effect. Define negative tests and manual recovery before using any real system. Do not send credentials, customer data or logs.</p>
-<p><a href="/work-with-vassiliy#contact">Discuss a synthetic pilot with Vassiliy</a></p></section>
+<p><a href="/work-with-vassiliy#mcp-a2a-review">See the one-workflow review scope and request a written quote</a> · <a href="/work-with-vassiliy#contact">Discuss a synthetic pilot with Vassiliy</a>. No account or wallet is required to request a quote.</p></section>
 </main></body></html>`;
 }
