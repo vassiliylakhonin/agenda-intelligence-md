@@ -85,3 +85,18 @@ test('donor report scope, public sample and quote are reachable together', async
   }
   assert.ok(donor.indexOf('donor-report-sample') < donor.indexOf('email_donor_review'));
 });
+
+test('worked transport sample distinguishes source metadata and document identity on the existing public page',async()=>{
+  const html=await(await req(ECMR_CASE_PATH)).text();
+  const section=html.match(/<section id="worked-transport-data-review"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.equal(html.match(/id="worked-transport-data-review"/g)?.length,1);
+  for(const phrase of ['120 tonnes','comparable_metadata_in_scope','SUPPORTED','coverage.mismatch:src-api',
+    'edition.mismatch:src-api','1,502 KGM and 32 packages','DEMO-001','DEMO-DIFFERENT','document.receiver.identity_mismatch',
+    'separate synthetic fixtures','not one actual shipment','XSD validity, authority clearance or delivery',
+    '38b4a770b91c2e87b3198118047d797ae2ba9d87/examples/corridor-observation-comparison',
+    '38b4a770b91c2e87b3198118047d797ae2ba9d87/examples/ecmr-d25a-handoff/ACCEPTANCE.md']) assert.ok(section.includes(phrase),phrase);
+  assert.doesNotMatch(section,/<(?:form|input|button|script|iframe)\b/i);
+  const selected=await(await req('/selected-work')).text();
+  assert.match(selected,/href="\/research\/ecmr-d25a-handoff#worked-transport-data-review"/);
+});

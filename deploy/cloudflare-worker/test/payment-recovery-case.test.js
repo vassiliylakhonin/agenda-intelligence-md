@@ -84,3 +84,19 @@ test('source recovery is a pinned, read-only HTML explanation of the local tests
  assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'POST')).status,405);
  assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'GET',{AGENT_PROFILE:'agent_output_verification'},'https://output-verification.agendamcp.dpdns.org')).status,404);
 });
+
+test('worked payment case exposes concrete synthetic decisions on the existing canonical route only', async()=>{
+  const html=await(await req(PAYMENT_RECOVERY_CASE_PATH)).text();
+  const section=html.match(/<section id="worked-payment-delivery-review">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.equal(html.match(/id="worked-payment-delivery-review"/g)?.length,1);
+  for (const phrase of ['8 workshops','inconclusive','preserving all seven','scope_mismatch','tick 5','tick 10',
+    'duplicate_effect','single-record control','hold for human review','no release, retry or payment is approved',
+    'not a settled transaction','actual finality and authorization are not assessed',
+    'node examples/payment-delivery-review/replay.mjs','f315cd8b7a746559d4a7c4362ceaabab538ecb43']) assert.ok(section.includes(phrase),phrase);
+  assert.doesNotMatch(section,/<(?:form|input|button|script|iframe)\b/i);
+  assert.equal((await req(PAYMENT_RECOVERY_CASE_PATH,'POST')).status,405);
+  const selected=await(await req('/selected-work')).text();
+  assert.match(selected,/href="\/research\/x402-payment-recovery-evidence#worked-payment-delivery-review"/);
+  assert.doesNotMatch(JSON.stringify(paymentRecoveryEvidence()),/worked-payment-delivery-review|scope_mismatch/);
+});
