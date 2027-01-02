@@ -284,6 +284,57 @@ def validate_examples() -> None:
                 )
             ):
                 raise SystemExit("Service payment fixture differs from expected non-authorizing evidence")
+        elif path == ROOT / "examples" / "payment-delivery-review" / "results.json":
+            # This is a recorded offline example result, not a public API
+            # request or an authorization artifact. Its full replay equality
+            # is separately asserted by test_payment_delivery_review_example.
+            if (
+                not isinstance(data, dict)
+                or data.get("schema") != "agenda.synthetic-payment-delivery-review.example.v1"
+                or data.get("synthetic") is not True
+                or data.get("result") != "human_review_required"
+                or data.get("release_allowed") is not False
+                or data.get("retry_allowed") is not False
+                or data.get("payment_reference")
+                != {"payment_id": "fictional-payment-reference-01", "settlement_status": "not_assessed"}
+            ):
+                raise SystemExit("Payment delivery review fixture is not non-authorizing synthetic evidence")
+            try:
+                observations = data["delivery"]["observations"]
+                claims = data["claim_review"]
+                archive = data["archive_observations"]
+                if (
+                    data["delivery"]["preserved_binding_fields"] != 7
+                    or [x["verdict"] for x in observations] != ["inconclusive", "matched"]
+                    or claims["matching_mapping"]["status"] != "matched_declarations"
+                    or claims["wrong_scope_mapping"]["status"] != "hold"
+                    or claims["wrong_scope_mapping"]["rows"][0]["findings"] != ["scope_mismatch"]
+                    or [
+                        archive[key]["observed_records"]
+                        for key in (
+                            "early_duplicate_scenario",
+                            "terminal_duplicate_scenario",
+                            "terminal_single_control",
+                        )
+                    ]
+                    != [1, 2, 1]
+                    or archive["terminal_duplicate_scenario"]["review"]["snapshot_review"]["findings"]
+                    != ["duplicate_effect"]
+                    or any(
+                        x["human_review_required"] is not True or x["authorization_granted"] is not False
+                        for x in [*observations, *claims.values()]
+                    )
+                    or any(
+                        x["review"]["human_review_required"] is not True
+                        or x["review"]["retry_allowed"] is not False
+                        or x["review"]["release_allowed"] is not False
+                        or x["review"]["actual_finality"] != "not_assessed"
+                        for x in archive.values()
+                    )
+                ):
+                    raise ValueError("review values differ")
+            except (KeyError, IndexError, TypeError, AttributeError, ValueError) as exc:
+                raise SystemExit("Payment delivery review fixture differs from expected bounded evidence") from exc
         elif path == ROOT / "examples" / "product-pilot" / "session-template.json":
             # Only a blank template belongs in public examples. Actual pilot
             # measurements, consent and participant mappings remain private.
